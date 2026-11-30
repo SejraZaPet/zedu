@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Send, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -214,17 +214,27 @@ export default function PublishWorksheetDialog({
                     <SelectValue placeholder="Vyberte třídu nebo skupinu" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover">
-                    {myClasses.map((c) => (
-                      <SelectItem key={c.id} value={`class:${c.id}`}>
-                        Třída {c.name}
-                      </SelectItem>
-                    ))}
-                    {groups.filter(g => !subjectId || g.subject_id === subjectId).map((g) => (
-                      <SelectItem key={g.id} value={`group:${g.id}`}>
-                        Skupina {g.name}
-                        {g.subjectName ? ` · ${g.subjectName}` : ""}
-                      </SelectItem>
-                    ))}
+                    {groups.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>Skupiny</SelectLabel>
+                        {groups.map((g) => (
+                          <SelectItem key={g.id} value={`group:${g.id}`}>
+                            Skupina {g.name}
+                            {g.subjectName ? ` · ${g.subjectName}` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
+                    {myClasses.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>Třídy</SelectLabel>
+                        {myClasses.map((c) => (
+                          <SelectItem key={c.id} value={`class:${c.id}`}>
+                            Třída {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
                   </SelectContent>
                 </Select>
                 {myClasses.length === 0 && groups.length === 0 && (
