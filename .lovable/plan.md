@@ -63,3 +63,75 @@ Technicky: komponenta je čistě prezentační, pracuje s neutrálním modelem `
 4. Pořadí: začít „Kde“ (předmět/ročník/téma), nebo „Komu“?
 5. Rozsah etap: jen lekce teď, nebo hned i úkoly a listy?
 6. Mají učebnice třídě / prezentace dostat stav a období? (vyžadovalo by SQL)
+
+---
+
+# Část 2: „Začít na nové stránce“ v pracovním listu – analýza a návrh
+
+Jen návrh, bez změn kódu a databáze.
+
+## Současný stav (ověřeno čtením)
+
+- `src/lib/worksheet-editor-pagination.ts` (47 řádků): `paginateWorksheetEditorItems(items, heights, opts)` plní stránky podle výšek; nová stránka jen při přetečení; jediná přerostlá položka dostane `hasOversizedItem`. Volá ji `WorksheetEditor.tsx` (ř. ~863).
+- Náhled/tisk/PDF: `worksheet-print-renderer.ts` vykreslí položky jako `<div class="ws-item">` (ř. ~1494) bez ID; skript v `worksheet-pdf-export.ts` (ř. ~85–140) po načtení písem přesouvá `.ws-items > *` do nových `.ws-page` při přetečení, klíč/blok učitele vždy na poslední novou stránku. CSS má `break-after: avoid` u promptu a nadpisů, `break-inside: avoid` u `.ws-item`.
+- `WorksheetItem` (`worksheet-spec.ts` ř. 151) – rozšiřitelné volitelné pole; JSON schéma (ř. ~385) vyjmenovává povinná pole, ověřit `additionalProperties`.
+- Operace s položkami v editoru: `insertItem`, `addItem`, `addItemFromLessonActivity`, `moveItem`, úprava přes `updateSpec`.
+
+## Návrh
+
+Pole `pageBreakBefore?: boolean` na `WorksheetItem`. Chybí = dnešní chování. Žádná samostatná položka, žádná změna DB (spec je JSON ve `worksheets.spec`).
+
+Jedno sdílené pravidlo `shouldBreakBefore(item, isFirstOnPage)` v novém malém modulu (např. `worksheet-page-breaks.ts`), použité editorem i tiskovým skriptem (do skriptu vložené jako data atribut, logika zrcadlená + test).
+
+Pravidla:
+1. Na první položce stránky (i první položce listu) se ignoruje – nikdy prázdná stránka.
+2. Nadpis před položkou se zlomem: nadpis (`section_header`) těsně nad zlomem se přesune s ní? – **otázka pro Tynu**; návrh: zlom na nadpisu přesune nadpis i to, co pod ním (už dnes `break-after: avoid`).
+3. Přerostlá položka se chová jako dnes.
+4. Klíč řešení a blok učitele beze změny (vždy nová poslední stránka); příznak se do klíče nepropisuje.
+
+## Kde se mění
+
+| Oblast | Soubor | Změna |
+|---|---|---|
+| Typ + schéma | `worksheet-spec.ts` | `pageBreakBefore?: boolean` v typu a JSON schématu |
+| Editor položky | `WorksheetEditor.tsx` (karta položky, ř. ~2900/3714) | přepínač „Začít na nové stránce“ u každé položky, zápis přes `updateSpec` (undo, autosave) |
+| Pruh v editoru | `WorksheetEditor.tsx` | čárkovaný pruh „Nová stránka“ mezi stránkami vzniklými zlomem; klik = vypnout příznak |
+| Stránkování editoru | `worksheet-editor-pagination.ts` | před vložením: `if (item.pageBreakBefore && current.length) flush()`; vracet i `startsByBreak` pro pruh |
+| Tisk/náhled | `worksheet-print-renderer.ts` | `data-page-break-before="1"` na `.ws-item`; CSS `break-before: page` jen pro nativní tisk mimo `ws-preview-paginated` |
+| PDF/náhled A4 | `worksheet-pdf-export.ts` skript | před měřením: má-li položka atribut a stránka už obsah → `makePage` |
+| Studentská verze | `toStudentPrintSpec` | ověřit, že pole zachová |
+| Varianty A/B | `worksheet-spec.ts` (generování variant, ř. ~860–1026) | při míchání pořadí: zlom drží položka, ne pozice – **otázka pro Tynu** |
+| Duplikace / kopie listu | `copied_from_worksheet_id` cesty, `insertItem` | kopírovat pole (spread zachová), nová položka bez příznaku |
+| Import z lekce / AI | `addItemFromLessonActivity`, `activity-ai-normalize`, edge `generate-*-worksheet`, `worksheet-block-refine` | AI pole negeneruje; při regeneraci/úpravě bloku AI příznak z původní položky zachovat (merge, ne nahrazení) |
+| Pracovní list v sešitu | `worksheet-notebook.ts` | používá pageIndex/pageCount z tisku → zlom změní počet stránek; ověřit obnovu rozpracovaných stránek |
+
+## Rizika
+
+- Rozjetí editoru a tisku (dva algoritmy) → sdílené pravidlo + testy obou.
+- Ztráta příznaku při AI regeneraci bloku, normalizaci nebo validaci, která pole zahodí.
+- Sešit: existující práce žáka navázaná na čísla stránek se posune, když učitel přidá zlom po zadání – návrh: upozornění u přepínače, pokud list už má odevzdání.
+- Míchání variant může dát zlom doprostřed nevhodné posloupnosti.
+
+## Testy
+
+- `worksheet-editor-pagination`: zlom na 1. položce ignorován; zlom uprostřed vytvoří novou stránku; více zlomů za sebou nevytvoří prázdnou stránku; přerostlá položka beze změny; bez příznaků identické s dneškem.
+- Print renderer: položka s příznakem má atribut, bez příznaku nemá.
+- PDF skript (jsdom s mock výškami nebo Playwright): stejný počet stránek a stejné ID na stránkách jako editor.
+- Spec: round-trip uložení/načtení, duplikace, studentská verze, AI merge zachová pole.
+
+## Ověření v prohlížeči
+
+List s nadpisem „Zadělávání“ uprostřed, zapnout přepínač → v editoru pruh a nová stránka; náhled A4 (`ws-preview-paginated`) – nadpis nahoře 2. strany; tisk do PDF – stejný počet stran; vypnutí kliknutím na pruh; 1280×800 a 390×844.
+
+## Etapy
+
+1. Pole ve specifikaci + stránkování editoru + přepínač a pruh + testy.
+2. Náhled A4, tisk, PDF + test shody s editorem.
+3. Zachování při AI regeneraci, kopii, variantách, sešitu + testy.
+
+## Co potřebuji od Tyny rozhodnout (část 2)
+
+1. Má zlom na nadpisu automaticky platit i pro nadpis nad zvolenou položkou (posunout „Zadělávání“ spolu s první otázkou pod ním, i když je přepínač na otázce)?
+2. Varianty s mícháním: drží zlom položka (doporučuji), nebo místo v pořadí?
+3. Smí učitel měnit zlomy u listu, který už žáci vyplňují v sešitu?
+4. Text přepínače: „Začít na nové stránce“ – OK?
