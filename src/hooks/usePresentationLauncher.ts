@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { blocksToSlides } from "@/lib/blocks-to-slides";
 import { mergePresentationSlides } from "@/lib/presentation-merge";
+import { pickGeneratedRow } from "@/lib/lesson-presentations";
 
 
 import { useToast } from "@/hooks/use-toast";
@@ -50,12 +51,14 @@ export function usePresentationLauncher() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
     const isTeacherLesson = lesson.source === "teacher_textbook_lessons";
-    const { data: existing } = await supabase
+    // Lekce může mít víc propojených prezentací; aktualizujeme jen tu vygenerovanou.
+    const { data: linkedRows } = await supabase
       .from("teacher_presentations" as any)
-      .select("id")
+      .select("id, slides, updated_at")
       .eq("teacher_id", user.id)
       .eq("source_lesson_id", lesson.id)
-      .maybeSingle();
+      .order("updated_at", { ascending: false });
+    const existing = pickGeneratedRow(((linkedRows ?? []) as any[]));
 
     if ((existing as any)?.id) {
       await supabase
@@ -89,12 +92,13 @@ export function usePresentationLauncher() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return fresh;
 
-    const { data: saved } = await supabase
+    const { data: savedRows } = await supabase
       .from("teacher_presentations" as any)
-      .select("id, slides")
+      .select("id, slides, updated_at")
       .eq("teacher_id", user.id)
       .eq("source_lesson_id", lesson.id)
-      .maybeSingle();
+      .order("updated_at", { ascending: false });
+    const saved = pickGeneratedRow(((savedRows ?? []) as any[]));
     const savedSlides = Array.isArray((saved as any)?.slides)
       ? (saved as any).slides
       : Array.isArray(lesson.presentation_slides)

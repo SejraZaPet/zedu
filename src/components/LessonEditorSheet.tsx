@@ -373,6 +373,8 @@ const LessonEditorSheet = ({ lessonId, open, onOpenChange, onSaved }: Props) => 
                 blocks={lesson.blocks}
                 lessonTitle={lesson.title}
                 heroImageUrl={lesson.hero_image_url}
+                lessonId={lesson.id}
+                lessonSourceType="global"
               />
             </TabsContent>
 

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Copy, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Loader2, Presentation } from "lucide-react";
+import { fetchLessonPresentations, lessonLinkFields, type LessonPresentationItem, type LessonSourceType } from "@/lib/lesson-presentations";
 import SlideCanvas from "@/components/admin/SlideCanvas";
 import { blocksToSlides } from "@/lib/blocks-to-slides";
 import { slideWithFallbackBlocks } from "@/lib/slide-canvas-fallback";
@@ -20,6 +21,9 @@ interface Props {
   blocks: Block[];
   lessonTitle?: string;
   heroImageUrl?: string | null;
+  /** Když je zadáno, dialog ukáže všechny učitelovy prezentace propojené s lekcí. */
+  lessonId?: string;
+  lessonSourceType?: LessonSourceType;
 }
 
 /**
@@ -71,8 +75,9 @@ const PreviewSlideStage = ({ slide }: { slide: any }) => {
  * Snímky se generují stejnou funkcí jako „Spustit prezentaci“ (`blocksToSlides`),
  * ale nevzniká žádná relace pro žáky ani se nic neukládá.
  */
-const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTitle, heroImageUrl }: Props) => {
+const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTitle, heroImageUrl, lessonId, lessonSourceType = "global" }: Props) => {
   const [index, setIndex] = useState(0);
+  const [linked, setLinked] = useState<LessonPresentationItem[] | null>(null);
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -89,6 +94,16 @@ const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTit
   useEffect(() => {
     if (open) setIndex(0);
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !lessonId) return;
+    let cancelled = false;
+    setLinked(null);
+    fetchLessonPresentations(lessonId)
+      .then((items) => { if (!cancelled) setLinked(items); })
+      .catch(() => { if (!cancelled) setLinked([]); });
+    return () => { cancelled = true; };
+  }, [open, lessonId]);
 
   useEffect(() => {
     if (!open) return;
@@ -143,7 +158,7 @@ const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTit
 
       const { data, error } = await supabase
         .from("teacher_presentations" as any)
-        .insert({ teacher_id: user.id, title, slides: copiedSlides })
+        .insert({ teacher_id: user.id, title, slides: copiedSlides, ...(lessonId ? lessonLinkFields(lessonId, lessonSourceType) : {}) } as any)
         .select("id")
         .single();
       if (error) throw error;
@@ -173,10 +188,42 @@ const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTit
             {slides.length > 0 && (
               <Button size="sm" variant="outline" onClick={saveAsEditableCopy} disabled={saving}>
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Copy className="mr-2 h-4 w-4" />}
-                Uložit jako upravitelnou kopii
+                {lessonId ? "Vytvořit novou prezentaci z lekce" : "Uložit jako upravitelnou kopii"}
               </Button>
             )}
           </div>
+          {lessonId && (
+            <div className="mt-2" data-testid="lesson-linked-presentations">
+              <p className="text-xs font-medium text-muted-foreground mb-1">Propojené prezentace</p>
+              {linked === null ? (
+                <p className="text-xs text-muted-foreground">Načítám…</p>
+              ) : linked.length === 0 ? (
+                <p className="text-xs text-muted-foreground">K lekci zatím nemáte žádnou prezentaci. Vytvořte ji tlačítkem výše.</p>
+              ) : (
+                <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
+                  {linked.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        onClick={() => { onOpenChange(false); navigate(`/ucitel/prezentace?open=${p.id}`); }}
+                        className="flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Presentation className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
+                          {p.kind === "generated" ? "Vygenerováno z lekce" : "Upravená / vlastní"}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {p.slideCount} {p.slideCount === 1 ? "snímek" : p.slideCount >= 2 && p.slideCount <= 4 ? "snímky" : "snímků"}
+                          {p.updatedAt ? ` · ${new Date(p.updatedAt).toLocaleDateString("cs-CZ")}` : ""}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">

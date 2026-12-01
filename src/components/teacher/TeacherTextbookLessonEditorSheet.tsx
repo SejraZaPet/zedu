@@ -408,6 +408,8 @@ const TeacherTextbookLessonEditorSheet = ({ lesson, open, onOpenChange, onSaved 
               blocks={draft.blocks}
               lessonTitle={draft.title}
               heroImageUrl={draft.hero_image_url ?? null}
+              lessonId={draft.id}
+              lessonSourceType={draft.source === "teacher_textbook_lessons" ? "teacher" : "global"}
             />
           </div>
         )}

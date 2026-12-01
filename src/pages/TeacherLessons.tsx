@@ -268,6 +268,8 @@ const TeacherLessons = () => {
                 onOpenChange={setPresentationPreviewOpen}
                 blocks={editBlocks}
                 lessonTitle={editingLesson.title}
+                lessonId={editingLesson.id}
+                lessonSourceType="teacher"
               />
             </div>
           </SheetContent>
