@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toLessonPresentationItems, pickGeneratedRow, lessonLinkFields } from "@/lib/lesson-presentations";
+import { toLessonPresentationItems, pickGeneratedRow, withLessonRef } from "@/lib/lesson-presentations";
 
 const me = "u1";
 const L = "lesson-1";
@@ -13,8 +13,7 @@ describe("lesson presentations", () => {
       row({ id: "c", lesson_id: L, source_lesson_id: null, updated_at: "2025-01-01" }),
     ], L, me);
     expect(items.map((i) => i.id)).toEqual(["b", "a", "c"]);
-    expect(items[0]).toMatchObject({ kind: "custom", slideCount: 2 });
-    expect(items[1].kind).toBe("generated");
+    expect(items[0]).toMatchObject({ kind: "generated", slideCount: 2 });
   });
   it("never shows foreign or unrelated presentations", () => {
     const items = toLessonPresentationItems([
@@ -24,8 +23,13 @@ describe("lesson presentations", () => {
     expect(items).toEqual([]);
   });
   it("a newly linked copy appears in the list", () => {
-    const copy = row({ id: "new", source_lesson_id: null, ...lessonLinkFields(L, "global") });
-    expect(toLessonPresentationItems([copy], L, me).map((i) => i.id)).toEqual(["new"]);
+    const copy = row({ id: "new", source_lesson_id: null, slides: withLessonRef([{}], L, "Skopové", "global") });
+    const items = toLessonPresentationItems([copy], L, me);
+    expect(items.map((i) => i.id)).toEqual(["new"]);
+    expect(items[0].kind).toBe("custom");
+    // kopie zůstává editovatelná: sloupce vazby prázdné
+    expect(copy.source_lesson_id).toBeNull();
+    expect(copy.lesson_id).toBeNull();
   });
   it("launch updates the generated row, not the edited copy", () => {
     const rows = [row({ id: "copy", slides: [{}] }), row({ id: "gen", slides: [{ presentationSource: "lesson" }] })];

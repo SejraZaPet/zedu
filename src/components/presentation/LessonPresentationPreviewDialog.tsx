@@ -3,12 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Copy, Loader2, Presentation } from "lucide-react";
-import { fetchLessonPresentations, lessonLinkFields, type LessonPresentationItem, type LessonSourceType } from "@/lib/lesson-presentations";
+import { fetchLessonPresentations, withLessonRef, type LessonPresentationItem, type LessonSourceType } from "@/lib/lesson-presentations";
 import SlideCanvas from "@/components/admin/SlideCanvas";
 import { blocksToSlides } from "@/lib/blocks-to-slides";
 import { slideWithFallbackBlocks } from "@/lib/slide-canvas-fallback";
 import type { Block } from "@/lib/textbook-config";
 import { STAGE_H, STAGE_W } from "@/lib/slide-stage";
+import LessonLinkedItemCard from "@/components/lesson/LessonLinkedItemCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -147,7 +148,7 @@ const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTit
       // Bez `presentationSource` by se kopie vrátila k výchozímu TMAVÉMU tématu.
       // Proto rovnou zapíšeme explicitní světlé téma, aby kopie vypadala stejně
       // jako náhled (světlé pozadí, barvy bloků z lekce).
-      const copiedSlides = slides.map((s: any, i: number) => {
+      const plainSlides = slides.map((s: any, i: number) => {
         const { presentationSource: _src, ...rest } = s || {};
         return {
           ...rest,
@@ -156,9 +157,10 @@ const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTit
         };
       });
 
+      const copiedSlides = lessonId ? withLessonRef(plainSlides, lessonId, lessonTitle || "", lessonSourceType) : plainSlides;
       const { data, error } = await supabase
         .from("teacher_presentations" as any)
-        .insert({ teacher_id: user.id, title, slides: copiedSlides, ...(lessonId ? lessonLinkFields(lessonId, lessonSourceType) : {}) } as any)
+        .insert({ teacher_id: user.id, title, slides: copiedSlides } as any)
         .select("id")
         .single();
       if (error) throw error;
@@ -194,33 +196,24 @@ const LessonPresentationPreviewDialog = ({ open, onOpenChange, blocks, lessonTit
           </div>
           {lessonId && (
             <div className="mt-2" data-testid="lesson-linked-presentations">
-              <p className="text-xs font-medium text-muted-foreground mb-1">Propojené prezentace</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Prezentace k lekci</p>
               {linked === null ? (
                 <p className="text-xs text-muted-foreground">Načítám…</p>
               ) : linked.length === 0 ? (
-                <p className="text-xs text-muted-foreground">K lekci zatím nemáte žádnou prezentaci. Vytvořte ji tlačítkem výše.</p>
+                <p className="text-xs text-muted-foreground">Žádné prezentace zatím nejsou napojeny na tuto lekci.</p>
               ) : (
-                <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
+                <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">
                   {linked.map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        onClick={() => { onOpenChange(false); navigate(`/ucitel/prezentace?open=${p.id}`); }}
-                        className="flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Presentation className="h-4 w-4 shrink-0" aria-hidden />
-                        <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                          {p.kind === "generated" ? "Vygenerováno z lekce" : "Upravená / vlastní"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {p.slideCount} {p.slideCount === 1 ? "snímek" : p.slideCount >= 2 && p.slideCount <= 4 ? "snímky" : "snímků"}
-                          {p.updatedAt ? ` · ${new Date(p.updatedAt).toLocaleDateString("cs-CZ")}` : ""}
-                        </span>
-                      </button>
-                    </li>
+                    <LessonLinkedItemCard
+                      key={p.id}
+                      title={p.title}
+                      badge={{ label: p.kind === "generated" ? "Vygenerováno z lekce" : "Upravená kopie", variant: p.kind === "generated" ? "secondary" : "default" }}
+                      updatedAt={p.updatedAt}
+                      countLabel={`${p.slideCount} ${p.slideCount === 1 ? "snímek" : p.slideCount >= 2 && p.slideCount <= 4 ? "snímky" : "snímků"}`}
+                      onOpen={() => { onOpenChange(false); navigate(`/ucitel/prezentace?open=${p.id}`); }}
+                    />
                   ))}
-                </ul>
+                </div>
               )}
             </div>
           )}

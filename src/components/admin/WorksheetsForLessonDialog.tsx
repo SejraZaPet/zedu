@@ -8,7 +8,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import LessonLinkedItemCard from "@/components/lesson/LessonLinkedItemCard";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -16,8 +16,6 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Plus, FileText } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
-import { cs } from "date-fns/locale";
 import { toast } from "@/hooks/use-toast";
 
 export interface WorksheetForLessonItem {
@@ -74,60 +72,30 @@ export default function WorksheetsForLessonDialog({
             worksheets.map((w) => {
               const s = statusLabel(w.status);
               return (
-                <div
+                <LessonLinkedItemCard
                   key={w.id}
-                  className="border border-border rounded-lg p-4 bg-card hover:bg-accent/30 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <h4 className="font-semibold leading-tight flex-1">{w.title}</h4>
-                    <Badge variant={s.variant}>{s.label}</Badge>
-                  </div>
-                  <div className="text-xs text-muted-foreground mb-3">
-                    Upraveno{" "}
-                    {formatDistanceToNow(new Date(w.updated_at), {
-                      addSuffix: true,
-                      locale: cs,
-                    })}
-                    {typeof w.item_count === "number" && (
-                      <> · {w.item_count} otázek</>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        onOpenChange(false);
-                        navigate(`/ucitel/pracovni-listy/${w.id}`);
-                      }}
-                    >
-                      Otevřít
-                    </Button>
+                  title={w.title}
+                  badge={s}
+                  updatedAt={w.updated_at}
+                  countLabel={typeof w.item_count === "number" ? `${w.item_count} otázek` : undefined}
+                  onOpen={() => {
+                    onOpenChange(false);
+                    navigate(`/ucitel/pracovni-listy/${w.id}`);
+                  }}
+                  actions={
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="outline">
+                        <Button size="sm" variant="outline" aria-label="Další akce">
                           <MoreHorizontal className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            toast({ title: "Brzy bude k dispozici" })
-                          }
-                        >
-                          Duplikovat
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() =>
-                            toast({ title: "Brzy bude k dispozici" })
-                          }
-                        >
-                          Smazat
-                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => toast({ title: "Brzy bude k dispozici" })}>Duplikovat</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive" onClick={() => toast({ title: "Brzy bude k dispozici" })}>Smazat</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </div>
-                </div>
+                  }
+                />
               );
             })
           )}
