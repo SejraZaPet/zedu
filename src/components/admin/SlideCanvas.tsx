@@ -338,8 +338,9 @@ function BlockShell({
         <button
           type="button"
           disabled={index === 0}
+          onPointerDown={stopControlPointer}
           onClick={() => onMove?.("up")}
-          className="p-1 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center justify-center [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
           title="Nahoru"
         >
           <ArrowUp className="w-3.5 h-3.5 text-foreground" />
@@ -347,16 +348,20 @@ function BlockShell({
         <button
           type="button"
           disabled={index === total - 1}
+          onPointerDown={stopControlPointer}
           onClick={() => onMove?.("down")}
-          className="p-1 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center justify-center [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
           title="Dolů"
         >
           <ArrowDown className="w-3.5 h-3.5 text-foreground" />
         </button>
         <button
           type="button"
+          onPointerDown={stopControlPointer}
           onClick={onDelete}
-          className="p-1 rounded hover:bg-destructive/10 text-destructive"
+          aria-label="Smazat blok"
+          data-testid="block-delete"
+          className="p-1 rounded hover:bg-destructive/10 text-destructive inline-flex items-center justify-center [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
           title="Smazat"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -1254,6 +1259,15 @@ function splitIntoColumns<T>(arr: T[], n: number): T[][] {
   return cols;
 }
 
+/**
+ * Ovládací tlačítka prvku (koš, nahoru/dolů) nesmí na pointerdown vybrat
+ * prvek: výběr otevře panel vlastností, který na tabletu překryje plátno
+ * a následný click by koš nikdy nedostal.
+ */
+export function stopControlPointer(e: React.PointerEvent) {
+  e.stopPropagation();
+}
+
 function HeroImageSlot({
   url,
   editable,
@@ -1662,9 +1676,12 @@ function FreeFrameBlock({
             {onDelete && (
               <button
                 type="button"
+                onPointerDown={stopControlPointer}
                 onClick={onDelete}
                 title="Smazat blok"
-                className="rounded p-1 text-destructive hover:bg-destructive/10"
+                aria-label="Smazat blok"
+                data-testid="free-block-delete"
+                className="rounded p-1 text-destructive hover:bg-destructive/10 inline-flex items-center justify-center [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
