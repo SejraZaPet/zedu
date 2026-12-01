@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { nextTopicSortOrder } from "@/lib/topic-lesson-order";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -50,7 +51,18 @@ export async function createOwnTextbookLessons(target: OwnLessonTarget, lessons:
     .eq("textbook_id", target.textbookId)
     .order("sort_order", { ascending: false })
     .limit(1);
-  const start = last && last.length > 0 ? (last[0].sort_order ?? 0) + 1 : 0;
+  // Nová lekce jde vždy na konec tématu: bereme maximum i z lekcí
+  // textbook_lessons v témže tématu, ostatním lekcím se pořadí nemění.
+  const { data: topicGlobal } = await supabase
+    .from("textbook_lessons")
+    .select("sort_order")
+    .eq("topic_id", target.topicId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const start = nextTopicSortOrder([
+    ...((last ?? []).map((r: any) => r.sort_order)),
+    ...((topicGlobal ?? []).map((r: any) => r.sort_order)),
+  ]);
 
   const { data: inserted, error } = await supabase
     .from(OWN_LESSON_TABLE)

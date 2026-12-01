@@ -19,6 +19,7 @@ import CreateFromTemplateDialog from "@/components/admin/CreateFromTemplateDialo
 import SaveAsTemplateDialog from "@/components/admin/SaveAsTemplateDialog";
 import ImportTextbookFileDialog from "@/components/admin/ImportTextbookFileDialog";
 import { createOwnTextbookLessons } from "@/lib/own-textbook-lessons";
+import { sortTopicLessons } from "@/lib/topic-lesson-order";
 import TeacherTextbookLessonEditorSheet from "@/components/teacher/TeacherTextbookLessonEditorSheet";
 import ShareContentDialog from "@/components/sharing/ShareContentDialog";
 import type { Block } from "@/lib/textbook-config";
@@ -314,7 +315,7 @@ const TeacherTextbooks = () => {
         if (!allLessons.some(l => l.id === pl.id)) allLessons.push(pl);
       }
 
-      return { id: t.id, title: t.title, sort_order: t.sort_order ?? 0, grade: typeof t.grade === "number" ? t.grade : 0, lessons: allLessons };
+      return { id: t.id, title: t.title, sort_order: t.sort_order ?? 0, grade: typeof t.grade === "number" ? t.grade : 0, lessons: sortTopicLessons(allLessons) };
     };
 
     const knownGrades = matchedSubject?.grades ?? [];
@@ -913,10 +914,15 @@ const TeacherTextbooks = () => {
                     topics: g.topics.map((t) => t.id === topicId ? { ...t, lessons: ordered.map((l, i) => ({ ...l, sort_order: i })) } : t),
                   })));
                   // Persist
-                  await Promise.all(ordered.map((lesson, i) => {
-                    return supabase.from(lesson.source).update({ sort_order: i }).eq("id", lesson.id);
+                  const results = await Promise.all(ordered.map((lesson, i) => {
+                    return supabase.from(lesson.source).update({ sort_order: i }).eq("id", lesson.id).select("id");
                   }));
-                  toast({ title: "Pořadí uloženo" });
+                  const failed = results.filter((r) => r.error || !r.data?.length).length;
+                  if (failed > 0) {
+                    toast({ title: "Pořadí se nepodařilo uložit celé", description: `${failed} z ${ordered.length} lekcí si původní pořadí ponechá. Zkuste to prosím znovu.`, variant: "destructive" });
+                  } else {
+                    toast({ title: "Pořadí uloženo" });
+                  }
                 }}
                 onMoveLesson={async (lesson, targetTopicId) => {
                   const targetTopic = allTopics.find((t) => t.id === targetTopicId);

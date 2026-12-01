@@ -1,4 +1,5 @@
 import { DEFAULT_SUBJECT_COLOR } from "@/lib/subject-defaults";
+import { sortTopicLessons } from "@/lib/topic-lesson-order";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -321,7 +322,7 @@ const TeacherTextbooksManager = () => {
             title: t.title,
             grade: t.grade,
             sort_order: t.sort_order ?? 0,
-            lessons: allLessons,
+            lessons: sortTopicLessons(allLessons),
           } as TopicWithLessons;
         });
 
@@ -347,7 +348,7 @@ const TeacherTextbooksManager = () => {
             title: t.title,
             grade: typeof t.grade === "number" ? t.grade : 0,
             sort_order: t.sort_order ?? 0,
-            lessons: [
+            lessons: sortTopicLessons([
               ...tbLessons.filter((l: any) => l.topic_id === t.id).map((l: any) => ({
                 id: l.id, title: l.title, sort_order: l.sort_order ?? 0,
                 status: l.status ?? "draft", blocks: (l.blocks as Block[]) ?? [], topic_id: t.id,
@@ -360,7 +361,7 @@ const TeacherTextbooksManager = () => {
                   status: a.textbook_lessons.status ?? "draft",
                   blocks: (a.textbook_lessons.blocks as Block[]) ?? [], topic_id: t.id,
                 })),
-            ].filter((l, i, arr) => arr.findIndex(x => x.id === l.id) === i) as GlobalLesson[],
+            ].filter((l, i, arr) => arr.findIndex(x => x.id === l.id) === i)) as GlobalLesson[],
           })) as TopicWithLessons[],
         });
       }
