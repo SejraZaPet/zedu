@@ -1,3 +1,4 @@
+import { isHeroBannerSlide } from "@/lib/hero-banner-slide";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { ArrowUp, ArrowDown, Trash2, ImageIcon, GripVertical, Move, RotateCw, Video as VideoIcon, Music } from "lucide-react";
 import { LessonBlock, CALLOUT_STYLES } from "@/components/LessonBlockRenderer";
@@ -1257,10 +1258,13 @@ function HeroImageSlot({
   url,
   editable,
   onChange,
+  banner = false,
 }: {
   url?: string;
   editable?: boolean;
   onChange?: (url: string) => void;
+  /** Celá šířka, zachovaný poměr stran, bez ořezu. */
+  banner?: boolean;
 }) {
   const [heroFailed, setHeroFailed] = useState(false);
   const content = url ? (
@@ -1270,7 +1274,8 @@ function HeroImageSlot({
       <img
         src={url}
         alt=""
-        className="w-full h-full object-cover rounded-2xl"
+        data-testid={banner ? "slide-hero-banner" : undefined}
+        className={banner ? "block w-full h-auto max-h-[560px] object-contain rounded-2xl mx-auto" : "w-full h-full object-cover rounded-2xl"}
         onError={() => setHeroFailed(true)}
       />
     )
@@ -2199,6 +2204,20 @@ export function SlideBody({
               {col.map((b, i) => renderBlock(b, i, true))}
             </div>
           ))}
+        </div>
+      </>
+    );
+  } else if ((layout === "img-left" || layout === "img-right") && isHeroBannerSlide(slide, blocks.length)) {
+    body = (
+      <>
+        {headlineEl}
+        <div data-slide-group="hero-banner" className="w-full space-y-6">
+          <HeroImageSlot url={heroImage} editable={editable} onChange={onChangeHeroImage} banner />
+          {blocks.length > 0 && (
+            <div className={`space-y-6 ${blockTextScope}`} style={{ zoom: fontScale } as any}>
+              {blocks.map((b, i) => renderBlock(b, i))}
+            </div>
+          )}
         </div>
       </>
     );
