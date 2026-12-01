@@ -1269,7 +1269,7 @@ function HeroImageSlot({
   const [heroFailed, setHeroFailed] = useState(false);
   const content = url ? (
     heroFailed ? (
-      <SlideImageFallback className="h-full w-full" />
+      <SlideImageFallback className={banner ? "aspect-[3/1] w-full" : "h-full w-full"} />
     ) : (
       <img
         src={url}
@@ -1294,7 +1294,7 @@ function HeroImageSlot({
       imageOnly
       onPick={(picked) => onChange?.(picked)}
       trigger={
-        <button type="button" className="w-full h-full relative group">
+        <button type="button" className={banner ? "block w-full relative group" : "w-full h-full relative group"}>
           {content}
           <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 rounded-2xl text-white text-sm font-medium transition-opacity">
             {url ? "Změnit obrázek" : "Vybrat obrázek"}

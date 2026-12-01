@@ -1075,7 +1075,7 @@ export const PresentationEditorDialog = ({
                             const added: Block[] = [];
                             for (const { url, item } of picked) {
                               const finalUrl = await persistSlideImageUrl(url, item, user?.id);
-                              const newBlock = createDefaultBlock("image");
+                              const newBlock = { ...createDefaultBlock("image"), editedByTeacher: true } as Block;
                               newBlock.props = { ...newBlock.props, url: finalUrl };
                               added.push(newBlock);
                             }
@@ -1088,10 +1088,20 @@ export const PresentationEditorDialog = ({
                             setPendingSlides(next);
                           }}
                           onPick={(url, item) => {
+                            const targetSlideId = currentSlide?.slideId;
                             void insertPersistentImage(url, item, (finalUrl) => {
-                              const newBlock = createDefaultBlock("image");
+                              const newBlock = { ...createDefaultBlock("image"), editedByTeacher: true } as Block;
                               newBlock.props = { ...newBlock.props, url: finalUrl };
-                              setBlocks([...blocks, newBlock]);
+                              // Po nahrání (await) čteme aktuální snímky, ne starý stav z doby
+                              // otevření dialogu, a blok označíme jako učitelův – jinak ho
+                              // slučování s lekcí u propojené prezentace při načtení zahodí.
+                              const latest = pendingSlidesRef.current;
+                              const index = latest.findIndex((slide) => slide.slideId === targetSlideId);
+                              if (index < 0) throw new Error("Snímek již není dostupný.");
+                              const slide = latest[index];
+                              const next = [...latest];
+                              next[index] = markSlideEditedByTeacher({ ...slide, blocks: [...(slide.blocks || []), newBlock], structureEditedByTeacher: true }, linkedToLesson);
+                              setPendingSlides(next);
                             });
                           }}
                           trigger={<button type="button" className="deck-insert-tile"><ImageIcon className="h-5 w-5" /><span>Obrázek</span></button>}

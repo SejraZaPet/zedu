@@ -268,6 +268,7 @@ const TeacherLessons = () => {
                 onOpenChange={setPresentationPreviewOpen}
                 blocks={editBlocks}
                 lessonTitle={editingLesson.title}
+                heroImageUrl={(editingLesson as any).hero_image_url ?? null}
                 lessonId={editingLesson.id}
                 lessonSourceType="teacher"
               />
