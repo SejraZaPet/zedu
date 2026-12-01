@@ -7,6 +7,8 @@ export interface SubjectTopic {
   title: string;
   planId: string;
   planTitle: string;
+  /** Owner of the ŠVP (always the requesting teacher). */
+  teacherId?: string;
 }
 
 export interface SubjectTopicsResult {
@@ -57,6 +59,7 @@ export async function loadTopicsForSubject(
       title: r.title,
       planId: r.curriculum_plan_id,
       planTitle: titleByPlan.get(r.curriculum_plan_id) ?? "",
+      teacherId,
     }))
     .sort((a, b) => (order.get(a.planId) ?? 0) - (order.get(b.planId) ?? 0));
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { HERO_IMAGE_CLASS } from "@/lib/image-block-layout";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeBlocks, type Block } from "@/lib/textbook-config";
@@ -19,6 +19,7 @@ import LessonActivitiesPanel from "@/components/teacher/LessonActivitiesPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload, Save, Loader2, X, MonitorPlay } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSubjects } from "@/hooks/useSubjects";
 
 interface LessonItem {
   id: string;
@@ -62,6 +63,14 @@ const TeacherTextbookLessonEditorSheet = ({ lesson, open, onOpenChange, onSaved 
   const [heroUploading, setHeroUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [presentationPreviewOpen, setPresentationPreviewOpen] = useState(false);
+  const { data: allSubjects = [] } = useSubjects(true);
+  const placementSubjects = useMemo(
+    () =>
+      lessonPlacements
+        .map((p) => allSubjects.find((s) => s.slug === p.subject_slug)?.label ?? "")
+        .filter(Boolean),
+    [lessonPlacements, allSubjects],
+  );
 
   useEffect(() => {
     setDraft(lesson ? { ...lesson, blocks: normalizeBlocks(lesson.blocks) } : null);
@@ -304,7 +313,7 @@ const TeacherTextbookLessonEditorSheet = ({ lesson, open, onOpenChange, onSaved 
                     placements={lessonPlacements}
                     onChange={setLessonPlacements}
                   />
-                  <LessonCurriculumTopicsPicker lessonId={draft.id} />
+                  <LessonCurriculumTopicsPicker lessonId={draft.id} placementSubjects={placementSubjects} />
                 </div>
               )}
 
