@@ -42,6 +42,7 @@ import StudentWorksheetPrintButtons from "@/components/worksheet/StudentWorkshee
 import MaterialWorksheetsCard from "@/components/assignments/MaterialWorksheetsCard";
 import { assignmentWorksheets } from "@/lib/assignment-content";
 import ExamTypeBadge from "@/components/assignments/ExamTypeBadge";
+import AssignmentFeedbackCard from "@/components/assignments/AssignmentFeedbackCard";
 
 interface AssignmentData {
   id: string;
@@ -851,6 +852,8 @@ const StudentAssignmentPlayer = () => {
           </Card>
         )}
 
+        <AssignmentFeedbackCard attempts={allAttempts} current={attempt} />
+
         {/* Celé zadání je společné pro všechny typy úkolů (pracovní list, aktivita i portfolio). */}
         {assignment.description && (
           <Card className="mb-4">
@@ -913,32 +916,6 @@ const StudentAssignmentPlayer = () => {
           </Card>
         )}
 
-
-        {/* Zpětná vazba od učitele k odevzdanému pokusu */}
-        {attempt?.status === "submitted" &&
-          (attempt.teacher_feedback_text || attempt.teacher_feedback_emoji) && (
-            <Card className="mb-4 border-primary/30 bg-primary/5">
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <MessageSquare className="w-4 h-4 text-primary" />
-                  Zpětná vazba od učitele
-                  {attempt.teacher_feedback_emoji && (
-                    <span className="text-xl" aria-label="Reakce učitele">
-                      {attempt.teacher_feedback_emoji}
-                    </span>
-                  )}
-                </div>
-                {attempt.teacher_feedback_text && (
-                  <p className="whitespace-pre-wrap text-sm">{attempt.teacher_feedback_text}</p>
-                )}
-                {attempt.teacher_feedback_at && (
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(attempt.teacher_feedback_at).toLocaleString("cs-CZ")}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
 
         {/* Portfolio task branch (upload-only, no quiz) */}
         {assignmentKind(assignment.settings) === "material" ? null : studentPlayerBranch(assignmentKind(assignment.settings), !!assignment.is_portfolio_task, !!worksheetSpec) === "portfolio" ? (

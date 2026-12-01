@@ -7,7 +7,7 @@ const ungraded = { student_id: "a", status: "submitted", score: null, max_score:
 const graded = { ...ungraded, score: 10, max_score: 13 };
 
 describe("assignment display state", () => {
-  it("uses the requested group order", () => expect(ASSIGNMENT_GROUPS.map((g) => g.label)).toEqual(["Oznámení", "K odevzdání", "Po termínu", "Odevzdané", "Zkontrolované", "Materiály", "Připravuje se"]));
+  it("uses the requested group order", () => expect(ASSIGNMENT_GROUPS.map((g) => g.label)).toEqual(["Oznámení", "K odevzdání", "Po termínu", "Odevzdané", "Ohodnocené", "Materiály", "Připravuje se"]));
   it.each([[23, "soon"], [24, "soon"], [25, "pending"], [0, "overdue"], [-1, "overdue"]])("deadline %s hours: %s", (hours, expected) => {
     expect(assignmentStatus({ deadline: deadline(Number(hours)) }, [], now).state).toBe(expected);
   });

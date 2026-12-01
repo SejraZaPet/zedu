@@ -11,7 +11,7 @@ describe("assignment disclosure", () => {
     const view = render(list());
     expect(screen.getByRole("button", { name: "K odevzdání (1)" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Odevzdané (1)" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: "Zkontrolované (1)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Ohodnocené (1)" })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name: "Odevzdané (1)" }));
     view.unmount(); render(list());
     expect(screen.getByRole("button", { name: "Odevzdané (1)" })).toHaveAttribute("aria-expanded", "true");

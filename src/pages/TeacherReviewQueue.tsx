@@ -85,7 +85,7 @@ export default function TeacherReviewQueue() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [notifyStudents, setNotifyStudents] = useState(false);
+  const [notifyStudents, setNotifyStudents] = useState(true);
   const [comment, setComment] = useState("");
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
   const [templates, setTemplates] = useState<string[]>(() => loadCommentTemplates(localStorage));
@@ -285,6 +285,7 @@ export default function TeacherReviewQueue() {
   const saveFeedback = async (row: ReviewRow) => {
     setSaving(true);
     try {
+      let notificationFailed = false;
       const { data: { user } } = await supabase.auth.getUser();
       const now = new Date().toISOString();
       const text = (feedbackDrafts[row.attemptId] ?? "").trim() || null;
@@ -302,19 +303,20 @@ export default function TeacherReviewQueue() {
           type: "assignment_feedback",
           title: "Nová zpětná vazba k úkolu",
           body: text ? (text.length > 140 ? `${text.slice(0, 140)}…` : text) : `Učitel aktualizoval zpětnou vazbu k úkolu „${row.assignmentTitle}“.`,
-          link: `/n/${row.assignmentId}`,
+          link: `/student/ulohy/${row.assignmentId}`,
           status: "sent",
           sent_at: now,
           payload: { assignment_id: row.assignmentId, attempt_id: row.attemptId },
         } as any);
         if (notifyError) {
+          notificationFailed = true;
           toast({ title: "Hodnocení uloženo, ale upozornění se neodeslalo", description: notifyError.message, variant: "destructive" });
         }
       }
       setRows((current) => current.map((candidate) => candidate.attemptId === row.attemptId
         ? { ...candidate, attempt: { ...candidate.attempt, teacher_feedback_text: text } }
         : candidate));
-      toast({ title: "Hodnocení uloženo" });
+      if (!notificationFailed) toast({ title: "Hodnocení uloženo" });
     } catch (error: any) {
       toast({ title: "Chyba", description: error.message, variant: "destructive" });
     } finally {
@@ -326,6 +328,7 @@ export default function TeacherReviewQueue() {
   const saveGrading = async (row: ReviewRow, g: Omit<TeacherGrading, "graded_at" | "graded_by">) => {
     setSaving(true);
     try {
+      let notificationFailed = false;
       const { data: { user } } = await supabase.auth.getUser();
       const now = new Date().toISOString();
       const { data: cur, error: readErr } = await supabase
@@ -348,20 +351,24 @@ export default function TeacherReviewQueue() {
       });
       // Upozornění žákovi jako v detailu úkolu (jednotlivé, ne hromadné).
       if (user) {
-        await supabase.from("notifications").insert({
+        const { error: notifyError } = await supabase.from("notifications").insert({
           recipient_id: row.studentId,
           sender_id: user.id,
           sender_role: "teacher",
           type: "assignment_feedback",
           title: "Nová zpětná vazba k úkolu",
           body: `Učitel ohodnotil tvůj úkol „${row.assignmentTitle}“: ${g.total} / ${g.max} bodů.`,
-          link: `/n/${row.assignmentId}`,
+          link: `/student/ulohy/${row.assignmentId}`,
           status: "sent",
           sent_at: now,
           payload: { assignment_id: row.assignmentId, attempt_id: row.attemptId },
         } as any);
+        if (notifyError) {
+          notificationFailed = true;
+          toast({ title: "Hodnocení uloženo, ale upozornění se neodeslalo", description: notifyError.message, variant: "destructive" });
+        }
       }
-      toast({ title: "Hodnocení uloženo", description: `${g.total} / ${g.max} bodů` });
+      if (!notificationFailed) toast({ title: "Hodnocení uloženo", description: `${g.total} / ${g.max} bodů` });
       await load();
       // Po uložení nabídni další nezkontrolovaný pokus.
       const next = moveReviewIndex(activeIndex, 1, filtered.length);
@@ -374,12 +381,13 @@ export default function TeacherReviewQueue() {
   };
 
   const runBulk = async () => {
-    if (!pending) return;
+    if (!pending || saving) return;
     setSaving(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const now = new Date().toISOString();
       const by = user?.id ?? null;
+      let notificationFailures = 0;
       for (const row of pending.rows) {
         // Čteme progress těsně před zápisem, abychom nic nepřepsali.
         const { data: cur, error: readErr } = await supabase
@@ -391,36 +399,40 @@ export default function TeacherReviewQueue() {
         const fresh: ReviewAttempt = { ...row.attempt, ...(cur as any) };
         let patch: BulkPatch | null = null;
         if (pending.kind === "reviewed") patch = prepareMarkReviewed(fresh, now, by);
-        else if (pending.kind === "comment") patch = prepareBulkComment(fresh, pending.comment ?? "", now, by);
+        else if (pending.kind === "comment") patch = prepareBulkComment(fresh, comment.trim(), now, by);
         else patch = prepareUndo(fresh, now, by);
         if (!patch) continue;
         await patchAttempt(row.attemptId, patch as unknown as Record<string, unknown>);
-        // Upozornění žákům jen při výslovném zaškrtnutí (výchozí vypnuté).
+        // Jen nový potvrzený komentář; označení kontroly ani undo neupozorňuje.
         if (notifyStudents && user && pending.kind === "comment") {
-          const text = pending.comment ?? "";
-          await supabase.from("notifications").insert({
+          const text = comment.trim();
+          const { error: notifyError } = await supabase.from("notifications").insert({
             recipient_id: row.studentId,
             sender_id: user.id,
             sender_role: "teacher",
             type: "assignment_feedback",
             title: "Nová zpětná vazba k úkolu",
             body: text.length > 140 ? text.slice(0, 140) + "…" : text,
-            link: `/n/${row.assignmentId}`,
+            link: `/student/ulohy/${row.assignmentId}`,
             status: "sent",
             sent_at: now,
             payload: { assignment_id: row.assignmentId, attempt_id: row.attemptId },
           } as any);
+          if (notifyError) notificationFailures++;
         }
+      }
+      if (notificationFailures > 0) {
+        toast({ title: "Hodnocení uloženo, ale některá upozornění se neodeslala", description: `Nepodařilo se odeslat ${notificationFailures} upozornění.`, variant: "destructive" });
       }
       if (pending.kind !== "undo") setLastUndoable(pending.rows);
       else setLastUndoable([]);
-      toast({
+      if (notificationFailures === 0) toast({
         title: pending.kind === "undo" ? "Akce vrácena" : "Hotovo",
         description: `${pending.rows.length} ${pending.rows.length === 1 ? "žák" : pending.rows.length < 5 ? "žáci" : "žáků"}`,
       });
       setPending(null);
       setSelected(new Set());
-      setNotifyStudents(false);
+      setNotifyStudents(true);
       await load();
     } catch (e: any) {
       toast({ title: "Chyba", description: e.message, variant: "destructive" });
@@ -523,7 +535,7 @@ export default function TeacherReviewQueue() {
             size="sm"
             variant="outline"
             className="min-h-11"
-            onClick={() => setPending({ kind: "comment", rows: selectedRows, comment })}
+            onClick={() => { setNotifyStudents(true); setPending({ kind: "comment", rows: selectedRows, comment }); }}
           >
             <MessageSquarePlus className="w-4 h-4 mr-1" /> Stejný komentář
           </Button>
@@ -755,14 +767,20 @@ export default function TeacherReviewQueue() {
               </Button>
             </div>
           )}
-          {pending?.kind !== "undo" && (
+          {pending?.kind === "reviewed" && <p className="text-sm text-muted-foreground">Jde o interní označení pro učitele. Žákům se neposílá upozornění ani stav „zkontrolováno“.</p>}
+          {pending?.kind === "comment" && (
+            <div className="space-y-2">
             <label className="flex items-center gap-2 min-h-11 text-sm cursor-pointer">
               <Checkbox
                 checked={notifyStudents}
                 onCheckedChange={(v) => setNotifyStudents(v === true)}
               />
-              Upozornit žáky (výchozí vypnuté)
+              Upozornit žáky
             </label>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {notifyStudents ? `Upozornění odejde ${new Set(pending.rows.map((r) => r.studentId)).size} žákům (${pending.rows.length} upozornění).` : "Upozornění neodejde žádnému žákovi. Komentář uvidí po otevření úkolu."}
+            </p>
+            </div>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel className="min-h-11">Zrušit</AlertDialogCancel>

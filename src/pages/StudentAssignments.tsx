@@ -20,6 +20,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { ExamTypeBadge } from "@/components/assignments/ExamTypeBadge";
 import { assignmentDescriptionToText } from "@/lib/assignment-description";
+import { latestFeedbackAttempt, type FeedbackAttempt } from "@/lib/assignment-feedback";
 
 interface AssignmentWithAttempt {
   id: string;
@@ -32,14 +33,14 @@ interface AssignmentWithAttempt {
   status: string;
   exam_type: string | null;
   lockdown_mode?: boolean;
-  attempts: {
+  attempts: (FeedbackAttempt & {
     id: string;
     attempt_number: number;
     status: string;
     score: number | null;
     max_score: number | null;
     progress: { currentIndex: number; completed: number[] };
-  }[];
+  })[];
 }
 
 const StudentAssignments = () => {
@@ -140,6 +141,7 @@ const StudentAssignments = () => {
                           
                           <ExamTypeBadge examType={a.exam_type} />
                           <CheatsheetAllowedBadge settings={a.settings} />
+                          {latestFeedbackAttempt(a.attempts) && <Badge variant="secondary">Nová zpětná vazba</Badge>}
                         </div>
                         {a.description && (
                           <p className="line-clamp-2 text-sm text-muted-foreground">

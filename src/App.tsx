@@ -53,6 +53,7 @@ import TeacherAssignments from "./pages/TeacherAssignments";
 import StudentAssignments from "./pages/StudentAssignments";
 import StudentLeaderboard from "./pages/StudentLeaderboard";
 import StudentAssignmentPlayer from "./pages/StudentAssignmentPlayer";
+import LegacyAssignmentRedirect from "@/components/assignments/LegacyAssignmentRedirect";
 import TeacherClasses from "./pages/TeacherClasses";
 import TeacherClassDetail from "./pages/TeacherClassDetail";
 import TeacherResults from "./pages/TeacherResults";
@@ -176,6 +177,7 @@ const App = () => (
             <Route path="/student/knihy" element={<ProtectedRoute><StudentBooks /></ProtectedRoute>} />
             <Route path="/portfolio/:studentId" element={<ProtectedRoute><PortfolioView /></ProtectedRoute>} />
             <Route path="/student/ulohy/:assignmentId" element={<ProtectedRoute><StudentAssignmentPlayer /></ProtectedRoute>} />
+            <Route path="/n/:assignmentId" element={<LegacyAssignmentRedirect />} />
             <Route path="/aktivity" element={<ActivitiesPage />} />
             <Route path="/hra/ucitel/:sessionId" element={<ProtectedRoute allowedRoles={["teacher", "lektor", "school_admin", "admin"]}><TeacherGameScreen /></ProtectedRoute>} />
             <Route path="/hra/pripojit" element={<StudentGameJoin />} />

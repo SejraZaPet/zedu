@@ -1,6 +1,6 @@
 import { bestAttempt, type AttemptResultRow } from "@/lib/best-results";
 import { assignmentKind, lateLimit } from "@/lib/assignment-kind";
-import { isAttemptReviewed } from "@/lib/grading-review";
+import { isAttemptReviewed, readGrading } from "@/lib/grading-review";
 
 export type AssignmentState =
   | "pending" | "soon" | "submitted" | "overdue" | "graded" | "preparing"
@@ -35,7 +35,7 @@ export const ASSIGNMENT_GROUPS: { key: AssignmentGroup; label: string }[] = [
   { key: "pending", label: "K odevzdání" },
   { key: "overdue", label: "Po termínu" },
   { key: "submitted", label: "Odevzdané" },
-  { key: "graded", label: "Zkontrolované" },
+  { key: "graded", label: "Ohodnocené" },
   { key: "material", label: "Materiály" },
   { key: "preparing", label: "Připravuje se" },
 ];
@@ -98,8 +98,9 @@ export function assignmentStatus(
   const best = bestAttempt(submitted) as StatusAttempt | null;
   const late = Number.isFinite(deadline) && submitted.some((a) => a.submitted_at && new Date(a.submitted_at).getTime() > deadline);
   const badges = late ? [LATE_BADGE] : undefined;
-  if (best && isGradedAttempt(best)) return { state: "graded", group: "graded", badges,
-    label: best.max_score != null ? `${best.score} / ${best.max_score}` : "Zkontrolováno" };
+  // Internal reviewed-only markers stay teacher-only; student sees an actual result.
+  if (best && (best.score != null || !!readGrading(best.progress)?.graded_at)) return { state: "graded", group: "graded", badges,
+    label: best.score != null && best.max_score != null ? `${best.score} / ${best.max_score}` : "Ohodnoceno" };
   if (best) return { state: "submitted", group: "submitted", label: "Odevzdáno", badges };
   if (deadlinePassed) {
     const limit = lateLimit(assignment.settings);

@@ -69,6 +69,7 @@ import {
 } from "@/lib/lesson-plan-student";
 import { ensureMyCourseNotebooks } from "@/lib/notebook";
 import StudentLessonPlanCard from "@/components/student/StudentLessonPlanCard";
+import { latestFeedbackAttempt, type FeedbackAttempt } from "@/lib/assignment-feedback";
 
 
 interface StudentLessonTopic {
@@ -119,7 +120,7 @@ interface AssignmentRow {
   settings?: any;
 }
 
-interface AttemptRow {
+interface AttemptRow extends FeedbackAttempt {
   id: string;
   assignment_id: string;
   status: string;
@@ -913,6 +914,7 @@ export default function StudentSubjectClass() {
                 statusOf={(a) => assignmentStatus(a, attempts.filter((t) => t.assignment_id === a.id))}
                 renderItem={(a, status) => <AssignmentStatusCard status={status} title={a.title} onOpen={() => navigate(`/student/ulohy/${a.id}`)}
                   actions={<Button size="sm" className="assignment-card-action" onClick={() => navigate(`/student/ulohy/${a.id}`)}>Otevřít <ExternalLink className="h-3 w-3" /></Button>}>
+                  {latestFeedbackAttempt(attempts.filter((t) => t.assignment_id === a.id)) && <Badge variant="secondary">Nová zpětná vazba</Badge>}
                   {a.description && <p className="text-sm line-clamp-2">{assignmentDescriptionToText(a.description)}</p>}
                   <CheatsheetAllowedBadge settings={a.settings} />
                   {a.deadline && <p className="assignment-card-meta text-xs">Termín {format(new Date(a.deadline), "d. M. yyyy HH:mm", { locale: cs })}</p>}
@@ -965,6 +967,7 @@ export default function StudentSubjectClass() {
                 <div className="divide-y divide-border">
                   {assignments.map((a) => {
                     const att = attemptByAssignment.get(a.id);
+                    const feedback = latestFeedbackAttempt(attempts.filter((t) => t.assignment_id === a.id));
                     const state = attemptState(a);
                     const meta = stateMeta[state];
                     return (
@@ -974,16 +977,16 @@ export default function StudentSubjectClass() {
                       >
                         <div className="min-w-0">
                           <div className="text-sm truncate">{a.title}</div>
-                          {att?.teacher_feedback_text && (
+                          {feedback?.teacher_feedback_text && (
                             <p className="text-xs text-muted-foreground mt-0.5 whitespace-pre-wrap">
-                              {att.teacher_feedback_text}
+                              Pokus {feedback.attempt_number}: {feedback.teacher_feedback_text}
                             </p>
                           )}
                         </div>
                         <div className="flex items-center gap-3 text-sm shrink-0">
-                          {att?.teacher_feedback_emoji && (
+                          {feedback?.teacher_feedback_emoji && (
                             <span className="text-base" title="Reakce učitele" aria-label="Reakce učitele">
-                              {att.teacher_feedback_emoji}
+                              {feedback.teacher_feedback_emoji}
                             </span>
                           )}
                           <Badge variant={meta.variant}>{meta.label}</Badge>

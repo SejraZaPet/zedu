@@ -368,6 +368,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
     if (!attempt) return;
     setSavingId(attempt.id);
     try {
+      let notificationFailed = false;
       const { data: { user } } = await supabase.auth.getUser();
       const full = {
         ...patch,
@@ -409,12 +410,13 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
           type: "assignment_feedback",
           title: "Nová zpětná vazba k úkolu",
           body,
-          link: `/n/${assignment.id}`,
+          link: `/student/ulohy/${assignment.id}`,
           status: "sent",
           sent_at: new Date().toISOString(),
           payload: { assignment_id: assignment.id, attempt_id: attempt.id },
         } as any);
         if (notifyError) {
+          notificationFailed = true;
           console.warn("[patchAttempt] notification insert failed", notifyError);
           toast({
             title: "Hodnocení uloženo, ale upozornění se neodeslalo",
@@ -431,7 +433,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
             : r,
         ),
       );
-      toast({ title: "Hodnocení uloženo" });
+      if (!notificationFailed) toast({ title: "Hodnocení uloženo" });
     } catch (e: any) {
       toast({ title: "Chyba", description: e.message, variant: "destructive" });
     } finally {
@@ -451,6 +453,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
     if (!attempt || !assignment) return;
     setSavingId(attempt.id);
     try {
+      let notificationFailed = false;
       const { data: { user } } = await supabase.auth.getUser();
       const now = new Date().toISOString();
       // Aktuální progress načteme těsně před zápisem, abychom nic nepřepsali.
@@ -482,12 +485,13 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
           type: "assignment_feedback",
           title: "Nová zpětná vazba k úkolu",
           body: `Učitel ohodnotil tvůj úkol „${assignment.title}“: ${g.total} / ${g.max} bodů.`,
-          link: `/n/${assignment.id}`,
+          link: `/student/ulohy/${assignment.id}`,
           status: "sent",
           sent_at: now,
           payload: { assignment_id: assignment.id, attempt_id: attempt.id },
         } as any);
         if (notifyError) {
+          notificationFailed = true;
           toast({ title: "Hodnocení uloženo, ale upozornění se neodeslalo", description: notifyError.message, variant: "destructive" });
         }
       }
@@ -503,7 +507,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
           };
         }),
       );
-      toast({ title: "Hodnocení uloženo", description: `${g.total} / ${g.max} bodů` });
+      if (!notificationFailed) toast({ title: "Hodnocení uloženo", description: `${g.total} / ${g.max} bodů` });
     } catch (e: any) {
       toast({ title: "Chyba", description: e.message, variant: "destructive" });
     } finally {

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Zpětná vazba k úkolům (1. 12. 2026)
+- [x] Odkazy starých i nových upozornění, výchozí upozornění hromadného komentáře, počet příjemců; chyby zůstávají viditelné a nejsou přepsané úspěchovým toastem.
+- [x] Zpětná vazba nejnovějšího hodnoceného pokusu nad úkolem včetně rozpracovaných; trvalý štítek při existující zpětné vazbě v Moje úlohy i předmětu. Interní reviewed značka žákovi neslibuje zkontrolování.
+- [x] 86 cílených testů a prohlížeč s maketami 1280×800/390×844: komentář → upozornění → starý odkaz → karta pokusu 1 při rozpracovaném pokusu 2, emoji pokusu 2, štítek a chyba. Žádné externí požadavky ani zápisy do DB; automatické sestavení OK.
+- Neověřeno: ostré doručení v aplikaci/e-mailem, skutečné přihlášení žáka a skupinové odevzdání; předmět ověřen čtením kódu, nikoli prohlížečem. Samostatná kontrola typů se podle pravidel prostředí nespouštěla. Bez nasazení, DB/RLS/SQL a AGENTS.md.
+
 ## Vstup souborů – schválené etapy 0 a 1 (28. 11. 2026)
 - [x] Etapa 0: lokální Office čtení, české chyby, OCR 20 000 znaků/ukončení, zachování AI 402/429, bezpečné logy; testy a samostatný commit 89d63028.
 - [x] Etapa 1: šest vstupů sjednotit přes SourceInput/přípravu JPEG, smíšené dávky a stávající limity; odmítnout audio/video v AI bez změn příloh.
