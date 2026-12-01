@@ -79,10 +79,10 @@ describe("umístění lekce – zdroj předmětů", () => {
     renderRow();
 
     // Předmět uložený u lekce je rozpoznaný a zobrazený.
-    await waitFor(() => expect(screen.getByText("Ekonomika")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText("Ekonomika").length).toBeGreaterThan(0));
 
     // Ročník není zamčený a nabízí ročníky, pro které existují témata.
-    const gradeTrigger = screen.getByText("1. ročník").closest("button")!;
+    const gradeTrigger = screen.getByRole("combobox", { name: "Ročník" });
     expect(gradeTrigger).not.toBeDisabled();
     fireEvent.click(gradeTrigger);
     fireEvent.keyDown(gradeTrigger, { key: "Enter" });

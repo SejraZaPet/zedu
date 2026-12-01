@@ -322,7 +322,7 @@ const LessonEditorSheet = ({ lessonId, open, onOpenChange, onSaved }: Props) => 
                 </div>
               </div>
 
-              <div className="border-t border-border pt-4">
+              <div>
                 <LessonAssignments
                   lessonId={lesson.id}
                   assignments={assignments}

@@ -298,7 +298,7 @@ const TeacherTextbookLessonEditorSheet = ({ lesson, open, onOpenChange, onSaved 
               </div>
 
               {draft.source === "teacher_textbook_lessons" && (
-                <div className="space-y-3">
+                <div className="space-y-3 md:col-span-2">
                   <LessonPlacementEditor
                     lessonId={draft.id}
                     placements={lessonPlacements}
