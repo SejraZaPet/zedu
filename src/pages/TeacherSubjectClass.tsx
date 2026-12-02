@@ -1,4 +1,5 @@
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { readLessonCompletions } from "@/lib/lesson-completion";
 import WallComposer from "@/components/class-wall/WallComposer";
 import { isWallAuthError, wallErrorReason, wallDraftKey } from "@/lib/wall-composer";
 import { wallCreateUrl, wallDraftRow, isWallPost, type WallDraft } from "@/lib/wall-composer";
@@ -920,11 +921,7 @@ export default function TeacherSubjectClass() {
           .select("user_id, lesson_id, activity_index, activity_type, score, max_score, completed_at")
           .in("user_id", memberIds)
           .in("lesson_id", allowedIds),
-        supabase
-          .from("student_lesson_completions")
-          .select("user_id, lesson_id, completed_at")
-          .in("user_id", memberIds)
-          .in("lesson_id", allowedIds),
+        readLessonCompletions(memberIds, allowedIds),
       ]);
 
       if (cancelled) return;

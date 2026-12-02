@@ -112,7 +112,7 @@ export function LessonCompletionControl({
         <div role="alert" className="flex flex-col items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-center text-sm text-destructive">
           <p>{error.message}</p>
           {error.retryable && (
-            <Button type="button" size="sm" variant="outline" onClick={run} disabled={busy} className="min-h-11">
+            <Button type="button" size="sm" variant="outline" onClick={run} disabled={teacher || !allRequiredDone || busy} className="min-h-11">
               Zkusit znovu
             </Button>
           )}

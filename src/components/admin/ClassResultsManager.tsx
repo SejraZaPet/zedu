@@ -1,5 +1,6 @@
 import { Fragment, useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { readLessonCompletions } from "@/lib/lesson-completion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -150,9 +151,7 @@ const ClassResultsManager = () => {
       .select("user_id, score, max_score, completed_at");
 
     // Get all lesson completions
-    const { data: lessonCompletions } = await supabase
-      .from("student_lesson_completions")
-      .select("user_id, completed_at");
+    const { data: lessonCompletions } = await readLessonCompletions();
 
     // Build maps
     const classMembersMap = new Map<string, Set<string>>();
@@ -268,10 +267,7 @@ const ClassResultsManager = () => {
       .select("user_id, lesson_id, activity_index, activity_type, score, max_score, completed_at")
       .in("user_id", memberIds);
 
-    const { data: allLessonCompletions } = await supabase
-      .from("student_lesson_completions")
-      .select("user_id, lesson_id, completed_at")
-      .in("user_id", memberIds);
+    const { data: allLessonCompletions } = await readLessonCompletions(memberIds);
 
     const lessonIds = Array.from(new Set([
       ...(allActivityResults ?? []).map((r: any) => r.lesson_id),

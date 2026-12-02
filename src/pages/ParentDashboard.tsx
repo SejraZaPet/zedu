@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { readLessonCompletions } from "@/lib/lesson-completion";
 import { bestActivityResults, bestAttemptsBy } from "@/lib/best-results";
 import { User, BookOpen, ClipboardList, CheckCircle2, Clock, Plus, Trash2, KeyRound, MessageCircle, Mail, BellOff, FolderOpen, GraduationCap } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
@@ -100,7 +101,7 @@ const ParentDashboard = () => {
     const statsMap: Record<string, StudentStats> = {};
     await Promise.all(studentIds.map(async (sid) => {
       const [completionsRes, activityRes, attemptsRes] = await Promise.all([
-        supabase.from("student_lesson_completions").select("id").eq("user_id", sid),
+        readLessonCompletions([sid]),
         supabase.from("student_activity_results").select("lesson_id, activity_index, score, max_score, completed_at").eq("user_id", sid),
         supabase.from("assignment_attempts")
           .select("id, status, score, max_score, assignment_id, submitted_at, assignments(title, exam_type)")

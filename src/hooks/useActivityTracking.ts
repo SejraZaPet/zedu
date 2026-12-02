@@ -1,8 +1,9 @@
 import { useCallback, useRef } from "react";
 import type { ActivityAnswer } from "@/lib/activity-answers";
 import { supabase } from "@/integrations/supabase/client";
+import { saveLessonCompletion, type CompletionLessonSource } from "@/lib/lesson-completion";
 
-export const useActivityTracking = (lessonId: string | undefined) => {
+export const useActivityTracking = (lessonId: string | undefined, source: CompletionLessonSource = "textbook_lessons") => {
   const savedRef = useRef<Set<string>>(new Set());
 
   const trackActivity = useCallback(
@@ -31,15 +32,8 @@ export const useActivityTracking = (lessonId: string | undefined) => {
   );
 
   const trackLessonComplete = useCallback(async () => {
-    if (!lessonId) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) return;
-
-    await supabase.from("student_lesson_completions").insert({
-      user_id: session.user.id,
-      lesson_id: lessonId,
-    });
-  }, [lessonId]);
+    return saveLessonCompletion(lessonId, source);
+  }, [lessonId, source]);
 
   return { trackActivity, trackLessonComplete };
 };

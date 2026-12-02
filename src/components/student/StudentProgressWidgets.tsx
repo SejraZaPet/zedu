@@ -8,6 +8,7 @@ import {
 import { Trophy, Flame, Sparkles, BookOpenCheck, BarChart3, Award } from "lucide-react";
 import { BrandGradientBar } from "@/components/charts/BrandGradientBar";
 import { bestAttemptsBy } from "@/lib/best-results";
+import { readLessonCompletions } from "@/lib/lesson-completion";
 
 type WeekBucket = { label: string; avg: number; count: number };
 
@@ -28,7 +29,7 @@ const StudentProgressWidgets = ({ userId }: { userId: string }) => {
     (async () => {
       // ---- Lessons progress ----
       const [{ data: completions }, { data: enrollments }, { data: memberships }] = await Promise.all([
-        supabase.from("student_lesson_completions").select("lesson_id, completed_at").eq("user_id", userId),
+        readLessonCompletions([userId]),
         supabase.from("teacher_textbook_enrollments").select("textbook_id").eq("student_id", userId),
         supabase.from("class_members").select("class_id").eq("user_id", userId),
       ]);

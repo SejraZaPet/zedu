@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/accordion";
 import { ArrowLeft, BookOpen, GraduationCap, FolderOpen, CheckCircle2, Circle } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { saveLessonCompletion, missingRequiredActivities, type LessonCompletionResult } from "@/lib/lesson-completion";
+import { saveLessonCompletion, loadCompletedLessonIds, missingRequiredActivities, type CompletionLessonSource, type LessonCompletionResult } from "@/lib/lesson-completion";
 import { LessonCompletionControl } from "@/components/lesson/LessonSuccessSummary";
 import CoursePathMap, { type CoursePathItem } from "@/components/textbook/CoursePathMap";
 import TextbookSearch from "@/components/textbook/TextbookSearch";
@@ -33,6 +33,7 @@ import { useActivityTracking } from "@/hooks/useActivityTracking";
 
 interface LessonData {
   id: string;
+  source: CompletionLessonSource;
   title: string;
   blocks: any[];
   sort_order: number;
@@ -71,6 +72,7 @@ const StudentTextbookDetail = () => {
   useEffect(() => {
     let cancelled = false;
     const loadPrevious = async () => {
+      setBestResults(new Map());
       if (!selectedLesson?.id) return;
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) return;
@@ -118,6 +120,7 @@ const StudentTextbookDetail = () => {
         .order("sort_order", { ascending: true });
       const teacherLessons = ((allLessons || []) as any[]).map((l) => ({
         id: l.id,
+        source: "teacher_textbook_lessons",
         title: l.title,
         blocks: l.blocks || [],
         sort_order: l.sort_order || 0,
@@ -244,6 +247,7 @@ const StudentTextbookDetail = () => {
         if (!gm.has(assignment.topic_id)) gm.set(assignment.topic_id, []);
         gm.get(assignment.topic_id)!.push({
           id: gl.id,
+          source: "textbook_lessons",
           title: gl.title,
           blocks: gl.blocks || [],
           sort_order: gl.sort_order || 0,
@@ -316,18 +320,15 @@ const StudentTextbookDetail = () => {
       }
 
       // Completions (učitelské + studentské)
-      const allLessonIds = [
-        ...teacherLessonIds,
-        ...globalLessons.map((l: any) => l.id),
-      ];
-      if (user && allLessonIds.length > 0) {
-        const { data: completions } = await supabase
-          .from("student_lesson_completions")
-          .select("lesson_id")
-          .eq("user_id", user.id)
-          .in("lesson_id", allLessonIds);
-        const ids = new Set<string>((completions || []).map((c) => c.lesson_id));
-        setCompletedLessonIds(ids);
+      if (user) {
+        try {
+          setCompletedLessonIds(await loadCompletedLessonIds(user.id, [
+            ...teacherLessons,
+            ...globalLessons.map((l: any) => ({ id: l.id, source: "textbook_lessons" as const })),
+          ]));
+        } catch {
+          toast({ title: "Pokrok se nepodařilo načíst", description: "Zkontroluj připojení a načti stránku znovu.", variant: "destructive" });
+        }
       }
 
       setLoading(false);
@@ -335,35 +336,12 @@ const StudentTextbookDetail = () => {
     fetchData();
   }, [textbookId]);
 
-  // Načti dříve dokončené aktivity otevřené lekce (i z minulých návštěv)
-  useEffect(() => {
-    const loadPrevious = async () => {
-      if (!selectedLesson?.id) return;
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data } = await supabase
-        .from("student_activity_results")
-        .select("activity_index, score, max_score, completed_at, answers")
-        .eq("user_id", user.id)
-        .eq("lesson_id", selectedLesson.id);
-      if (data && data.length > 0) {
-        setCompletedActivityIndices(prev => {
-          const next = new Set(prev);
-          data.forEach((row: any) => next.add(row.activity_index));
-          return next;
-        });
-        setBestResults(bestResultsByActivity(data as any));
-      }
-    };
-    loadPrevious();
-  }, [selectedLesson?.id]);
-
 
   // Deep-link ?aktivita=<index> — odscrolluje a zvýrazní aktivitu (QR kód z pracovního listu)
   const highlightedActivityIndex = useActivityDeepLink(!!selectedLesson, selectedLesson?.id ?? null);
 
-  const handleMarkComplete = async (lessonId: string): Promise<LessonCompletionResult> => {
-    const result = await saveLessonCompletion(lessonId);
+  const handleMarkComplete = async (lessonId: string, source: CompletionLessonSource): Promise<LessonCompletionResult> => {
+    const result = await saveLessonCompletion(lessonId, source);
     if (result.status === "error") return result;
     setCompletedLessonIds(prev => new Set([...prev, lessonId]));
     toast({ title: "Lekce dokončena! ✓", description: "Pokrok byl uložen." });
@@ -464,13 +442,14 @@ const StudentTextbookDetail = () => {
           )}
           <div className="mt-8 pt-6 border-t">
             <LessonCompletionControl
+              key={selectedLesson.id}
               teacher={false}
               completed={isLessonCompleted}
               allRequiredDone={canComplete}
               completedCount={completedRequiredCount}
               requiredCount={requiredActivityIndices.length}
               missing={missingRequiredActivities(requiredActivityIndices, completedActivityIndices, activityTitles)}
-              onComplete={() => handleMarkComplete(selectedLesson.id)}
+              onComplete={() => handleMarkComplete(selectedLesson.id, selectedLesson.source)}
             />
           </div>
         </main>

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Dokončení lekce – upřesnění 2. 12. 2026
+- [x] Čtením ověřit hlášku, cizí klíče, oprávnění obou existujících tabulek a data za 48 hodin.
+- [x] Směrovat zápis i načítání podle zdroje lekce; nehlásit uložené aktivity bez důkazu, umožnit opakování a ověřit duplicitu.
+- [x] 27 cílených testů; skutečná žákovská stránka s maketou v 390×844, 820×1180, 1280×800: povinný kvíz 0/1 → uložený výsledek → chyba 23503 → opakování → správná tabulka → reload, pro oba druhy lekcí, bez síťových zápisů a chyb stránky; automatické typy/sestavení OK.
+- [x] Čtením zkontrolovány všechny přehledy a relevantní serverové funkce; podrobný výsledek a přesný návrh SQL/rollback pouze v `docs/dokonceni-lekce-diagnostika-2026-12-02.md`.
+- [ ] Navazující odznak kurzu, serverové statistiky, rodičovské čtení učitelských dokončení a parity XP čekají na samostatné schválení popsaného SQL; samotné dokončení lekce SQL nepotřebuje. Bez nasazení, DB/RLS/SQL a změny AGENTS.md; konkrétní zařízení a ostrý INSERT neověřeny.
+
 ## Zpětná vazba k úkolům (1. 12. 2026)
 - [x] Odkazy starých i nových upozornění, výchozí upozornění hromadného komentáře, počet příjemců; chyby zůstávají viditelné a nejsou přepsané úspěchovým toastem.
 - [x] Zpětná vazba nejnovějšího hodnoceného pokusu nad úkolem včetně rozpracovaných; trvalý štítek při existující zpětné vazbě v Moje úlohy i předmětu. Interní reviewed značka žákovi neslibuje zkontrolování.
