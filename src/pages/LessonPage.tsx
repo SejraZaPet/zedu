@@ -26,6 +26,7 @@ import { bestResultsByActivity, betterResult, computeLessonActivityProgress, les
 import { buildReadAloudText } from "@/lib/lesson-content-splitter";
 import LessonWorksheets from "@/components/lesson/LessonWorksheets";
 import { LessonCompletionControl, LessonSuccessSummary } from "@/components/lesson/LessonSuccessSummary";
+import { saveLessonCompletion, missingRequiredActivities } from "@/lib/lesson-completion";
 
 
 const LessonPage = () => {
@@ -109,7 +110,28 @@ const LessonPage = () => {
   });
 
   const blocks: Block[] = (lesson?.blocks as unknown as Block[]) ?? [];
-  const { trackActivity, trackLessonComplete } = useActivityTracking(lesson?.id);
+  const { trackActivity } = useActivityTracking(lesson?.id);
+  const [lessonCompleted, setLessonCompleted] = useState(false);
+
+  // Zjisti, zda žák lekci už dříve dokončil.
+  useEffect(() => {
+    let cancelled = false;
+    setLessonCompleted(false);
+    const load = async () => {
+      if (!lesson?.id) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
+      const { data } = await supabase
+        .from("student_lesson_completions")
+        .select("lesson_id")
+        .eq("user_id", session.user.id)
+        .eq("lesson_id", lesson.id)
+        .maybeSingle();
+      if (!cancelled && data) setLessonCompleted(true);
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [lesson?.id]);
   const [completedActivityIndices, setCompletedActivityIndices] = useState<Set<number>>(new Set());
   const [bestResults, setBestResults] = useState<Map<number, BestActivityResult>>(new Map());
 
@@ -325,9 +347,15 @@ const LessonPage = () => {
                     allRequiredDone={allRequiredDone}
                     completedCount={completedRequiredCount}
                     requiredCount={requiredActivityIndices.length}
-                    onComplete={() => {
-                      trackLessonComplete();
-                      window.history.back();
+                    completed={lessonCompleted}
+                    missing={missingRequiredActivities(requiredActivityIndices, completedActivityIndices, activityTitles)}
+                    onComplete={async () => {
+                      const result = await saveLessonCompletion(lesson.id);
+                      if (result.status !== "error") {
+                        setLessonCompleted(true);
+                        toast.success("Lekce dokončena! ✓", { description: "Pokrok byl uložen." });
+                      }
+                      return result;
                     }}
                   />
                 </div>

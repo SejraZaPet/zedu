@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/accordion";
 import { ArrowLeft, BookOpen, GraduationCap, FolderOpen, CheckCircle2, Circle } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { saveLessonCompletion, missingRequiredActivities, type LessonCompletionResult } from "@/lib/lesson-completion";
+import { LessonCompletionControl } from "@/components/lesson/LessonSuccessSummary";
 import CoursePathMap, { type CoursePathItem } from "@/components/textbook/CoursePathMap";
 import TextbookSearch from "@/components/textbook/TextbookSearch";
 import LessonHighlightLayer from "@/components/lesson/LessonHighlightLayer";
@@ -360,28 +362,25 @@ const StudentTextbookDetail = () => {
   // Deep-link ?aktivita=<index> — odscrolluje a zvýrazní aktivitu (QR kód z pracovního listu)
   const highlightedActivityIndex = useActivityDeepLink(!!selectedLesson, selectedLesson?.id ?? null);
 
-  const handleMarkComplete = async (lessonId: string) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase
-      .from("student_lesson_completions")
-      .insert({ lesson_id: lessonId, user_id: user.id });
-    if (error) console.error("Mark complete error:", error);
-    if (!error) {
-      setCompletedLessonIds(prev => new Set([...prev, lessonId]));
-      toast({ title: "Lekce dokončena! ✓", description: "Pokrok byl uložen." });
-      if (textbookId) {
-        const { data: earned } = await supabase.rpc("check_course_completion", {
-          _textbook_id: textbookId,
-        });
+  const handleMarkComplete = async (lessonId: string): Promise<LessonCompletionResult> => {
+    const result = await saveLessonCompletion(lessonId);
+    if (result.status === "error") return result;
+    setCompletedLessonIds(prev => new Set([...prev, lessonId]));
+    toast({ title: "Lekce dokončena! ✓", description: "Pokrok byl uložen." });
+    if (textbookId) {
+      try {
+        const { data: earned } = await supabase.rpc("check_course_completion", { _textbook_id: textbookId });
         if (earned) {
           toast({
             title: "🏆 Máš odznak za celý kurz!",
             description: `Dokončil/a jsi všechny lekce v ${textbookTitle} a získal/a 100 XP.`,
           });
         }
+      } catch (e) {
+        console.error("Course completion check error:", e);
       }
     }
+    return result;
   };
 
 
@@ -463,29 +462,16 @@ const StudentTextbookDetail = () => {
           {(!selectedLesson.blocks || selectedLesson.blocks.length === 0) && (
             <p className="text-muted-foreground text-center py-8">Tato lekce zatím nemá žádný obsah.</p>
           )}
-          <div className="mt-8 pt-6 border-t flex flex-col items-center gap-2">
-            {isLessonCompleted ? (
-              <div className="flex items-center gap-2 text-green-600 font-medium">
-                <CheckCircle2 className="w-5 h-5" />
-                Lekce dokončena
-              </div>
-            ) : (
-              <>
-                <Button
-                  onClick={() => handleMarkComplete(selectedLesson.id)}
-                  disabled={!canComplete}
-                  className="gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Označit jako dokončené
-                </Button>
-                {!canComplete && (
-                  <p className="text-sm text-muted-foreground text-center">
-                    Nejdřív dokonči povinné aktivity ({completedRequiredCount}/{requiredActivityIndices.length} hotovo). Jsou označeny fialovým rámečkem v lekci.
-                  </p>
-                )}
-              </>
-            )}
+          <div className="mt-8 pt-6 border-t">
+            <LessonCompletionControl
+              teacher={false}
+              completed={isLessonCompleted}
+              allRequiredDone={canComplete}
+              completedCount={completedRequiredCount}
+              requiredCount={requiredActivityIndices.length}
+              missing={missingRequiredActivities(requiredActivityIndices, completedActivityIndices, activityTitles)}
+              onComplete={() => handleMarkComplete(selectedLesson.id)}
+            />
           </div>
         </main>
         <SiteFooter />
