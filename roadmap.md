@@ -1,5 +1,10 @@
 # Roadmap
 
+## Školní dny – pouze etapa 1 (3. 12. 2026)
+- [x] Samostatná čistá logika rozsahu, priorit, členství a pražského času; české svátky a návrhy školního roku.
+- [x] 50 unit testů ve 2 souborech prošlo v čistém Node prostředí (dočasná konfigurace mimo projekt; výchozí jsdom blokuje chybějící canvas.node); automatické sestavení OK. SQL/RLS pouze návrh v odpovědi.
+- Bez UI, zapojení do existujících funkcí, DB změn, AGENTS.md a nasazení; jednotlivé žákovské výjimky až později, nyní ručně.
+
 ## Dokončení lekce – upřesnění 2. 12. 2026
 - [x] Čtením ověřit hlášku, cizí klíče, oprávnění obou existujících tabulek a data za 48 hodin.
 - [x] Směrovat zápis i načítání podle zdroje lekce; nehlásit uložené aktivity bez důkazu, umožnit opakování a ověřit duplicitu.
