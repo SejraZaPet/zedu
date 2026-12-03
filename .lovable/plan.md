@@ -1,54 +1,63 @@
-# Pomalá dotyková odezva (iPad/telefon) – analýza a plán
+# Školní dny volna a distanční výuka – plán (bez implementace)
 
-Pouze analýza z kódu; nic se neimplementuje, žádné nasazení, DB/RLS/SQL ani AGENTS.md.
+## a) Kde dnes vzniká rozvrh a kalendář
+- Stálý rozvrh tříd/skupin: `class_schedule_slots` (den v týdnu, čas, parita, `valid_from/valid_to`), správa v `ClassScheduleDialog.tsx`, `ClassScheduleSummary.tsx`.
+- Osobní rozvrh učitele: `teacher_schedules.data` (JSON) + `teacher-schedule-store.ts` → `expandTeacherSchedule()` rozvine hodiny na konkrétní data.
+- Rozvrh žáka: `student-schedule.ts` (`fetchStudentScheduleData`), změny přes definer RPC `student_schedule_changes` a `mergeStudentScheduleChanges()`.
+- Dočasné změny: `schedule_exceptions` + `schedule-exception-store.ts` (`mergeExceptions`, `isLessonNotHeld`) – slučují se až při zobrazení.
+- Školní události: `school_calendar_events` (school_id, celodenní, opakování), panel `SchoolCalendarPanel.tsx`.
+- Zobrazení: `TeacherCalendar.tsx`, `StudentCalendar.tsx`, `CalendarWeekGrid.tsx`, `TodayWidget.tsx`, `UpcomingScheduleChanges.tsx`, `ChildScheduleWidget.tsx` (rodič), `DeadlineMarker.tsx` + `calendar-deadlines.ts`.
+- Plánování hodin: `TeacherLessonPlanEditor.tsx`, `PlanForClassFields.tsx`, `planned-assignment.ts`, `schedule_plan_occurrence_links`, `nextOccurrenceDate()`.
+- Docházka a třídní kniha (deník) v aplikaci dnes neexistují (hledání nic nenašlo), takže tam dopad není.
 
-## Co jsem zjistila v kódu
+Upravit je potřeba: jedna nová sdílená vrstva „školní kalendář dnů“, aplikovaná po rozvinutí rozvrhu, ve všech výše uvedených místech (stejně jako dnes výjimky).
 
-1. Dotyk
-- `index.html`: viewport `width=device-width, initial-scale=1.0` – správně, bez zákazu zoomu.
-- Globální CSS nemá `touch-action: manipulation` ani `-webkit-tap-highlight-color` (nic v `src/index.css` ani Tailwind konfiguraci).
-- Ovládací prvky viditelné jen při hoveru (`opacity-0 … group-hover:opacity-100`) v 9 souborech, mj. `SlideCanvas.tsx` (lišta bloku, úchyt přetažení), `MediaLibraryGrid.tsx` (menu položky), `TeacherTextbooksManager.tsx`, `TeacherLessonPlans.tsx`, `TeacherDashboard.tsx`, `StudentTextbookDetail.tsx`, `InsertSectionSlot.tsx`. Na iOS Safari první klepnutí na takový prvek často jen „zapne hover“ a akce proběhne až druhým – odpovídá „musím kliknout dvakrát“.
-- Radix `Tooltip` ve 14 souborech; `HoverCard` existuje jen jako UI komponenta. Tooltip na dotyku sám akci neblokuje, ale obalená tlačítka mohou první klepnutí spotřebovat na otevření tooltipu – ověřit.
-- Dnešní nález s košem (výběr prvku na pointerdown otevřel panel) je stejný typ chyby; opraveno jen v SlideCanvas.
+## b) Datový model (návrh migrace, ke schválení)
+Nová tabulka `school_day_overrides`:
+- `id`, `school_id` (FK schools), `kind`: `holiday` (prázdniny) | `director_day` (ředitelské volno) | `public_holiday` (státní svátek) | `distance` (distanční výuka) | `other_off`.
+- `title`, `date_from`, `date_to` (včetně; jednodenní = stejné datum), `note`.
+- `scope`: `school` | `classes`; vazební tabulka `school_day_override_targets (override_id, class_id | group_id)`.
+- `source`: `manual` | `cz_preset`, `created_by`, `created_at`, `updated_at`.
+- Kontrola `date_to >= date_from` triggerem; index `(school_id, date_from, date_to)`.
+- RLS: zápis jen school_admin dané školy a admin; čtení přes SECURITY DEFINER RPC `my_school_days(from, to)` vracející jen data, typ a název (bez poznámek), pro učitele, žáky i rodiče (pro rodiče přes `parent_student_links`). Demo: RESTRICTIVE `demo_guard_*`/`demo_iso` jako u ostatních tabulek.
+- Proč ne `school_calendar_events`: ta nese časové události a připomínky, rozsah tříd tam není; oddělená tabulka nemění chování existujících událostí. Do kalendáře se volna zobrazí jako celodenní pruh čtením z nové RPC, nic se nekopíruje k uživatelům („zápis všem“ = zobrazení, ne duplicitní řádky).
 
-2. Hlavní vlákno a načítání
-- `src/App.tsx` importuje 95 stránek napřímo, žádné `React.lazy` – celý kód (editory, PDF, PPTX, grafy) se stahuje a parsuje při startu. Na iPadu to zpomaluje první interakce.
-- Velké editory: `WorksheetEditor.tsx` 4 830 řádků, `SlideCanvas.tsx` 2 709, `PresentationEditorDialog.tsx` 1 441; v SlideCanvas 0× `memo`. Každá změna stavu editoru (výběr bloku, psaní) překreslí celé plátno včetně všech bloků.
-- `new QueryClient()` bez nastavení → výchozí `refetchOnWindowFocus: true`; na iPadu přepnutí aplikací/klávesnice spouští refetch všech dotazů.
-- `.channel(` (realtime) ve 13 souborech – zkontrolovat, zda se v editorech neodebírají zbytečně.
-- `backdrop-blur` ve 23 souborech, framer-motion se nepoužívá. Blur na velkých plochách je na iPadu drahý.
-- Velikost bundlu jsem nezměřila (v plan módu nespouštím build); měření je krok 1 etapy C.
+České svátky: čistá funkce `cz-public-holidays.ts` (pevná data + Velký pátek a Velikonoční pondělí výpočtem). Tlačítko „Předvyplnit svátky pro školní rok“ vloží řádky `source=cz_preset`, admin je může upravit nebo smazat. Prázdniny (podzimní, vánoční, pololetní, jarní dle okresu, velikonoční, letní) jen jako návrh k potvrzení, protože jarní se liší podle okresu.
 
-3. Dvojklik
-- 282 tlačítek už má `disabled={saving|busy|loading}`, ochrana tedy často existuje. Chybí ale okamžitá vizuální odezva při stisku (`:active`) a u části async akcí spinner; konkrétní místa bez ochrany vypíšu v etapě A grepem `onClick={async`.
+## c) UI v administraci školy
+- Nová záložka v `SchoolAdmin.tsx`: „Školní rok a volna“.
+- Výběr školního roku, roční kalendář/seznam s barevnými typy, tlačítko „Přidat volno / distanční výuku“ (dialog: typ, název, od–do, rozsah celá škola / vybrané třídy a skupiny, poznámka).
+- „Předvyplnit české svátky“ s náhledem před uložením; upozornění na kolize (např. distanční výuka přes svátek).
+- Mobil 390 px: seznam místo mřížky.
 
-## Měření (bez třetích stran)
-- Real-visitor web vitals už sbírá Lovable analytika (`web_vitals`, INP p75 podle stránky) – před a po opravě porovnat INP na `/ucitel/*`.
-- Volitelný debug režim (`?perf=1` / localStorage): `PerformanceObserver` pro `longtask` a `event` (doba zpracování klepnutí) jen do konzole, nic se neodesílá.
+## d) Rozsah
+- Výchozí celá škola; volitelně vybrané třídy/skupiny (vazební tabulka).
+- Učitel: den je volný, pokud volno platí pro třídu/skupinu dané hodiny; osobní hodiny bez třídy se řídí celoškolním volnem.
+- Priorita: volno > distanční > normální; školní volno přebíjí i učitelovy výjimky (výjimka v ten den se jen skryje, nesmaže).
 
-## Etapy
+## e) Dopady
+- Rozvrh učitele/žáka/rodiče: hodiny ve volný den se nezobrazí, místo nich celodenní pruh „Prázdniny/Svátek…“. Distanční: hodiny se zobrazí se štítkem „Distančně“ a pruhem dne.
+- Plánování hodin: `nextOccurrenceDate`, `PlanForClassFields` přeskočí volné dny; už existující plány na volný den se nemažou, jen se zobrazí upozornění „připadá na volno“.
+- Termíny úkolů: nic se automaticky neposouvá; při zadávání upozornění, že termín padá na volno. Značky termínů zůstávají viditelné.
+- `TodayWidget`, `UpcomingScheduleChanges`, nadcházející testy: přebírají stejnou vrstvu.
+- Rezervace místností: volitelně upozornění.
+- Docházka/deník: v aplikaci nejsou, bez dopadu.
+- Exporty (PDF rozvrhu `generate-pdf`): ověřit, zda kreslí rozvrh na data.
 
-A) Bezpečné rychlé výhry
-- Globálně `touch-action: manipulation` pro `button, a, [role=button], input, select, label, summary`; `-webkit-tap-highlight-color: transparent` + jednotný `active:` styl tlačítek (scale/ztmavení) v `button.tsx`.
-- Hover-only ovládání: na `@media (hover: none)` zobrazit trvale (nebo po výběru prvku) – 9 souborů výše.
-- Tooltip na dotyku neotevírat při klepnutí (jen dlouhý stisk / vypnout na `pointer: coarse`).
-- Riziko: změna vzhledu (trvale viditelné ikony), jinak nízké. Test: Playwright s `hasTouch`/`isMobile` klepnutí = akce napoprvé; snapshot žádný.
+## f) Etapy a rizika
+1. Etapa 1: čistá logika `school-days.ts` (rozsah, priorita, svátky) + testy; bez DB.
+2. Etapa 2: migrace tabulek + RPC (po schválení SQL).
+3. Etapa 3: admin UI záložka.
+4. Etapa 4: aplikace v kalendářích učitele, žáka, rodiče a widgetech; štítek Distančně.
+5. Etapa 5: plánování (přeskakování, upozornění) a upozornění u termínů.
+Rizika: rozdílné časové pásmo (vše jako data v Praze), mnoho míst rozvinutí rozvrhu (sdílená funkce + test), školy bez admina, učitelé ve více školách, žáci bez školy, výkon načítání (jedna RPC na rozsah dat), demo izolace.
 
-B) Lokální optimalizace editorů
-- `React.memo` na blok slidu a položku listu, stabilní callbacky (`useCallback`), oddělení stavu výběru od dat snímku.
-- QueryClient: `refetchOnWindowFocus: false`, rozumné `staleTime`.
-- Omezit `backdrop-blur` na malé prvky; obrázky `loading="lazy"` v knihovnách.
-- Riziko: zastaralé zobrazení po memoizaci, chybějící aktualizace dat po návratu do aplikace. Test: stávající testy editorů + nové na úpravu bloku/undo; ruční profil v Chrome (CPU 4× zpomalení).
-
-C) Code-splitting a větší refaktory
-- Změřit build (velikost entry chunku), pak `React.lazy` pro stránky kromě úvodní, `Suspense` kolem `Routes`; těžké knihovny (PPTX, PDF, grafy, canvas) dynamicky.
-- Případně rozdělit WorksheetEditor/SlideCanvas.
-- Riziko: bliknutí při přechodu, chyby načtení chunku po nasazení nové verze (řešit reloadem). Test: build, procházka hlavních tras, porovnání INP/LCP.
-
-## Co potřebuji od Tyny
-- Konkrétní obrazovku a tlačítko (ideálně video), zařízení a verzi iPadOS/iOS, Safari vs. přidaná na plochu.
-- Zda je pomalost jen v editorech, nebo všude; zda se zhoršuje s délkou práce (velká prezentace/list).
-- Zda první klepnutí „nic neudělá“ (hover problém) nebo akce přijde se zpožděním (výkon).
-
-## Co lze bez schválení DB/SQL
-Vše výše je čistě frontend; žádná etapa nevyžaduje změnu databáze, RLS ani SQL. Etapa A je nejbezpečnější a lze ji udělat jako první.
+## Otevřené otázky pro Tynu
+1. Mají se termíny úkolů ve volný den automaticky posunout, nebo jen upozornit?
+2. Smí volno nastavit i učitel pro svou třídu, nebo jen vedení školy?
+3. Má se rodičům a žákům zobrazovat poznámka/důvod?
+4. Jarní prázdniny: má admin vybrat okres, nebo je zadá ručně?
+5. Distanční výuka: celá škola, nebo i jen jednotlivé třídy/hodiny? Má mít odkaz na online schůzku?
+6. Mají se posílat upozornění (e-mail/notifikace) při vytvoření volna nebo distanční výuky?
+7. Co s plány hodin, které už na nový volný den připadají: jen upozornit, nebo nabídnout přesun na další hodinu?
+8. Učitel ve více školách: platí volno jen pro hodiny té školy?
