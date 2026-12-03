@@ -14,7 +14,9 @@ Upravit je potřeba: jedna nová sdílená vrstva „školní kalendář dnů“
 
 ## b) Datový model (návrh migrace, ke schválení)
 Nová tabulka `school_day_overrides`:
-- `id`, `school_id` (FK schools), `kind`: `holiday` (prázdniny) | `director_day` (ředitelské volno) | `public_holiday` (státní svátek) | `distance` (distanční výuka) | `other_off`.
+- `id`, `school_id` (FK schools), `kind`: `holiday` (prázdniny) | `director_day` (ředitelské volno) | `public_holiday` (státní svátek) | `distance` (distanční výuka) | `class_away` (třída/skupina mimo školu: lyžák, zájezd, exkurze, praxe) | `other_off`.
+- `time_from`, `time_to` (nepovinné; část dne, jen pro `class_away` a `distance`), `away_label` (např. „Lyžařský kurz“).
+- `class_away` vyžaduje `scope = classes` (kontrola triggerem) a aspoň jeden cíl.
 - `title`, `date_from`, `date_to` (včetně; jednodenní = stejné datum), `note`.
 - `scope`: `school` | `classes`; vazební tabulka `school_day_override_targets (override_id, class_id | group_id)`.
 - `source`: `manual` | `cz_preset`, `created_by`, `created_at`, `updated_at`.
@@ -30,16 +32,28 @@ Nová tabulka `school_day_overrides`:
 - „Předvyplnit české svátky“ s náhledem před uložením; upozornění na kolize (např. distanční výuka přes svátek).
 - Mobil 390 px: seznam místo mřížky.
 
+- Typ „Třída mimo školu“: v dialogu povinný výběr tříd/skupin, od–do, přepínač „Jen část dne“ s časem od–do, název akce. Seznam umí filtr podle třídy.
+
 ## d) Rozsah
 - Výchozí celá škola; volitelně vybrané třídy/skupiny (vazební tabulka).
 - Učitel: den je volný, pokud volno platí pro třídu/skupinu dané hodiny; osobní hodiny bez třídy se řídí celoškolním volnem.
 - Priorita: volno > distanční > normální; školní volno přebíjí i učitelovy výjimky (výjimka v ten den se jen skryje, nesmaže).
+
+### Třída nebo skupina mimo školu (`class_away`)
+- Žák dotčené třídy/skupiny: hodiny v daném čase se nezobrazí, místo nich pruh „Lyžařský kurz“; nepočítají se do plánování ani termínů.
+- Učitel: hodiny s touto třídou zůstanou v kalendáři, ale přeškrtnuté se štítkem „Třída nepřítomna – Lyžařský kurz“; nic se nemaže.
+- Učitel s více třídami: platí jen pro hodiny, jejichž `class_id`/`group_id` je v cílech. Ostatní hodiny beze změny. Volitelně u volné hodiny nabídka „Uvolněná hodina“ (jen informace).
+- Skupina složená z více tříd (např. jazyková skupina): pokud jede jen jedna třída, hodina skupiny zůstane a označí se „část žáků nepřítomna (7.A)“; plně odpadne jen, když jsou mimo všechny její třídy. Rozhodnutí podle členství.
+- Část dne: označí se jen hodiny překrývající zadaný čas.
+- Nejde o absenci: typ je výslovně „školní akce“, žák není veden jako nepřítomný ani omluvený. Až vznikne docházka, tyto dny se do ní zapíšou jako „školní akce“, odděleně od omluvené a neomluvené absence.
+- Žák, který na akci nejede: v první etapě se řeší ručně (viz otázky); případně později výjimka pro jednotlivé žáky přes vazební tabulku žáků.
 
 ## e) Dopady
 - Rozvrh učitele/žáka/rodiče: hodiny ve volný den se nezobrazí, místo nich celodenní pruh „Prázdniny/Svátek…“. Distanční: hodiny se zobrazí se štítkem „Distančně“ a pruhem dne.
 - Plánování hodin: `nextOccurrenceDate`, `PlanForClassFields` přeskočí volné dny; už existující plány na volný den se nemažou, jen se zobrazí upozornění „připadá na volno“.
 - Termíny úkolů: nic se automaticky neposouvá; při zadávání upozornění, že termín padá na volno. Značky termínů zůstávají viditelné.
 - `TodayWidget`, `UpcomingScheduleChanges`, nadcházející testy: přebírají stejnou vrstvu.
+- Třída mimo školu: termín úkolu v těchto dnech u dotčených žáků vyvolá upozornění učiteli; rodič vidí pruh akce v `ChildScheduleWidget`.
 - Rezervace místností: volitelně upozornění.
 - Docházka/deník: v aplikaci nejsou, bez dopadu.
 - Exporty (PDF rozvrhu `generate-pdf`): ověřit, zda kreslí rozvrh na data.
@@ -49,6 +63,7 @@ Nová tabulka `school_day_overrides`:
 2. Etapa 2: migrace tabulek + RPC (po schválení SQL).
 3. Etapa 3: admin UI záložka.
 4. Etapa 4: aplikace v kalendářích učitele, žáka, rodiče a widgetech; štítek Distančně.
+4b. Třída mimo školu: označení hodin učitele, smíšené skupiny, části dne.
 5. Etapa 5: plánování (přeskakování, upozornění) a upozornění u termínů.
 Rizika: rozdílné časové pásmo (vše jako data v Praze), mnoho míst rozvinutí rozvrhu (sdílená funkce + test), školy bez admina, učitelé ve více školách, žáci bez školy, výkon načítání (jedna RPC na rozsah dat), demo izolace.
 
@@ -61,3 +76,8 @@ Rizika: rozdílné časové pásmo (vše jako data v Praze), mnoho míst rozvinu
 6. Mají se posílat upozornění (e-mail/notifikace) při vytvoření volna nebo distanční výuky?
 7. Co s plány hodin, které už na nový volný den připadají: jen upozornit, nebo nabídnout přesun na další hodinu?
 8. Učitel ve více školách: platí volno jen pro hodiny té školy?
+9. Třída mimo školu: kdo ji smí zadat (vedení, třídní učitel, organizátor akce)?
+10. Mají žáci, kteří na akci nejedou, vidět normální rozvrh? Stačí to v první etapě vyřešit ručně?
+11. Smíšená skupina, kde chybí jen část žáků: má hodina zůstat s označením, nebo se celá zrušit?
+12. Má učitel u uvolněné hodiny dostat nabídku jiné činnosti (suplování, konzultace)?
+13. Mají se rodičům posílat upozornění na akci, nebo stačí zobrazení v kalendáři?
