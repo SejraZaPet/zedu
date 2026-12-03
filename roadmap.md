@@ -514,3 +514,9 @@
 
 ## Zvednutá ruka bez překryvu
 - [x] Upozornění „Hlásí se“ přesunout mimo tlačítko „+“ a ověřit na 390 px, tabletu a 1280+.
+
+## AI hodnocení – Office přílohy
+- [x] Sdílená extrakce XLSX/XLS a PPTX se zachováním vzorců a limity textu.
+- [x] Strukturované důvody nepřečtení a upozornění v obou učitelských náhledech i portfoliu.
+- [x] Stejné čtení učitelských materiálů; bez odeslání Office souboru jako obrázku.
+- [x] Frontendové a Deno testy; bez nasazení, DB/RLS/SQL a změny AGENTS.md.

@@ -2,6 +2,9 @@
 // Čte se VÝHRADNĚ předaným klientem s JWT volajícího (RLS + storage politiky);
 // žádný service-role klient. Obsah se neloguje.
 import { cleanLessonText } from "./lesson-text.ts";
+import { attachmentUnreadableReason, type AttachmentFailure } from "./attachment-reasons.ts";
+import { OfficeTextError } from "./office-text.ts";
+import { extractOfficeAttachmentText } from "./office-loader.ts";
 
 export const ASSIGNMENT_MATERIALS_BUCKET = "assignment-materials";
 export const CONTEXT_MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -12,7 +15,7 @@ export const GRADING_LESSON_CHARS = 6000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
-export type MaterialFileKind = "pdf" | "image" | "docx" | "text" | "unsupported";
+export type MaterialFileKind = "pdf" | "image" | "docx" | "spreadsheet" | "pptx" | "text" | "unsupported";
 
 export interface AssignmentMaterialRef {
   title: string;
@@ -27,6 +30,7 @@ export interface LoadedMaterial {
   status: "ok" | "unreadable" | "link";
   text?: string;
   dataUrl?: string;
+  reason?: string;
 }
 
 export interface LinkedLessonContext {
@@ -46,6 +50,10 @@ export function classifyMaterial(name: string, mime = ""): { kind: MaterialFileK
     return { kind: "image", mime: /^image\/(jpeg|png|webp|gif)$/.test(m) ? m : IMAGE_MIME[ext] || "image/jpeg" };
   }
   if (ext === "docx" || m.includes("wordprocessingml")) return { kind: "docx", mime: m };
+  if (["xlsx", "xls"].includes(ext) || m.includes("spreadsheet") || m === "application/vnd.ms-excel") {
+    return { kind: "spreadsheet", mime: m };
+  }
+  if (ext === "pptx" || m.includes("presentationml")) return { kind: "pptx", mime: m };
   if (["txt", "md", "csv"].includes(ext) || m.startsWith("text/")) return { kind: "text", mime: "text/plain" };
   return { kind: "unsupported", mime: m };
 }
@@ -190,25 +198,34 @@ export async function loadMaterialFiles(
   let total = 0;
   let storageDenied = 0;
   for (const ref of refs) {
+    const unreadable = (failure: AttachmentFailure): LoadedMaterial => ({
+      title: ref.title, status: "unreadable", reason: attachmentUnreadableReason(ref.title, failure),
+    });
     const { kind, mime } = classifyMaterial(ref.path || ref.title, ref.mime);
     if (kind === "unsupported" || !ref.path) continue;
     const { data } = await db.storage.from(ASSIGNMENT_MATERIALS_BUCKET).download(ref.path);
-    if (!data) { storageDenied += 1; materials.push({ title: ref.title, status: "unreadable" }); continue; }
+    if (!data) { storageDenied += 1; materials.push(unreadable("missing")); continue; }
     const bytes = new Uint8Array(await data.arrayBuffer());
-    if (!bytes.length || bytes.length > CONTEXT_MAX_FILE_BYTES || total + bytes.length > CONTEXT_MAX_TOTAL_BYTES) {
-      materials.push({ title: ref.title, status: "unreadable" });
-      continue;
-    }
+    if (!bytes.length) { materials.push(unreadable("empty")); continue; }
+    if (bytes.length > CONTEXT_MAX_FILE_BYTES) { materials.push(unreadable("too_large")); continue; }
+    if (total + bytes.length > CONTEXT_MAX_TOTAL_BYTES) { materials.push(unreadable("total_too_large")); continue; }
     total += bytes.length;
     try {
-      if (kind === "text" || kind === "docx" || (kind === "pdf" && opts.pdfAs === "text")) {
-        const text = kind === "text" ? new TextDecoder().decode(bytes).trim() : kind === "docx" ? await docxText(bytes) : await pdfText(bytes);
-        materials.push(text ? { title: ref.title, status: "ok", text: text.slice(0, CONTEXT_MAX_DOC_CHARS) } : { title: ref.title, status: "unreadable" });
+      if (kind === "text" || kind === "docx" || kind === "spreadsheet" || kind === "pptx" || (kind === "pdf" && opts.pdfAs === "text")) {
+        const text = kind === "spreadsheet" || kind === "pptx"
+          ? await extractOfficeAttachmentText(bytes, kind, ref.title, CONTEXT_MAX_DOC_CHARS)
+          : kind === "text" ? new TextDecoder().decode(bytes).trim() : kind === "docx" ? await docxText(bytes) : await pdfText(bytes);
+        materials.push(text
+          ? { title: ref.title, status: "ok", text: kind === "spreadsheet" || kind === "pptx" ? text : text.slice(0, CONTEXT_MAX_DOC_CHARS) }
+          : unreadable("empty"));
       } else if (!opts.textOnly) {
         materials.push({ title: ref.title, status: "ok", dataUrl: `data:${mime};base64,${toBase64(bytes)}` });
       }
-    } catch {
-      materials.push({ title: ref.title, status: "unreadable" });
+    } catch (error) {
+      const failure: AttachmentFailure = error instanceof OfficeTextError
+        ? error.code === "legacy_xls" ? "legacy_xls" : error.code === "empty" ? "empty" : error.code === "corrupt" ? "corrupt" : "unsupported"
+        : "read_error";
+      materials.push(unreadable(failure));
     }
   }
   return { materials, storageDenied };

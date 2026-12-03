@@ -270,7 +270,7 @@ export default function TeacherReviewQueue() {
     if (error) throw error;
   };
 
-  const requestActiveFeedback = async (): Promise<string> => {
+  const requestActiveFeedback = async () => {
     if (!activeRow || !activeAssignment) throw new Error("Nejdřív vyberte odevzdání.");
     return requestAssignmentFeedback({
       assignment: activeAssignment,

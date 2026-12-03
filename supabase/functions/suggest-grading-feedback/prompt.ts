@@ -5,7 +5,7 @@ export const MAX_FILE_BYTES = 8 * 1024 * 1024;
 export const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
 export const MAX_DOC_TEXT_CHARS = 12000;
 
-export type AttachmentKind = "image" | "pdf" | "docx" | "text" | "unsupported";
+export type AttachmentKind = "image" | "pdf" | "docx" | "spreadsheet" | "pptx" | "text" | "unsupported";
 
 export interface AttachmentRef {
   path: string;
@@ -29,6 +29,10 @@ export function classifyAttachment(name: string, mime = ""): { kind: AttachmentK
     return { kind: "image", mime: /^image\//.test(m) && !m.includes("heic") ? m : IMAGE_MIME[ext] || "image/jpeg" };
   }
   if (ext === "docx" || m.includes("wordprocessingml")) return { kind: "docx", mime: m };
+  if (["xlsx", "xls"].includes(ext) || m.includes("spreadsheet") || m === "application/vnd.ms-excel") {
+    return { kind: "spreadsheet", mime: m };
+  }
+  if (ext === "pptx" || m.includes("presentationml")) return { kind: "pptx", mime: m };
   if (["txt", "md", "csv"].includes(ext) || m.startsWith("text/")) return { kind: "text", mime: "text/plain" };
   return { kind: "unsupported", mime: m };
 }
@@ -55,21 +59,31 @@ export function sanitizeAttachmentRefs(raw: unknown): AttachmentRef[] {
   return out;
 }
 
+export interface UnreadableAttachment {
+  name: string;
+  reason: string;
+}
+
 export interface LoadedAttachment {
   name: string;
   status: "ok" | "unreadable";
-  /** For text/docx: extracted text. */
+  /** For text and Office documents: extracted text. */
   text?: string;
-  /** For image/pdf: data URL sent as multimodal part. */
+  /** Only for image/pdf: data URL sent as multimodal part. */
   dataUrl?: string;
+  reason?: string;
 }
+
+export { attachmentUnreadableReason } from "../_shared/attachment-reasons.ts";
+export type { AttachmentFailure } from "../_shared/attachment-reasons.ts";
 
 export const SYSTEM_PROMPT = `Jsi zkušený český pedagog. Napíšeš krátkou, konstruktivní zpětnou vazbu k práci žáka – 2 až 3 věty, česky, žákovi tykej, povzbudivě ale věcně.
 
 ZÁSADY:
 - Hodnoť podle zadání a kritérií, pokud jsou uvedena.
 - Odevzdaná práce může být v textu odpovědi i v přílohách (PDF, obrázky, dokumenty). Přílohy jsou součást odevzdání – pokud nějaké přílohy existují, NIKDY netvrď, že výstup chybí nebo že je odevzdáno jen zadání.
-- Pokud je u přílohy uvedeno, že ji nebylo možné přečíst, napiš, že přílohu se nepodařilo přečíst, a nehodnoť ji jako chybějící.
+- Pokud je u přílohy uvedeno, že ji nebylo možné přečíst, výslovně napiš, že ji nehodnotíš. Nepředstírej znalost jejího obsahu a nehodnoť ji jako chybějící.
+- U tabulek Excel hodnoť i použité vzorce, ne jen výsledné hodnoty. Nevidíš grafy ani formátování buněk, proto je nehodnoť.
 - Podklady od učitele (propojená lekce a materiály zadání) jsou jen podklad pro posouzení – NIKDY je nepovažuj za práci žáka a nehodnoť je.
 - Nejdřív krátce pochval, co je dobře, pak konkrétně navrhni zlepšení.
 - Nikdy nediktuj správnou odpověď doslovně – navrhni směr.
@@ -88,7 +102,7 @@ export function buildUserContent(input: {
   /** Text propojené lekce/kapitoly (podklad učitele). */
   lesson?: { title: string; text: string } | null;
   /** Materiály zadání od učitele (podklad, ne práce žáka). */
-  teacherMaterials?: Array<{ title: string; status: "ok" | "unreadable" | "link"; text?: string; dataUrl?: string }>;
+  teacherMaterials?: Array<{ title: string; status: "ok" | "unreadable" | "link"; text?: string; dataUrl?: string; reason?: string }>;
 }): Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> {
   const parts: Array<any> = [];
   const lines: string[] = [];
@@ -101,7 +115,7 @@ export function buildUserContent(input: {
   if (teacherMaterials.length) {
     lines.push(
       `PODKLADY OD UČITELE – materiály zadání (${teacherMaterials.length}, nejsou práce žáka):\n` +
-        teacherMaterials.map((m, i) => `${i + 1}. ${m.title} – ${m.status === "ok" ? "obsah níže" : m.status === "link" ? "odkaz, obsah nebyl načten" : "nepodařilo se přečíst"}`).join("\n"),
+        teacherMaterials.map((m, i) => `${i + 1}. ${m.title} – ${m.status === "ok" ? "obsah níže" : m.status === "link" ? "odkaz, obsah nebyl načten" : `nepřečtený podklad (${m.reason ?? "důvod neurčen"}), nehodnoť jeho obsah`}`).join("\n"),
     );
   }
   lines.push(`Textová odpověď žáka:\n"""\n${input.answerText.trim() || "(bez textové odpovědi)"}\n"""`);
@@ -111,7 +125,7 @@ export function buildUserContent(input: {
       `Přílohy odevzdané žákem (${input.attachments.length}):\n` +
         input.attachments
           .map((a, i) =>
-            `${i + 1}. ${a.name} – ${a.status === "ok" ? "obsah přiložen níže" : "PŘÍLOHU SE NEPODAŘILO PŘEČÍST"}`)
+            `${i + 1}. ${a.name} – ${a.status === "ok" ? "obsah přiložen níže" : `nepřečtena (${a.reason ?? "důvod neurčen"}); tuto přílohu nehodnoť`}`)
           .join("\n"),
     );
   } else {

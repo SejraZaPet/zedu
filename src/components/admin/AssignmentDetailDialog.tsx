@@ -515,7 +515,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
     }
   };
 
-  const suggestFeedback = async (row: StudentRow): Promise<string> => {
+  const suggestFeedback = async (row: StudentRow) => {
     if (!assignment || !row.latestAttempt) throw new Error("Nejdřív vyberte odevzdání.");
     return requestAssignmentFeedback({
       assignment,

@@ -21,6 +21,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import RubricEvaluator, { RubricEvaluationList } from "@/components/portfolio/RubricEvaluator";
 import PortfolioSourceActions from "@/components/portfolio/PortfolioSourceActions";
 import AiContentBadge from "@/components/ai/AiContentBadge";
+import AiUnreadableAttachmentsWarning from "@/components/assignments/AiUnreadableAttachmentsWarning";
+import { normalizeAssignmentFeedbackSuggestion, type UnreadableFeedbackAttachment } from "@/lib/grading-feedback";
 
 interface Props {
   items: PortfolioItem[];
@@ -147,6 +149,7 @@ function PortfolioCard({
   const [commentText, setCommentText] = useState("");
   const [busy, setBusy] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [aiUnreadable, setAiUnreadable] = useState<UnreadableFeedbackAttachment[]>([]);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [fileUrls, setFileUrls] = useState<Record<string, string | null>>({});
   const [rubricRefreshKey, setRubricRefreshKey] = useState(0);
@@ -237,6 +240,7 @@ function PortfolioCard({
 
   const suggestFeedback = async () => {
     setAiBusy(true);
+    setAiUnreadable([]);
     try {
       const cj = item.content_json || {};
       const { data, error } = await supabase.functions.invoke("suggest-grading-feedback", {
@@ -251,11 +255,13 @@ function PortfolioCard({
         },
       });
       if (error) throw error;
-      const fb = (data as any)?.feedback;
-      if (!fb) throw new Error("Prázdný návrh");
-      setCommentText(fb);
-      setAiSuggestedText(fb);
-      toast.success("Návrh AI vložen – můžete ho upravit před odesláním.");
+      const suggestion = normalizeAssignmentFeedbackSuggestion(data);
+      setCommentText(suggestion.feedback);
+      setAiSuggestedText(suggestion.feedback);
+      setAiUnreadable(suggestion.unreadable);
+      toast.success(suggestion.unreadable.length
+        ? "Návrh AI vložen; nepřečtené přílohy posuďte ručně."
+        : "Návrh AI vložen – můžete ho upravit před odesláním.");
     } catch (e: any) {
       toast.error(e?.message || "Nepodařilo se vygenerovat návrh");
     } finally {
@@ -390,6 +396,7 @@ function PortfolioCard({
                       Navrhnout pomocí AI
                     </Button>
                   </div>
+                  <AiUnreadableAttachmentsWarning items={aiUnreadable} />
                   <Textarea
                     placeholder="Přidat komentář nebo zpětnou vazbu…"
                     value={commentText}

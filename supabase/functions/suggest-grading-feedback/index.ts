@@ -3,7 +3,7 @@ import { requireAuth } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { AI_MODEL_QUALITY } from "../_shared/ai-models.ts";
 import {
-  buildPointsUserContent, buildUserContent, classifyAttachment, hasGradableContent, LoadedAttachment,
+  attachmentUnreadableReason, buildPointsUserContent, buildUserContent, classifyAttachment, hasGradableContent, LoadedAttachment,
   MAX_DOC_TEXT_CHARS, MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, normalizePointSuggestions,
   POINTS_SYSTEM_PROMPT, sanitizeAttachmentRefs, sanitizePointItems, SYSTEM_PROMPT,
 } from "./prompt.ts";
@@ -11,6 +11,8 @@ import {
   GRADING_LESSON_CHARS, isUuid, loadAssignmentRow, loadLinkedLesson, loadMaterialFiles, type LoadedMaterial,
   parseMaterialRefs, selectMaterialFiles,
 } from "../_shared/assignment-context.ts";
+import { OfficeTextError } from "../_shared/office-text.ts";
+import { extractOfficeAttachmentText } from "../_shared/office-loader.ts";
 
 const BUCKETS = ["student-portfolio", "assignment-uploads", "student-attachments"];
 
@@ -113,29 +115,38 @@ serve(async (req) => {
     const attachments: LoadedAttachment[] = [];
     let totalBytes = 0;
     for (const ref of refs) {
+      const unreadable = (failure: Parameters<typeof attachmentUnreadableReason>[1]): LoadedAttachment => ({
+        name: ref.name, status: "unreadable", reason: attachmentUnreadableReason(ref.name, failure),
+      });
       const { kind, mime } = classifyAttachment(ref.name, ref.type);
-      if (kind === "unsupported") { attachments.push({ name: ref.name, status: "unreadable" }); continue; }
+      if (kind === "unsupported") { attachments.push(unreadable("unsupported")); continue; }
       let bytes: Uint8Array | null = null;
       for (const bucket of BUCKETS) {
         const { data } = await userClient.storage.from(bucket).download(ref.path);
         if (data) { bytes = new Uint8Array(await data.arrayBuffer()); break; }
       }
-      if (!bytes || bytes.length === 0 || bytes.length > MAX_FILE_BYTES || totalBytes + bytes.length > MAX_TOTAL_BYTES) {
-        attachments.push({ name: ref.name, status: "unreadable" });
-        continue;
-      }
+      if (!bytes) { attachments.push(unreadable("missing")); continue; }
+      if (bytes.length === 0) { attachments.push(unreadable("empty")); continue; }
+      if (bytes.length > MAX_FILE_BYTES) { attachments.push(unreadable("too_large")); continue; }
+      if (totalBytes + bytes.length > MAX_TOTAL_BYTES) { attachments.push(unreadable("total_too_large")); continue; }
       totalBytes += bytes.length;
       try {
-        if (kind === "docx" || kind === "text") {
-          const text = (kind === "docx" ? await extractDocxText(bytes) : new TextDecoder().decode(bytes)).trim();
+        if (kind === "docx" || kind === "text" || kind === "spreadsheet" || kind === "pptx") {
+          const text = kind === "spreadsheet" || kind === "pptx"
+            ? await extractOfficeAttachmentText(bytes, kind, ref.name, MAX_DOC_TEXT_CHARS)
+            : (kind === "docx" ? await extractDocxText(bytes) : new TextDecoder().decode(bytes)).trim();
           attachments.push(text
-            ? { name: ref.name, status: "ok", text: text.slice(0, MAX_DOC_TEXT_CHARS) }
-            : { name: ref.name, status: "unreadable" });
+            ? { name: ref.name, status: "ok", text: kind === "spreadsheet" || kind === "pptx" ? text : text.slice(0, MAX_DOC_TEXT_CHARS) }
+            : unreadable("empty"));
         } else {
+          // Base64 multimodální části jsou pouze PDF a obrázky, nikdy Office dokumenty.
           attachments.push({ name: ref.name, status: "ok", dataUrl: `data:${mime};base64,${toBase64(bytes)}` });
         }
-      } catch {
-        attachments.push({ name: ref.name, status: "unreadable" });
+      } catch (error) {
+        const failure = error instanceof OfficeTextError
+          ? error.code === "legacy_xls" ? "legacy_xls" : error.code === "empty" ? "empty" : error.code === "corrupt" ? "corrupt" : "unsupported"
+          : "read_error";
+        attachments.push(unreadable(failure));
       }
     }
     console.log("suggest-grading-feedback attachments", {
@@ -257,7 +268,15 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    return new Response(JSON.stringify({ feedback: content }), {
+    const unreadable = [
+      ...attachments.filter((item) => item.status === "unreadable").map((item) => ({
+        name: item.name, reason: item.reason ?? "Přílohu se nepodařilo přečíst.",
+      })),
+      ...teacherMaterials.filter((item) => item.status === "unreadable").map((item) => ({
+        name: `Materiál zadání: ${item.title}`, reason: item.reason ?? "Materiál se nepodařilo přečíst.",
+      })),
+    ];
+    return new Response(JSON.stringify({ feedback: content, unreadable }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

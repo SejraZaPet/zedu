@@ -104,11 +104,34 @@ async function invokeSuggestion(body: Record<string, unknown>): Promise<any> {
   return data;
 }
 
-export async function requestAssignmentFeedback(input: AssignmentFeedbackRequestInput): Promise<string> {
-  const data = await invokeSuggestion(buildAssignmentFeedbackRequest(input));
-  const feedback = typeof data?.feedback === "string" ? data.feedback.trim() : "";
+export interface UnreadableFeedbackAttachment {
+  name: string;
+  reason: string;
+}
+
+export interface AssignmentFeedbackSuggestion {
+  feedback: string;
+  unreadable: UnreadableFeedbackAttachment[];
+}
+
+export function normalizeAssignmentFeedbackSuggestion(data: unknown): AssignmentFeedbackSuggestion {
+  const value = data && typeof data === "object" ? data as Record<string, unknown> : {};
+  const feedback = typeof value.feedback === "string" ? value.feedback.trim() : "";
   if (!feedback) throw new Error("AI nevrátila žádný návrh. Zkuste to prosím znovu.");
-  return feedback;
+  const unreadable = Array.isArray(value.unreadable)
+    ? value.unreadable.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const entry = item as Record<string, unknown>;
+        if (typeof entry.name !== "string" || typeof entry.reason !== "string") return [];
+        return [{ name: entry.name.slice(0, 200), reason: entry.reason.slice(0, 500) }];
+      }).slice(0, 20)
+    : [];
+  return { feedback, unreadable };
+}
+
+export async function requestAssignmentFeedback(input: AssignmentFeedbackRequestInput): Promise<AssignmentFeedbackSuggestion> {
+  const data = await invokeSuggestion(buildAssignmentFeedbackRequest(input));
+  return normalizeAssignmentFeedbackSuggestion(data);
 }
 
 export interface WorksheetPointRequestItem {

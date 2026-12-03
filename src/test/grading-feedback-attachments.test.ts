@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   buildUserContent, classifyAttachment, hasGradableContent, normalizePointSuggestions,
-  sanitizeAttachmentRefs, sanitizePointItems, SYSTEM_PROMPT, MAX_FILES,
+  sanitizeAttachmentRefs, sanitizePointItems, SYSTEM_PROMPT, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES,
 } from "../../supabase/functions/suggest-grading-feedback/prompt";
+import { attachmentUnreadableReason } from "../../supabase/functions/_shared/attachment-reasons";
 import { portfolioAttachmentRefs } from "@/lib/portfolio";
 
 describe("suggest-grading-feedback attachments", () => {
@@ -17,6 +18,14 @@ describe("suggest-grading-feedback attachments", () => {
     ]);
   });
 
+  it("keeps the existing 5 files, 8 MB each and 15 MB total limits", () => {
+    expect(MAX_FILES).toBe(5);
+    expect(MAX_FILE_BYTES).toBe(8 * 1024 * 1024);
+    expect(MAX_TOTAL_BYTES).toBe(15 * 1024 * 1024);
+    expect(attachmentUnreadableReason("velky.xlsx", "too_large")).toContain("8 MB");
+    expect(attachmentUnreadableReason("dalsi.xlsx", "total_too_large")).toContain("15 MB");
+  });
+
   it("rejects unsafe paths and caps at 5 files", () => {
     const raw = [{ path: "../x" }, { path: "https://evil" }, { path: "/abs" },
       ...Array.from({ length: 8 }, (_, i) => ({ path: `u/f${i}.pdf` }))];
@@ -25,10 +34,13 @@ describe("suggest-grading-feedback attachments", () => {
     expect(out[0].path).toBe("u/f0.pdf");
   });
 
-  it("classifies PDF, images, docx and unsupported", () => {
+  it("classifies PDF, images and Office documents; HEIC stays unsupported", () => {
     expect(classifyAttachment("a.PDF").kind).toBe("pdf");
     expect(classifyAttachment("a.jpg").kind).toBe("image");
     expect(classifyAttachment("a.docx").kind).toBe("docx");
+    expect(classifyAttachment("a.xlsx").kind).toBe("spreadsheet");
+    expect(classifyAttachment("a.xls").kind).toBe("spreadsheet");
+    expect(classifyAttachment("a.pptx").kind).toBe("pptx");
     expect(classifyAttachment("a.heic", "image/heic").kind).toBe("unsupported");
   });
 
@@ -42,12 +54,23 @@ describe("suggest-grading-feedback attachments", () => {
     expect(SYSTEM_PROMPT).toContain("NIKDY netvrď, že výstup chybí");
   });
 
-  it("unreadable attachment is reported as unreadable, not missing", () => {
+  it("unreadable attachment includes its reason and is explicitly excluded from grading", () => {
     const parts = buildUserContent({
-      question: "Q", answerText: "", attachments: [{ name: "x.pages", status: "unreadable" }],
+      question: "Q", answerText: "", attachments: [{ name: "x.pages", status: "unreadable", reason: "Nepodporovaný formát .pages" }],
     });
-    expect((parts[0] as any).text).toContain("PŘÍLOHU SE NEPODAŘILO PŘEČÍST");
+    expect((parts[0] as any).text).toContain("nepřečtena (Nepodporovaný formát .pages); tuto přílohu nehodnoť");
     expect(parts.some((p) => p.type === "image_url")).toBe(false);
+    expect(SYSTEM_PROMPT).toContain("Nepředstírej znalost jejího obsahu");
+  });
+
+  it("spreadsheet text stays text and the prompt requires formulas, not charts or formatting", () => {
+    const parts = buildUserContent({
+      question: "Tabulka", answerText: "", attachments: [{ name: "prace.xlsx", status: "ok", text: "List: Výpočet\nA1: =1+1 → 2" }],
+    });
+    expect(parts.some((p) => p.type === "text" && p.text.includes("A1: =1+1 → 2"))).toBe(true);
+    expect(parts.some((p) => p.type === "image_url")).toBe(false);
+    expect(SYSTEM_PROMPT).toContain("hodnoť i použité vzorce");
+    expect(SYSTEM_PROMPT).toContain("Nevidíš grafy ani formátování buněk");
   });
 
   it("nothing to grade without text and attachments", () => {
