@@ -5204,6 +5204,126 @@ export type Database = {
           },
         ]
       }
+      practice_diary_entries: {
+        Row: {
+          created_at: string
+          description: string
+          hours: number | null
+          id: string
+          minor_declared: boolean
+          student_id: string
+          time_from: string
+          time_to: string
+          updated_at: string
+          week_id: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          hours?: never
+          id?: string
+          minor_declared?: boolean
+          student_id: string
+          time_from: string
+          time_to: string
+          updated_at?: string
+          week_id: string
+          work_date: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          hours?: never
+          id?: string
+          minor_declared?: boolean
+          student_id?: string
+          time_from?: string
+          time_to?: string
+          updated_at?: string
+          week_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_diary_entries_week_id_student_id_fkey"
+            columns: ["week_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id", "student_id"]
+          },
+        ]
+      }
+      practice_diary_weeks: {
+        Row: {
+          class_id: string
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          placement_id: string
+          school_id: string
+          status: string
+          student_id: string
+          submitted_at: string | null
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          placement_id: string
+          school_id: string
+          status?: string
+          student_id: string
+          submitted_at?: string | null
+          week_start: string
+        }
+        Update: {
+          class_id?: string
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          placement_id?: string
+          school_id?: string
+          status?: string
+          student_id?: string
+          submitted_at?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_diary_weeks_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_diary_weeks_placement_id_fkey"
+            columns: ["placement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_placements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_diary_weeks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_diary_weeks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_placements: {
         Row: {
           class_id: string
@@ -10845,6 +10965,14 @@ export type Database = {
         }[]
       }
       my_practice_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_practice_diary_classes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_id: string
+          class_name: string
+          school_id: string
+        }[]
+      }
       my_practice_employer_schools: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10892,6 +11020,19 @@ export type Database = {
         Args: { _class_id: string; _day?: string }
         Returns: boolean
       }
+      practice_diary_attendance: {
+        Args: { p_class: string; p_from: string; p_to: string }
+        Returns: {
+          hours: number
+          status: string
+          student_id: string
+          time_from: string
+          time_to: string
+          work_date: string
+        }[]
+      }
+      practice_diary_edit_week: { Args: { p_week: string }; Returns: boolean }
+      practice_diary_read_week: { Args: { p_week: string }; Returns: boolean }
       practice_employer_company: {
         Args: { p_company: string; p_edit?: boolean }
         Returns: boolean

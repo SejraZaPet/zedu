@@ -30,6 +30,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchStudentCourses } from "@/lib/student-courses";
 import { czechDays, loadStudentDashboardSummary, type StudentDashboardSummary } from "@/lib/student-dashboard-summary";
 import { useStudentPracticeLessons } from "@/hooks/useStudentPracticeLessons";
+import StudentPracticeDiaryTile from "@/components/dashboard/StudentPracticeDiaryTile";
 
 interface Profile {
   first_name: string;
@@ -225,6 +226,7 @@ const StudentDashboard = () => {
 
           <section className="dashboard-main-grid student-dashboard-main-grid" aria-label="Hlavní odkazy" data-testid="student-main-links">
             {mainTiles.map((tile) => <StudentDashboardTile key={tile.id} {...tile} />)}
+            <StudentPracticeDiaryTile />
           </section>
 
           <section className="dashboard-compact-grid" aria-label="Další odkazy" data-testid="student-compact-links">
