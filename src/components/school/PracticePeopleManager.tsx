@@ -14,7 +14,7 @@ type Teacher = { id: string; first_name: string | null; last_name: string | null
 type ClassRow = { id: string; name: string; school_id: string | null };
 const teacherName = (t: Teacher) => [t.first_name, t.last_name].filter(Boolean).join(" ") || t.email || "Učitel";
 
-export default function PracticePeopleManager({ schoolId }: { schoolId: string }) {
+export default function PracticePeopleManager({ schoolId, view = "all" }: { schoolId: string; view?: "all" | "classes" | "leads" | "periods" }) {
   const { user } = useAuth();
   const [data, setData] = useState<{ classes: ClassRow[]; fields: Record<string, string>; periods: PracticePeriodRow[]; roles: PracticeRoleRow[]; teachers: Teacher[] }>({ classes: [], fields: {}, periods: [], roles: [], teachers: [] });
   const [selected, setSelected] = useState("");
@@ -47,6 +47,7 @@ export default function PracticePeopleManager({ schoolId }: { schoolId: string }
     } catch (e) { setError(practiceError(e)); throw e; } finally { setLoading(false); }
   }, [schoolId]);
   useEffect(() => { void load().catch(() => undefined); }, [load]);
+  useEffect(() => { setKind(view === "leads" ? "practice_lead" : "class_teacher"); setTarget(""); }, [view]);
   useEffect(() => { setField(data.fields[selected] ?? ""); }, [selected, data.fields]);
   const saveField = async () => {
     if (!user || !selected || !isPracticeField(field)) return;
@@ -70,19 +71,20 @@ export default function PracticePeopleManager({ schoolId }: { schoolId: string }
   const name = (id: string) => { const teacher = data.teachers.find(t => t.id === id); return teacher ? teacherName(teacher) : "Dřívější člen školy"; };
   if (loading && !data.classes.length) return <p role="status" className="py-6 text-muted-foreground">Načítám lidi a práva…</p>;
   return <div className="space-y-8 py-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">Lidé a práva</h2><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void load().catch(() => undefined)}><RefreshCw className="mr-2 h-4 w-4" />Obnovit</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">{view === "classes" ? "Obory a třídní" : view === "leads" ? "Vedoucí OV" : view === "periods" ? "Období praxe" : "Lidé a práva"}</h2><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void load().catch(() => undefined)}><RefreshCw className="mr-2 h-4 w-4" />Obnovit</Button></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{saved && <p role="status" className="text-sm text-muted-foreground">{saved}</p>}
-    <section className="space-y-4" aria-labelledby="practice-class-title"><h3 id="practice-class-title" className="font-heading text-lg">Obory a praxe tříd</h3>
+    {view !== "leads" && <section className="space-y-4" aria-labelledby="practice-class-title"><h3 id="practice-class-title" className="font-heading text-lg">{view === "periods" ? "Praxe tříd" : "Obory tříd"}</h3>
       {!data.classes.length ? <p className="text-sm text-muted-foreground">Škola nemá žádné třídy.</p> : <>
         <SearchableSelect value={selected} onValueChange={setSelected} label="Vybrat třídu" options={data.classes.map(c => ({ value: c.id, label: c.name, subtitle: data.fields[c.id] ? practiceFieldLabel(data.fields[c.id]) : "Bez praxe" }))} disabled={busy || loading} />
-        {selected && <div className="space-y-5"><div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"><div className="w-full min-w-0 sm:max-w-sm"><Label>Obor třídy</Label><SearchableSelect value={field} onValueChange={setField} label="Obor třídy" options={[...PRACTICE_FIELDS]} disabled={busy || loading} placeholder="Bez praxe – vyberte obor" /></div><Button disabled={busy || !isPracticeField(field) || field === data.fields[selected]} onClick={() => void saveField()}><Save className="mr-2 h-4 w-4" />Uložit obor</Button></div>
-          {data.fields[selected] && <PracticePeriods key={selected} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} editable={!busy && !loading} onChanged={load} />}
+        {selected && <div className="space-y-5">{view !== "periods" && <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"><div className="w-full min-w-0 sm:max-w-sm"><Label>Obor třídy</Label><SearchableSelect value={field} onValueChange={setField} label="Obor třídy" options={[...PRACTICE_FIELDS]} disabled={busy || loading} placeholder="Bez praxe – vyberte obor" /></div><Button disabled={busy || !isPracticeField(field) || field === data.fields[selected]} onClick={() => void saveField()}><Save className="mr-2 h-4 w-4" />Uložit obor</Button></div>}
+          {data.fields[selected] && (view === "periods" || view === "all") && <PracticePeriods key={selected} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} editable={!busy && !loading} onChanged={load} />}
+          {view === "periods" && !data.fields[selected] && <p className="text-sm text-muted-foreground">Nejprve zvolte obor v části Obory a třídní.</p>}
         </div>}
       </>}
-    </section>
-    <section className="space-y-4 border-t border-border pt-6" aria-labelledby="practice-roles-title"><h3 id="practice-roles-title" className="font-heading text-lg">Třídní učitelé a Vedoucí OV</h3>
+    </section>}
+    {view !== "periods" && <><section className="space-y-4 border-t border-border pt-6" aria-labelledby="practice-roles-title"><h3 id="practice-roles-title" className="font-heading text-lg">{view === "leads" ? "Vedoucí OV" : view === "classes" ? "Třídní učitelé" : "Třídní učitelé a Vedoucí OV"}</h3>
       {!data.teachers.length ? <p className="text-sm text-muted-foreground">Ve škole nejsou učitelé, kterým lze přiřadit práva.</p> : <>
-        <div className="grid gap-4 sm:grid-cols-2"><SearchableSelect value={kind} onValueChange={v => { if (v === "class_teacher" || v === "practice_lead") { setKind(v); setTarget(""); } }} label="Druh přiřazení" options={[{ value: "class_teacher", label: "Třídní učitel" }, { value: "practice_lead", label: "Vedoucí OV" }]} disabled={busy} /><SearchableSelect value={teacher} onValueChange={setTeacher} label="Vybrat učitele" options={data.teachers.map(t => ({ value: t.id, label: teacherName(t) }))} disabled={busy} />
+        <div className="grid gap-4 sm:grid-cols-2">{view === "all" && <SearchableSelect value={kind} onValueChange={v => { if (v === "class_teacher" || v === "practice_lead") { setKind(v); setTarget(""); } }} label="Druh přiřazení" options={[{ value: "class_teacher", label: "Třídní učitel" }, { value: "practice_lead", label: "Vedoucí OV" }]} disabled={busy} />}<SearchableSelect value={teacher} onValueChange={setTeacher} label="Vybrat učitele" options={data.teachers.map(t => ({ value: t.id, label: teacherName(t) }))} disabled={busy} />
           <SearchableSelect value={target} onValueChange={setTarget} label={kind === "class_teacher" ? "Třída přiřazení" : "Obor Vedoucího OV"} options={kind === "class_teacher" ? data.classes.map(c => ({ value: c.id, label: c.name })) : [...PRACTICE_FIELDS]} disabled={busy} />
           <div className="grid grid-cols-2 gap-3"><div className="min-w-0"><Label htmlFor="role-from">Platnost od</Label><Input id="role-from" type="date" value={from} onChange={e => setFrom(e.target.value)} disabled={busy} /></div><div className="min-w-0"><Label htmlFor="role-to">Platnost do</Label><Input id="role-to" type="date" value={to} min={from} onChange={e => setTo(e.target.value)} disabled={busy} /></div></div>
         </div><Button disabled={busy || !teacher || !target} onClick={() => void addRole()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}Přidat přiřazení</Button>
@@ -90,8 +92,8 @@ export default function PracticePeopleManager({ schoolId }: { schoolId: string }
     </section>
     <section className="space-y-4 border-t border-border pt-6" aria-labelledby="practice-history-title"><h3 id="practice-history-title" className="font-heading text-lg">Přiřazení a historie</h3>
       {!data.roles.length && <p className="text-sm text-muted-foreground">Zatím žádná přiřazení.</p>}
-      {data.roles.map(r => <RoleHistoryRow key={r.id} row={r} name={name(r.user_id)} target={r.class_id ? data.classes.find(c => c.id === r.class_id)?.name ?? "Dřívější třída" : practiceFieldLabel(r.field_key ?? "")} onChanged={load} />)}
-    </section>
+      {data.roles.filter(r => view === "all" || r.role_kind === (view === "leads" ? "practice_lead" : "class_teacher")).map(r => <RoleHistoryRow key={r.id} row={r} name={name(r.user_id)} target={r.class_id ? data.classes.find(c => c.id === r.class_id)?.name ?? "Dřívější třída" : practiceFieldLabel(r.field_key ?? "")} onChanged={load} />)}
+    </section></>}
   </div>;
 }
 function RoleHistoryRow({ row, name, target, onChanged }: { row: PracticeRoleRow; name: string; target: string; onChanged: () => Promise<unknown> }) {

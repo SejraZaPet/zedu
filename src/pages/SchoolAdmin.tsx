@@ -3,12 +3,13 @@ import BannersNewsButton from "@/components/dashboard/BannersNewsButton";
 import BannerManager from "@/components/banners/BannerManager";
 import { useEffect, useState } from "react";
 import { SchoolLeagueCard } from "@/components/school/SchoolLeagueCard";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectLabel, SelectGroup, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -33,6 +34,9 @@ import SchoolEngagementTab from "@/components/school/SchoolEngagementTab";
 import SchoolViewSwitcher from "@/components/school/SchoolViewSwitcher";
 import PracticePeopleManager from "@/components/school/PracticePeopleManager";
 import PracticeEmployersManager from "@/components/school/PracticeEmployersManager";
+import SchoolSetupChecklist from "@/components/school/SchoolSetupChecklist";
+import { schoolMenu, schoolSection } from "@/lib/school-admin-navigation";
+import { moduleStatus } from "@/lib/practice-permissions";
 
 interface SchoolRow { id: string; name: string; registration_code: string | null; }
 interface MemberRow {
@@ -48,12 +52,30 @@ const SchoolAdmin = () => {
   const navigate = useNavigate();
   const { user, role, realRole, status, loading: authLoading, signOut } = useAuth();
   const isSystemAdmin = realRole === "admin" || role === "admin";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [practiceActive, setPracticeActive] = useState(false);
+  const [moduleError, setModuleError] = useState(false);
+  const practiceVisible = isSystemAdmin || practiceActive;
+  const activeSection = schoolSection(searchParams.get("view"), practiceVisible);
+  const selectSection = (value: string) => { const next = new URLSearchParams(searchParams); next.set("view", value); setSearchParams(next); };
 
   const { toast } = useToast();
 
   const [school, setSchool] = useState<SchoolRow | null>(null);
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!school?.id) return;
+    let stale = false;
+    const check = async () => {
+      const result = await supabase.from("school_modules").select("enabled,active_from,active_to").eq("school_id", school.id).eq("module", "practice_diary").maybeSingle();
+      if (stale) return;
+      setModuleError(!!result.error);
+      setPracticeActive(!result.error && moduleStatus(result.data) === "active");
+    };
+    void check(); const timer = window.setInterval(() => void check(), 60000);
+    return () => { stale = true; window.clearInterval(timer); };
+  }, [school?.id]);
 
   // invite dialog
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -289,7 +311,7 @@ const SchoolAdmin = () => {
               ihned otevře.
             </p>
           </div>
-          <NoSchoolPanel isSystemAdmin={isSystemAdmin} userId={user!.id} onAssigned={load} />
+          {user && <NoSchoolPanel isSystemAdmin={isSystemAdmin} userId={user.id} onAssigned={load} />}
         </main>
       </div>
     );
@@ -302,13 +324,13 @@ const SchoolAdmin = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header onLogout={async () => { await signOut(); navigate("/"); }} schoolName={school.name} />
-      <main className="container mx-auto max-w-5xl px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
+      <main className="container mx-auto max-w-7xl px-4 py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="font-heading text-2xl">{school.name}</h1>
             <p className="text-sm text-muted-foreground">Správa školy ({members.length} uživatelů)</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button variant="outline" size="sm" asChild>
               <Link to="/ucitel/tridy">
                 <FolderOpen className="w-4 h-4 mr-1" /> Třídy
@@ -344,7 +366,8 @@ const SchoolAdmin = () => {
         </div>
 
         {/* Registration code card */}
-        <Card className="mb-6">
+        <div className="lg:hidden mb-5"><Label htmlFor="school-section">Sekce správy školy</Label><Select value={activeSection} onValueChange={selectSection}><SelectTrigger id="school-section" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{schoolMenu(practiceVisible).map(group => <SelectGroup key={group.label}><SelectLabel>{group.label}</SelectLabel>{group.items.map(item => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectGroup>)}</SelectContent></Select></div>
+        {activeSection === "overview" && <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-primary" /> Registrační kód školy
@@ -371,7 +394,7 @@ const SchoolAdmin = () => {
               </Button>
             </div>
           </CardContent>
-        </Card>
+        </Card>}
 
         {createdCredentials && (
           <Card className="mb-6 border-primary/40">
@@ -400,28 +423,20 @@ const SchoolAdmin = () => {
 
         <DashboardBanners />
 
-        <Tabs defaultValue="overview">
-          <TabsList className="flex w-full flex-nowrap justify-start overflow-x-auto">
-            <TabsTrigger value="overview"><LayoutDashboard className="w-4 h-4 mr-1" /> Přehled</TabsTrigger>
-            <TabsTrigger value="engagement">Žáci – statistiky</TabsTrigger>
-            <TabsTrigger value="teachers"><GraduationCap className="w-4 h-4 mr-1" /> Učitelé ({teachers.length})</TabsTrigger>
-            <TabsTrigger value="practice-people">Lidé a práva</TabsTrigger>
-            <TabsTrigger value="employers">Zaměstnavatelé</TabsTrigger>
-            <TabsTrigger value="students"><Users className="w-4 h-4 mr-1" /> Studenti ({students.length})</TabsTrigger>
-            <TabsTrigger value="import"><Upload className="w-4 h-4 mr-1" /> Hromadný import</TabsTrigger>
-            <TabsTrigger value="resources">Místnosti a inventář</TabsTrigger>
-            <TabsTrigger value="curriculum">Celoškolní ŠVP</TabsTrigger>
-            <TabsTrigger value="license">Licence</TabsTrigger>
-            <TabsTrigger value="sales">Tvorba a prodej</TabsTrigger>
-            <TabsTrigger value="branding"><Palette className="w-4 h-4 mr-1" /> Branding</TabsTrigger>
-            <TabsTrigger value="banners">Bannery</TabsTrigger>
-          </TabsList>
+        {moduleError && <p role="alert" className="mb-4 text-sm text-destructive">Stav modulu deníku se nepodařilo načíst. Zkuste obnovit stránku.</p>}
+        <Tabs value={activeSection} onValueChange={selectSection}>
+          <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <nav aria-label="Sekce správy školy" className="hidden lg:block space-y-5 border-r border-border pr-4">
+              {schoolMenu(practiceVisible).map(group => <div key={group.label}><h2 className="text-xs font-semibold text-muted-foreground mb-2">{group.label}</h2><div className="space-y-1">{group.items.map(item => <Button key={item.id} variant={activeSection === item.id ? "secondary" : "ghost"} className="w-full justify-start text-left whitespace-normal h-auto min-h-10" asChild><Link aria-current={activeSection === item.id ? "page" : undefined} to={`?view=${item.id}`}>{item.label}{item.id === "teachers" ? ` (${teachers.length})` : item.id === "students" ? ` (${students.length})` : ""}</Link></Button>)}</div></div>)}
+            </nav>
+            <div className="min-w-0">
 
           <TabsContent value="banners">
             <BannerManager scope="school" schoolId={school.id} />
           </TabsContent>
 
           <TabsContent value="overview">
+            <SchoolSetupChecklist schoolId={school.id} practiceVisible={practiceVisible} />
             <SchoolOverviewTab schoolId={school.id} />
           </TabsContent>
 
@@ -433,8 +448,14 @@ const SchoolAdmin = () => {
             <MembersTable rows={teachers} onToggleRole={toggleRole} onRemove={setPendingRemove} kind="teacher" />
             <SchoolLeadershipCard schoolId={school.id} />
           </TabsContent>
-          <TabsContent value="practice-people">
-            <PracticePeopleManager schoolId={school.id} />
+          <TabsContent value="practice-classes">
+            <PracticePeopleManager schoolId={school.id} view="classes" />
+          </TabsContent>
+          <TabsContent value="practice-leads">
+            <PracticePeopleManager schoolId={school.id} view="leads" />
+          </TabsContent>
+          <TabsContent value="practice-periods">
+            <PracticePeopleManager schoolId={school.id} view="periods" />
           </TabsContent>
           <TabsContent value="employers">
             <PracticeEmployersManager schoolId={school.id} />
@@ -465,6 +486,9 @@ const SchoolAdmin = () => {
           <TabsContent value="branding">
             <SchoolBrandingSection schoolId={school.id} schoolName={school.name} />
           </TabsContent>
+          <TabsContent value="school-days"><h2 className="font-heading text-xl">Školní rok a volna</h2><p className="mt-3 text-muted-foreground">Připravuje se.</p></TabsContent>
+            </div>
+          </div>
         </Tabs>
 
         <AlertDialog open={!!pendingRemove} onOpenChange={(o) => { if (!o) setPendingRemove(null); }}>
@@ -494,8 +518,8 @@ const SchoolAdmin = () => {
 
 const Header = ({ onLogout, schoolName }: { onLogout: () => void; schoolName?: string }) => (
   <header className="border-b border-border bg-card">
-    <div className="container mx-auto max-w-5xl flex items-center justify-between h-14 px-4">
-      <h1 className="font-heading text-lg flex items-center gap-2">
+    <div className="container mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3 min-h-14 py-3 px-4">
+      <h1 className="font-heading text-lg flex items-center gap-2 min-w-0">
         <SchoolIcon className="w-5 h-5" /> Administrace školy {schoolName ? `· ${schoolName}` : ""}
       </h1>
       <div className="flex items-center gap-2">
