@@ -5,8 +5,9 @@
 - [x] Schválené SQL z 1c40c802 aplikováno jako 0103 pouze se dvěma změnami seznamu šesti oborů (významová shoda ověřena; bílé znaky bez vlivu).
 - [x] Čtecí kontrola struktury, CHECKů, indexů, triggerů, RLS, demo politik a oprávnění funkcí/tabulek.
 - [x] Test vložení období v transakci selhal: practice_class_rows_validate odkazuje na NEW.student_id i pro class_practice_periods, kde sloupec není (42703). Testovací zápisy vráceny; všech pět tabulek má potvrzeno 0 řádků.
-- [ ] BLOKOVÁNO schválením odchylky SQL: oprava sdíleného triggeru; další transakční testy a UI „Moduly“, „Lidé a práva“, practice-permissions s testy a učitelská dlaždice se neimplementují do rozhodnutí Tyny.
-- [ ] BLOKOVÁNO rozhodnutím o výchozích GRANTech prostředí: authenticated má DELETE i na school_staff_roles a anon práva tabulek; RLS nemá DELETE politiku pro přiřazení ani anon politiky. Žádné REVOKE bez schválení.
+- [x] Schválená migrace 0104 rozdělila validaci období a žákovských výjimek, odebrala jejich API EXECUTE, authenticated DELETE na school_staff_roles a anon práva pěti tabulek; ostatní RLS a service_role práva beze změny. Rollback plánu doplněn o novou funkci.
+- [x] Transakční testy: platné období a výjimka projdou; období bez oboru a výjimka nečlena selžou; změny school_id, user_id, role_kind, class_id, field_key, valid_from, granted_by, created_at selžou; valid_to lze ukončit. Testovací zápisy vráceny.
+- [ ] BLOKOVÁNO rozhodnutím Tyny: test změny id přiřazení prošel místo očekávaného odmítnutí; school_staff_roles_validate id nezahrnuje do kontroly neměnnosti. SQL navíc se neopravuje. UI „Moduly“, „Lidé a práva“, practice-permissions s testy a učitelská dlaždice čekají na schválení této odchylky nebo výslovné přijetí změnitelného id.
 - Bez nasazení, změn AGENTS.md a obrazovek.
 
 ## Školní dny – pouze etapa 1 (3. 12. 2026)

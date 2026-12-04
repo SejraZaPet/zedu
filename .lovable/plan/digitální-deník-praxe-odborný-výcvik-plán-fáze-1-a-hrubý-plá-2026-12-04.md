@@ -371,6 +371,7 @@ DROP TABLE IF EXISTS public.class_practice_periods;
 DROP TABLE IF EXISTS public.school_staff_roles;
 DROP TABLE IF EXISTS public.class_practice_fields;
 DROP TABLE IF EXISTS public.school_modules;
+DROP FUNCTION IF EXISTS public.student_practice_overrides_validate();
 DROP FUNCTION IF EXISTS public.practice_class_rows_validate();
 DROP FUNCTION IF EXISTS public.school_staff_roles_validate();
 DROP FUNCTION IF EXISTS public.class_practice_fields_validate();
