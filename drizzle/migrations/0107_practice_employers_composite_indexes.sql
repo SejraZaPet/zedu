@@ -1,0 +1,4 @@
+CREATE INDEX practice_workplaces_company_school_idx ON public.practice_workplaces(company_id,school_id);
+CREATE INDEX practice_contacts_workplace_school_idx ON public.practice_workplace_contacts(workplace_id,school_id);
+CREATE INDEX practice_agreements_workplace_school_idx ON public.practice_workplace_agreements(workplace_id,school_id);
+CREATE INDEX practice_invitations_workplace_school_idx ON public.practice_workplace_invitations(workplace_id,school_id);

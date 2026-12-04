@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables, Json } from "@/integrations/supabase/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Plus, RefreshCw, Copy, Save, Archive, Pencil } from "lucide-react";
+import { PRACTICE_FIELDS, practiceFieldLabel, practiceToday, dateRangeValid } from "@/lib/practice-permissions";
+import { agreementState, previewEmployerImport, type EmployerPreview, type EmployerImportRow } from "@/lib/practice-employers";
+
+type Company = Tables<"practice_companies">;
+type Workplace = Tables<"practice_workplaces">;
+type Contact = Tables<"practice_workplace_contacts">;
+type Agreement = Tables<"practice_workplace_agreements">;
+type SchoolAccess = { school_id:string; school_name:string; all_fields:boolean; field_keys:string[] };
+const message = (e: unknown) => e instanceof Error ? e.message : "Operace se nezdařila. Zkuste to znovu.";
+const blank = () => ({ company_name:"", registration_number:"", company_address:"", name:"", address:"", field_keys:[] as string[] });
+export default function PracticeEmployersManager({ schoolId }: { schoolId?: string }) {
+  const [schools,setSchools] = useState<SchoolAccess[]>([]);
+  const [chosen,setChosen] = useState("");
+  const [companies,setCompanies] = useState<Company[]>([]);
+  const [sites,setSites] = useState<Workplace[]>([]);
+  const [contacts,setContacts] = useState<Contact[]>([]);
+  const [agreements,setAgreements] = useState<Agreement[]>([]);
+  const [loading,setLoading] = useState(true); const [busy,setBusy] = useState(false);
+  const [error,setError] = useState(""); const [notice,setNotice] = useState("");
+  const [search,setSearch] = useState(""); const [archived,setArchived] = useState(false);
+  const [dialog,setDialog] = useState(false); const [editing,setEditing] = useState<Workplace | null>(null);
+  const [draft,setDraft] = useState(blank); const [companyId,setCompanyId] = useState("");
+  const [detail,setDetail] = useState("");
+  const [contactName,setContactName] = useState(""); const [contactInfo,setContactInfo] = useState("");
+  const [from,setFrom] = useState(practiceToday); const [to,setTo] = useState(""); const [agreement,setAgreement] = useState("signed"); const [note,setNote] = useState("");
+  const [csv,setCsv] = useState(""); const [preview,setPreview] = useState<EmployerPreview[]>([]);
+  const [invitation,setInvitation] = useState<{ workplace:string; url:string; expires:string } | null>(null);
+  const selectedSchool = schoolId || chosen || schools[0]?.school_id || "";
+  const access = schools.find(s=>s.school_id===selectedSchool);
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const result = await supabase.rpc("my_practice_employer_schools");
+      if (result.error) throw new Error("Oprávnění ke správě zaměstnavatelů se nepodařilo načíst.");
+      const allowed = result.data ?? []; setSchools(allowed);
+      const id = schoolId || chosen || allowed[0]?.school_id;
+      if (!id || !allowed.some(s=>s.school_id===id)) { setCompanies([]); setSites([]); setContacts([]); setAgreements([]); return; }
+      const results = await Promise.all([
+        supabase.from("practice_companies").select("*").eq("school_id",id).order("name"),
+        supabase.from("practice_workplaces").select("*").eq("school_id",id).order("name"),
+        supabase.from("practice_workplace_contacts").select("*").eq("school_id",id).order("valid_from",{ascending:false}),
+        supabase.from("practice_workplace_agreements").select("*").eq("school_id",id).order("valid_from",{ascending:false}),
+      ]);
+      if (results.some(r=>r.error)) throw new Error("Seznam zaměstnavatelů se nepodařilo načíst. Obnovte přehled.");
+      setCompanies(results[0].data ?? []); setSites(results[1].data ?? []); setContacts(results[2].data ?? []); setAgreements(results[3].data ?? []);
+    } catch(e) { setError(message(e)); } finally { setLoading(false); }
+  },[schoolId,chosen]);
+  useEffect(()=> { setInvitation(null); setPreview([]); setDetail(""); void load(); },[load]);
+  const mutate = async (action:()=>Promise<void>, success:string) => { setBusy(true); setError(""); setNotice(""); try { await action(); await load(); setNotice(success); } catch(e) { setError(message(e)); } finally { setBusy(false); } };
+  const check = (error: {message:string} | null) => { if(error) throw new Error(error.message); };
+  const save = () => mutate(async()=> {
+    if (!selectedSchool || !draft.name.trim() || !draft.field_keys.length) throw new Error("Vyplňte pracoviště a obory.");
+    if (editing) {
+      const r = await supabase.from("practice_workplaces").update({name:draft.name.trim(),address:draft.address.trim(),field_keys:draft.field_keys}).eq("id",editing.id).eq("school_id",selectedSchool).select("id"); check(r.error); if(r.data?.length!==1) throw new Error("Pracoviště se změnilo nebo chybí oprávnění.");
+    } else if (companyId && companyId !== "new") {
+      const r = await supabase.from("practice_workplaces").insert({school_id:selectedSchool,company_id:companyId,name:draft.name.trim(),address:draft.address.trim(),field_keys:draft.field_keys}); check(r.error);
+    } else {
+      if(!draft.company_name.trim()) throw new Error("Vyplňte firmu.");
+      const r = await supabase.rpc("import_practice_workplaces", {p_school:selectedSchool,p_rows:[draft] as Json}); check(r.error);
+    }
+    setDialog(false);
+  },"Pracoviště bylo uloženo.");
+  const editCompany = (company: Company) => mutate(async()=> {
+    const r = await supabase.from("practice_companies").update({name:draft.company_name.trim(),address:draft.company_address.trim(),registration_number:draft.registration_number.trim()}).eq("id",company.id).eq("school_id",selectedSchool).select("id"); check(r.error); if(r.data?.length!==1) throw new Error("Firmu nelze upravit bez oprávnění ke všem jejím pracovištím.");
+  },"Firma byla uložena.");
+  const history = (kind:"contact"|"agreement") => mutate(async()=> {
+    if(!detail || !dateRangeValid(from,to || null)) throw new Error("Zadejte platný rozsah dat.");
+    const r = kind==="contact" ? await supabase.from("practice_workplace_contacts").insert({school_id:selectedSchool,workplace_id:detail,name:contactName.trim(),contact:contactInfo.trim(),valid_from:from,valid_to:to||null}) : await supabase.from("practice_workplace_agreements").insert({school_id:selectedSchool,workplace_id:detail,status:agreement,valid_from:from,valid_to:to||null,note}); check(r.error); setContactName(""); setContactInfo(""); setNote("");
+  },"Historický záznam byl přidán.");
+  const closeHistory = (kind:"contact"|"agreement",id:string,start:string) => mutate(async()=> {
+    if(!dateRangeValid(start,to || null) || !to) throw new Error("Zadejte datum ukončení v poli Platnost do.");
+    const r = await supabase.from(kind==="contact"?"practice_workplace_contacts":"practice_workplace_agreements").update({valid_to:to}).eq("id",id).eq("school_id",selectedSchool).is("valid_to",null).select("id"); check(r.error); if(r.data?.length!==1) throw new Error("Záznam se mezitím změnil. Obnovte přehled.");
+  },"Platnost byla ukončena.");
+  const prepare = (site:Workplace) => mutate(async()=> {
+    setInvitation(null);
+    const r = await supabase.rpc("prepare_practice_workplace_invitation",{p_workplace:site.id}); check(r.error);
+    const v = r.data;
+    if(!v || typeof v!=="object" || Array.isArray(v) || typeof v.token!=="string" || typeof v.expires_at!=="string") throw new Error("Příprava pozvánky nevrátila platný odkaz.");
+    setInvitation({workplace:site.id,url:`${window.location.origin}/praxe/pozvanka#${v.token}`,expires:v.expires_at});
+  },"Pozvánka připravena; nebyla odeslána. Přijetí zatím není dostupné.");
+  const existing: EmployerImportRow[] = sites.map(s=> { const c=companies.find(c=>c.id===s.company_id); return {company_name:c?.name??"",registration_number:c?.registration_number??"",company_address:c?.address??"",name:s.name,address:s.address,field_keys:s.field_keys.filter((f):f is EmployerImportRow["field_keys"][number]=>PRACTICE_FIELDS.some(p=>p.value===f))}; });
+  const makePreview = () => { setError(""); try { setPreview(previewEmployerImport(csv,access?.field_keys??[],existing)); } catch(e){setError(message(e));setPreview([]);} };
+  const activeSite = sites.find(s=>s.id===detail); const activeCompany = companies.find(c=>c.id===activeSite?.company_id);
+  const filtered = sites.filter(s=> { const c=companies.find(c=>c.id===s.company_id); return (archived || (!s.archived_at && !c?.archived_at)) && `${s.name} ${s.address} ${c?.name}`.toLocaleLowerCase("cs").includes(search.toLocaleLowerCase("cs")); });
+  const openDetail = (s:Workplace) => { setDetail(s.id); const c=companies.find(c=>c.id===s.company_id); setDraft({...blank(),company_name:c?.name??"",registration_number:c?.registration_number??"",company_address:c?.address??""}); setInvitation(null); };
+  return <section className="space-y-6 py-4 min-w-0">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">Zaměstnavatelé</h2><Button variant="outline" disabled={loading||busy} onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Obnovit</Button></div>
+    {error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+    {loading?<p role="status">Načítám zaměstnavatele…</p>:!access?<p className="text-muted-foreground">Správa zaměstnavatelů není dostupná. Vyžaduje aktivní modul a roli vedení školy nebo Vedoucí OV.</p>:<>
+      {!schoolId&&<SearchableSelect label="Škola zaměstnavatelů" value={selectedSchool} onValueChange={setChosen} options={schools.map(s=>({value:s.school_id,label:s.school_name}))}/>}
+      <div className="flex flex-wrap gap-3 items-center"><Input aria-label="Hledat zaměstnavatele" className="sm:max-w-sm" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Hledat firmu nebo pracoviště"/><Label className="flex items-center gap-2"><Checkbox checked={archived} onCheckedChange={v=>setArchived(v===true)}/>Včetně archivu</Label><Button disabled={busy} onClick={()=>{setEditing(null);setDraft(blank());setCompanyId("");setDialog(true);}}><Plus className="mr-2 h-4 w-4"/>Přidat pracoviště</Button></div>
+      {!filtered.length&&<p className="text-muted-foreground">Zatím žádná odpovídající pracoviště.</p>}
+      <div className="divide-y divide-border">{filtered.map(s=> { const c=companies.find(c=>c.id===s.company_id);const state=agreementState(agreements.filter(a=>a.workplace_id===s.id),practiceToday());return <div key={s.id} className="py-4 space-y-2"><div className="flex flex-wrap justify-between gap-3"><div><p className="text-sm text-muted-foreground">{c?.name??"Firma"} {c?.registration_number&&`· IČO ${c.registration_number}`}</p><h3 className="font-semibold">{s.name}</h3><p className="text-sm">{s.address||"Adresa není vyplněna"}</p></div><Button variant="outline" onClick={()=>openDetail(s)}>Detail a historie</Button></div><div className="flex flex-wrap gap-2">{s.field_keys.map(f=><Badge key={f} variant="outline">{practiceFieldLabel(f)}</Badge>)}<Badge variant={state==="signed"?"secondary":"destructive"}>{state==="signed"?"Dohoda podepsána":state==="expired"?"Dohoda vypršela":"Dohoda chybí"}</Badge>{(s.archived_at||c?.archived_at)&&<Badge variant="outline">Archiv</Badge>}</div></div>;})}</div>
+      <details className="border-t border-border pt-5"><summary className="cursor-pointer font-semibold">Import CSV</summary><div className="mt-4 space-y-3"><p className="text-sm text-muted-foreground">Sloupce: Firma;IČO;Adresa firmy;Pracoviště;Adresa;Obory. Více oborů oddělte |. Nejvýše 200 řádků.</p><Input aria-label="Soubor CSV" type="file" accept=".csv,.tsv,text/csv" onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;setPreview([]);if(file.size>1_000_000){setError("Soubor je příliš velký (nejvýše 1 MB).");return;}setCsv(await file.text());}}/><Textarea aria-label="CSV tabulka" value={csv} onChange={e=>{setCsv(e.target.value);setPreview([]);}} rows={5}/><Button variant="outline" onClick={makePreview} disabled={busy}>Zobrazit náhled</Button>{preview.length>0&&<><div className="max-h-80 overflow-y-auto divide-y divide-border">{preview.map(p=><div key={p.line} className="py-2 text-sm"><strong>{p.line}. {p.row.company_name} → {p.row.name}</strong><p>{p.row.field_keys.map(practiceFieldLabel).join(", ")}</p>{p.errors.map(e=><p key={e} className="text-destructive">{e}</p>)}</div>)}</div><Button disabled={busy||preview.some(p=>p.errors.length>0)} onClick={()=>void mutate(async()=>{const r=await supabase.rpc("import_practice_workplaces",{p_school:selectedSchool,p_rows:preview.map(p=>p.row) as unknown as Json});check(r.error);setPreview([]);setCsv("");},"Import byl uložen. Pozvánky nebyly odeslány.")}>Potvrdit import ({preview.length})</Button></>}</div></details>
+      <Dialog open={dialog} onOpenChange={v=>{if(!busy)setDialog(v);}}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editing?"Upravit pracoviště":"Přidat pracoviště"}</DialogTitle></DialogHeader>{!editing&&<SearchableSelect label="Firma" value={companyId} onValueChange={setCompanyId} placeholder="Nová firma" options={[{value:"new",label:"Nová firma"},...companies.filter(c=>!c.archived_at).map(c=>({value:c.id,label:c.name}))]}/>}<div className="space-y-3">{!editing&&(!companyId||companyId==="new")&&<>{["company_name","registration_number","company_address"].map((k,i)=><div key={k}><Label htmlFor={k}>{["Název firmy","IČO","Adresa firmy"][i]}</Label><Input id={k} value={draft[k as keyof typeof draft] as string} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></div>)}</>}{["name","address"].map((k,i)=><div key={k}><Label htmlFor={`site-${k}`}>{["Název pracoviště","Adresa pracoviště"][i]}</Label><Input id={`site-${k}`} value={draft[k as "name"|"address"]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></div>)}<fieldset className="space-y-2"><legend className="text-sm font-medium">Obory pracoviště</legend>{PRACTICE_FIELDS.filter(f=>access.all_fields||access.field_keys.includes(f.value)||draft.field_keys.includes(f.value)).map(f=><Label className="flex items-center gap-2" key={f.value}><Checkbox disabled={!access.all_fields&&!!editing&&!editing.field_keys.every(k=>access.field_keys.includes(k))} checked={draft.field_keys.includes(f.value)} onCheckedChange={v=>setDraft({...draft,field_keys:v===true?[...draft.field_keys,f.value]:draft.field_keys.filter(k=>k!==f.value)})}/>{f.label}</Label>)}</fieldset><Button disabled={busy} onClick={()=>void save()}><Save className="mr-2 h-4 w-4"/>Uložit</Button></div></DialogContent></Dialog>
+      <Dialog open={!!activeSite} onOpenChange={v=>{if(!v&&!busy){setDetail("");setInvitation(null);}}}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{activeSite?.name}</DialogTitle></DialogHeader>{activeSite&&<div className="space-y-6">
+        <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>{setEditing(activeSite);setDraft({...blank(),name:activeSite.name,address:activeSite.address,field_keys:activeSite.field_keys});setDetail("");setDialog(true);}}><Pencil className="mr-2 h-4 w-4"/>Upravit pracoviště</Button>{!activeSite.archived_at&&<Button variant="outline" disabled={busy} onClick={()=>void mutate(async()=>{const r=await supabase.from("practice_workplaces").update({archived_at:new Date().toISOString()}).eq("id",activeSite.id).eq("school_id",selectedSchool).select("id");check(r.error);if(r.data?.length!==1)throw new Error("Archivace selhala.");},"Pracoviště archivováno.")}><Archive className="mr-2 h-4 w-4"/>Archivovat</Button>}</div>
+        {activeCompany&&<details><summary className="cursor-pointer font-medium">Firma · {activeCompany.name}</summary><div className="mt-3 space-y-2">{["company_name","registration_number","company_address"].map((k,i)=><div key={k}><Label>{["Název firmy","IČO","Adresa firmy"][i]}</Label><Input aria-label={["Upravit název firmy","Upravit IČO","Upravit adresu firmy"][i]} value={draft[k as keyof typeof draft] as string} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></div>)}<Button disabled={busy} variant="outline" onClick={()=>void editCompany(activeCompany)}>Uložit firmu</Button>{!activeCompany.archived_at&&<Button variant="outline" disabled={busy} onClick={()=>void mutate(async()=>{const r=await supabase.from("practice_companies").update({archived_at:new Date().toISOString()}).eq("id",activeCompany.id).eq("school_id",selectedSchool).select("id");check(r.error);if(r.data?.length!==1)throw new Error("Archivace firmy vyžaduje oprávnění ke všem pracovištím.");},"Firma archivována.")}>Archivovat firmu</Button>}</div></details>}
+        <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="history-from">Platnost od</Label><Input id="history-from" type="date" value={from} onChange={e=>setFrom(e.target.value)}/></div><div><Label htmlFor="history-to">Platnost do</Label><Input id="history-to" type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></div></div>
+        <section className="space-y-3"><h3 className="font-semibold">Kontaktní osoba · historie</h3><Input aria-label="Jméno kontaktní osoby" placeholder="Jméno" value={contactName} onChange={e=>setContactName(e.target.value)}/><Input aria-label="Kontakt" placeholder="Telefon nebo e-mail" value={contactInfo} onChange={e=>setContactInfo(e.target.value)}/><Button variant="outline" disabled={busy||!contactName.trim()} onClick={()=>void history("contact")}>Přidat kontakt</Button>{contacts.filter(c=>c.workplace_id===detail).map(c=><div key={c.id} className="border-b border-border py-2 text-sm"><strong>{c.name}</strong><p>{c.contact} · {c.valid_from} – {c.valid_to??"bez konce"}</p>{!c.valid_to&&<Button variant="ghost" size="sm" disabled={busy||!to} onClick={()=>void closeHistory("contact",c.id,c.valid_from)}>Ukončit kontakt</Button>}</div>)}</section>
+        <section className="space-y-3"><h3 className="font-semibold">Dohody · historie</h3><SearchableSelect label="Stav dohody" value={agreement} onValueChange={setAgreement} options={[{value:"signed",label:"Podepsaná"},{value:"missing",label:"Chybí"}]}/><Textarea aria-label="Poznámka k dohodě" value={note} onChange={e=>setNote(e.target.value)} placeholder="Interní poznámka"/><Button variant="outline" disabled={busy} onClick={()=>void history("agreement")}>Přidat stav dohody</Button>{agreements.filter(a=>a.workplace_id===detail).map(a=><div key={a.id} className="border-b border-border py-2 text-sm"><strong>{a.status==="signed"?"Podepsaná":"Chybí"}</strong><p>{a.valid_from} – {a.valid_to??"bez konce"} · {a.note}</p>{!a.valid_to&&<Button variant="ghost" size="sm" disabled={busy||!to} onClick={()=>void closeHistory("agreement",a.id,a.valid_from)}>Ukončit platnost dohody</Button>}</div>)}</section>
+        <section className="space-y-3"><h3 className="font-semibold">Pozvánka provozovny</h3><Button disabled={busy||!!activeSite.archived_at||!!activeCompany?.archived_at} onClick={()=>void prepare(activeSite)}>Připravit pozvánku</Button>{invitation?.workplace===detail&&<><p className="text-sm text-muted-foreground">Platnost do {new Date(invitation.expires).toLocaleString("cs-CZ",{timeZone:"Europe/Prague"})}. Přijetí zatím není dostupné.</p><Button variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(invitation.url);setNotice("Odkaz zkopírován.");}catch{setError("Kopírování se nezdařilo.");}}}><Copy className="mr-2 h-4 w-4"/>Kopírovat odkaz</Button></>}</section>
+        {error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+      </div>}</DialogContent></Dialog>
+    </>}
+  </section>;
+}

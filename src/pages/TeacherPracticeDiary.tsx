@@ -10,6 +10,7 @@ import { ArrowLeft, RefreshCw } from "lucide-react";
 import { usePracticeAccess } from "@/hooks/usePracticeAccess";
 import { practiceRights } from "@/lib/practice-permissions";
 import PracticePeriods from "@/components/school/PracticePeriods";
+import PracticeEmployersManager from "@/components/school/PracticeEmployersManager";
 
 export default function TeacherPracticeDiary() {
   const { access, periods, loading, error, reload } = usePracticeAccess();
@@ -51,5 +52,6 @@ export default function TeacherPracticeDiary() {
         <div className="flex flex-wrap gap-2"><Badge variant="outline">{rights.manage ? "Správa praxe" : "Pouze docházka"}</Badge></div>
         {schoolId ? <PracticePeriods key={`${classId}-${key}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} editable={rights.manage} onChanged={reload} /> : <p className="text-sm text-muted-foreground">Podrobnosti této třídy nejsou dostupné. Správu období otevře administrátor školy.</p>}
       </div>}
+      {!loading && !error && (access.lead_field_keys.length > 0 || access.leadership_school_ids.length > 0) && <PracticeEmployersManager />}
     </main><SiteFooter /></div>;
 }

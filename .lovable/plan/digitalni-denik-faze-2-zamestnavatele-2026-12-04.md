@@ -222,6 +222,22 @@ GRANT EXECUTE ON FUNCTION public.import_practice_workplaces(uuid,jsonb) TO authe
 ```
 
 ## Rollback – pouze návrh, nespouštět
+### Doplnění 4. 12. 2026: přesné složené FK indexy
+Schválené výkonnostní doplnění bez změny oprávnění nebo dat:
+```sql
+CREATE INDEX practice_workplaces_company_school_idx ON public.practice_workplaces(company_id,school_id);
+CREATE INDEX practice_contacts_workplace_school_idx ON public.practice_workplace_contacts(workplace_id,school_id);
+CREATE INDEX practice_agreements_workplace_school_idx ON public.practice_workplace_agreements(workplace_id,school_id);
+CREATE INDEX practice_invitations_workplace_school_idx ON public.practice_workplace_invitations(workplace_id,school_id);
+```
+Samostatný rollback indexů (jen návrh):
+```sql
+DROP INDEX public.practice_workplaces_company_school_idx;
+DROP INDEX public.practice_contacts_workplace_school_idx;
+DROP INDEX public.practice_agreements_workplace_school_idx;
+DROP INDEX public.practice_invitations_workplace_school_idx;
+```
+
 ```sql
 DROP FUNCTION public.import_practice_workplaces(uuid,jsonb);
 DROP FUNCTION public.prepare_practice_workplace_invitation(uuid);

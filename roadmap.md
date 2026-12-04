@@ -1,5 +1,12 @@
 # Roadmap
 
+## Pokračování deníku – 4. 12. 2026, 18:00 UTC
+- [x] Bod 1: F2 seznam firem/pracovišť, obory, historie kontaktů/dohod, archiv, příprava/kopírování pozvánek, CSV náhled a atomický import; migrace 0107 čtyř složených FK indexů. RLS test s ROLLBACK: vedoucí vlastní obor, vedení všechny obory pouze své školy, třídní/demo nic, rotace pozvánek. Všech pět F2 tabulek 0, F1 moduly/obory 0, Tynino přiřazení 1 ponecháno. Browser: reálná přihlášená prázdná stránka + místně simulovaný průchod formuláři bez ostrých zápisů; desktop/mobil, bez chyb. Testy importu prošly, automatické sestavení OK. Ostré UI zápisy kvůli zákazu trvalých testovacích dat neověřeny.
+- [ ] Bod 2: skupinové boční menu školy, mobilní výběr, adresy/zpět, kontrola všech původních obrazovek a karta nastavení; bez DB změn.
+- [ ] Bod 3: F3 předvolby/turnusy/přiřazení/výjimky, plán SQL před migrací, testy.
+- [ ] Bod 4: F4 žákovský deník OD–DO, soukromé přílohy, odeslání/zamknutí, testy.
+- Bez nasazení, změn AGENTS.md, existujících dat/RLS a anon práv. Každý dokončený bod samostatný commit.
+
 ## Digitální deník – fáze 2 (4. 12. 2026)
 - [x] Plán a SQL před spuštěním: firmy, pracoviště, historie kontaktů, dohody a pozvánky; F2b jen návrh.
 - [x] Migrace 0106 pouze nových tabulek/funkcí, oddělení škol a oborů, demo blokace, bez anon/DELETE.
