@@ -364,6 +364,7 @@ GRANT EXECUTE ON FUNCTION public.my_practice_access() TO authenticated, service_
 ```
 
 ### Rollback
+Migrace 0105 doplnila jen neměnnost `id` v `school_staff_roles_validate`; úplný rollback níže odstraňuje i tuto funkci. Při samostatném návratu 0105 použít předchozí tělo z 0103 (odstranit pouze `NEW.id` a `OLD.id` z porovnání); tím se znovu povolí změna identifikátoru.
 ```sql
 DROP FUNCTION IF EXISTS public.my_practice_access();
 DROP TABLE IF EXISTS public.student_practice_overrides;

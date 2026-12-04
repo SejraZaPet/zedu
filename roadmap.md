@@ -7,8 +7,12 @@
 - [x] Test vložení období v transakci selhal: practice_class_rows_validate odkazuje na NEW.student_id i pro class_practice_periods, kde sloupec není (42703). Testovací zápisy vráceny; všech pět tabulek má potvrzeno 0 řádků.
 - [x] Schválená migrace 0104 rozdělila validaci období a žákovských výjimek, odebrala jejich API EXECUTE, authenticated DELETE na school_staff_roles a anon práva pěti tabulek; ostatní RLS a service_role práva beze změny. Rollback plánu doplněn o novou funkci.
 - [x] Transakční testy: platné období a výjimka projdou; období bez oboru a výjimka nečlena selžou; změny school_id, user_id, role_kind, class_id, field_key, valid_from, granted_by, created_at selžou; valid_to lze ukončit. Testovací zápisy vráceny.
-- [ ] BLOKOVÁNO rozhodnutím Tyny: test změny id přiřazení prošel místo očekávaného odmítnutí; school_staff_roles_validate id nezahrnuje do kontroly neměnnosti. SQL navíc se neopravuje. UI „Moduly“, „Lidé a práva“, practice-permissions s testy a učitelská dlaždice čekají na schválení této odchylky nebo výslovné přijetí změnitelného id.
-- Bez nasazení, změn AGENTS.md a obrazovek.
+- [x] Migrace 0105 přidala pouze NEW.id/OLD.id do kontroly neměnnosti. Opakované transakční testy včetně ID prošly, všech pět tabulek má 0 řádků.
+- [x] První fáze obrazovek: Moduly u školy, Lidé a práva (obory, období, přiřazení/historie bez mazání), učitelská dlaždice z RPC a přehled období. Žákovský a rodičovský přehled beze změny.
+- [x] 42 cílených testů včetně pravidel/dlaždice a regresí původního přehledu/školy; výchozí jsdom blokuje chybějící canvas.node, testy prošly s dočasným vynecháním volitelného canvas mimo projekt. Automatické sestavení OK.
+- [x] Přihlášený prohlížeč: skutečná škola/role, formuláře s místními testovacími odpověďmi a blokovanými DB zápisy; obor, období, třídní/vedoucí, ukončení historie, dlaždice/deník, aktivní/naplánovaný/vypršelý modul, neplatný rozsah, chyba/retry; desktop a mobil 390 px, panel 358 px, bez chyb stránky. Ostré UI zápisy a RLS jako samostatný učitel/vedoucí neověřeny kvůli požadavku ponechat tabulky prázdné.
+- Závěrečná kontrola 16:46: po transakčním testu bylo všech pět tabulek prázdných, později přibylo jedno přiřazení třídního s platností do 2027-06-30, vytvořené 16:44:29. Neodpovídá testovacím datům (jiná třída/uživatel/platnost); nebylo změněno ani smazáno. Ostatní čtyři tabulky mají 0 řádků. Další drobné SQL opravy nebyly potřeba.
+- Bez nasazení a změn AGENTS.md. Širší schválení drobných SQL oprav se vztahuje jen na fázi 1 a nemění RLS, GRANT/REVOKE ani existující data.
 
 ## Školní dny – pouze etapa 1 (3. 12. 2026)
 - [x] Samostatná čistá logika rozsahu, priorit, členství a pražského času; české svátky a návrhy školního roku.

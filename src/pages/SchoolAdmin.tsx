@@ -31,6 +31,7 @@ import SchoolCurriculumManager from "@/components/school/SchoolCurriculumManager
 import SchoolOverviewTab from "@/components/school/SchoolOverviewTab";
 import SchoolEngagementTab from "@/components/school/SchoolEngagementTab";
 import SchoolViewSwitcher from "@/components/school/SchoolViewSwitcher";
+import PracticePeopleManager from "@/components/school/PracticePeopleManager";
 
 interface SchoolRow { id: string; name: string; registration_code: string | null; }
 interface MemberRow {
@@ -403,6 +404,7 @@ const SchoolAdmin = () => {
             <TabsTrigger value="overview"><LayoutDashboard className="w-4 h-4 mr-1" /> Přehled</TabsTrigger>
             <TabsTrigger value="engagement">Žáci – statistiky</TabsTrigger>
             <TabsTrigger value="teachers"><GraduationCap className="w-4 h-4 mr-1" /> Učitelé ({teachers.length})</TabsTrigger>
+            <TabsTrigger value="practice-people">Lidé a práva</TabsTrigger>
             <TabsTrigger value="students"><Users className="w-4 h-4 mr-1" /> Studenti ({students.length})</TabsTrigger>
             <TabsTrigger value="import"><Upload className="w-4 h-4 mr-1" /> Hromadný import</TabsTrigger>
             <TabsTrigger value="resources">Místnosti a inventář</TabsTrigger>
@@ -428,6 +430,9 @@ const SchoolAdmin = () => {
           <TabsContent value="teachers">
             <MembersTable rows={teachers} onToggleRole={toggleRole} onRemove={setPendingRemove} kind="teacher" />
             <SchoolLeadershipCard schoolId={school.id} />
+          </TabsContent>
+          <TabsContent value="practice-people">
+            <PracticePeopleManager schoolId={school.id} />
           </TabsContent>
           <TabsContent value="students">
             <MembersTable rows={students} onToggleRole={toggleRole} onRemove={setPendingRemove} kind="user" />

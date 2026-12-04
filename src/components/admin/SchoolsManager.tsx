@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
-import { Loader2, Pencil, Plus, School as SchoolIcon, Trash2, UserMinus, Users } from "lucide-react";
+import { Loader2, Pencil, Plus, School as SchoolIcon, Trash2, UserMinus, Users, Boxes } from "lucide-react";
 import SchoolJoinRequestsManager from "@/components/admin/SchoolJoinRequestsManager";
+import SchoolModulesCard from "@/components/admin/SchoolModulesCard";
 
 
 
@@ -75,6 +76,7 @@ const SchoolsManager = () => {
   const [adminPassword, setAdminPassword] = useState("");
 
   const [editing, setEditing] = useState<School>(emptySchool);
+  const [modulesSchool, setModulesSchool] = useState<SchoolWithStats | null>(null);
 
   // members management
   const [membersOpen, setMembersOpen] = useState(false);
@@ -366,6 +368,9 @@ const SchoolsManager = () => {
                   <TableCell className="text-right">{s.admin_count}</TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => setModulesSchool(s)} title="Moduly školy" aria-label={`Moduly školy ${s.name}`}>
+                        <Boxes className="w-4 h-4" />
+                      </Button>
                       <Button variant="ghost" size="icon" onClick={() => openMembers(s)} title="Členové školy">
                         <Users className="w-4 h-4" />
                       </Button>
@@ -384,6 +389,12 @@ const SchoolsManager = () => {
           </Table>
         )}
 
+        <Dialog open={!!modulesSchool} onOpenChange={o => { if (!o) setModulesSchool(null); }}>
+          <DialogContent className="max-w-xl">
+            <DialogHeader><DialogTitle>Moduly · {modulesSchool?.name}</DialogTitle></DialogHeader>
+            {modulesSchool && <SchoolModulesCard key={modulesSchool.id} schoolId={modulesSchool.id} />}
+          </DialogContent>
+        </Dialog>
         <Dialog open={editOpen} onOpenChange={(o) => { if (!o) closeEdit(); else setEditOpen(o); }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
