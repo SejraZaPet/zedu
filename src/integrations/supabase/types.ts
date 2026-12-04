@@ -5155,6 +5155,297 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_companies: {
+        Row: {
+          address: string
+          archived_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          registration_number: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name: string
+          registration_number?: string
+          school_id: string
+        }
+        Update: {
+          address?: string
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          registration_number?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_companies_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_companies_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_workplace_agreements: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          note: string
+          school_id: string
+          status: string
+          valid_from: string
+          valid_to: string | null
+          workplace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string
+          school_id: string
+          status: string
+          valid_from: string
+          valid_to?: string | null
+          workplace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string
+          school_id?: string
+          status?: string
+          valid_from?: string
+          valid_to?: string | null
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_workplace_agreements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplace_agreements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplace_agreements_workplace_id_school_id_fkey"
+            columns: ["workplace_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      practice_workplace_contacts: {
+        Row: {
+          contact: string
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          school_id: string
+          valid_from: string
+          valid_to: string | null
+          workplace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          name: string
+          school_id: string
+          valid_from: string
+          valid_to?: string | null
+          workplace_id: string
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          school_id?: string
+          valid_from?: string
+          valid_to?: string | null
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_workplace_contacts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplace_contacts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplace_contacts_workplace_id_school_id_fkey"
+            columns: ["workplace_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      practice_workplace_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          school_id: string
+          sent_at: string | null
+          status: string
+          token_hash: string
+          workplace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          school_id: string
+          sent_at?: string | null
+          status?: string
+          token_hash: string
+          workplace_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          school_id?: string
+          sent_at?: string | null
+          status?: string
+          token_hash?: string
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_workplace_invitations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplace_invitations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplace_invitations_workplace_id_school_id_fkey"
+            columns: ["workplace_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      practice_workplaces: {
+        Row: {
+          address: string
+          archived_at: string | null
+          company_id: string
+          created_at: string
+          created_by: string
+          field_keys: string[]
+          id: string
+          name: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          archived_at?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string
+          field_keys: string[]
+          id?: string
+          name: string
+          school_id: string
+        }
+        Update: {
+          address?: string
+          archived_at?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          field_keys?: string[]
+          id?: string
+          name?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_workplaces_company_id_school_id_fkey"
+            columns: ["company_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_companies"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "practice_workplaces_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_workplaces_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       preview_students: {
         Row: {
           created_at: string
@@ -10136,6 +10427,10 @@ export type Database = {
         Args: { _module: string; _need_edit?: boolean; _user_id: string }
         Returns: boolean
       }
+      import_practice_workplaces: {
+        Args: { p_rows: Json; p_school: string }
+        Returns: string[]
+      }
       increment_player_score: {
         Args: { _player_id: string; _score_delta: number }
         Returns: undefined
@@ -10342,6 +10637,15 @@ export type Database = {
         }[]
       }
       my_practice_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_practice_employer_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          all_fields: boolean
+          field_keys: string[]
+          school_id: string
+          school_name: string
+        }[]
+      }
       my_preview_student_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -10380,9 +10684,27 @@ export type Database = {
         Args: { _class_id: string; _day?: string }
         Returns: boolean
       }
+      practice_employer_company: {
+        Args: { p_company: string; p_edit?: boolean }
+        Returns: boolean
+      }
+      practice_employer_fields: {
+        Args: { p_school: string }
+        Returns: string[]
+      }
+      practice_employer_leadership: {
+        Args: { p_school: string }
+        Returns: boolean
+      }
+      practice_employer_school: { Args: { p_school: string }; Returns: boolean }
+      practice_employer_site: { Args: { p_site: string }; Returns: boolean }
       practice_student_active: {
         Args: { _class_id: string; _day?: string; _student_id: string }
         Returns: boolean
+      }
+      prepare_practice_workplace_invitation: {
+        Args: { p_workplace: string }
+        Returns: Json
       }
       publish_due_assignments: {
         Args: Record<PropertyKey, never>

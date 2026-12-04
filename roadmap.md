@@ -1,5 +1,12 @@
 # Roadmap
 
+## Digitální deník – fáze 2 (4. 12. 2026)
+- [x] Plán a SQL před spuštěním: firmy, pracoviště, historie kontaktů, dohody a pozvánky; F2b jen návrh.
+- [x] Migrace 0106 pouze nových tabulek/funkcí, oddělení škol a oborů, demo blokace, bez anon/DELETE.
+- [ ] Kompletní RLS testy: čekají na povolení dočasných INSERT testovacích modulů/rolí F1 v transakci s ROLLBACK (moduly nyní prázdné, žádný vedoucí OV). Smoke test nových tabulek prošel; po ROLLBACK všech pět má 0 řádků.
+- [ ] Seznam pro správce v deníku a škole, import s náhledem, příprava/kopírování pozvánek – podle pokynu zastaveno do rozhodnutí o testovací přípravě.
+- [ ] Testy, automatické sestavení, přihlášený prohlížeč; bez nasazení a změn AGENTS.md.
+
 ## Digitální deník – fáze 1 (4. 12. 2026)
 - [x] Ověřeny role teacher (162) a school_admin (3), obě existují v enumu; nové tabulky/funkce před migrací neexistovaly.
 - [x] Schválené SQL z 1c40c802 aplikováno jako 0103 pouze se dvěma změnami seznamu šesti oborů (významová shoda ověřena; bílé znaky bez vlivu).
