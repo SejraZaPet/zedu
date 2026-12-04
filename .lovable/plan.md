@@ -1,4 +1,119 @@
-# Návrh SQL migrace: školní dny volna (ke schválení Tynou, NESPUŠTĚNO)
+# Digitální deník (praxe / odborný výcvik) – plán fáze 1 a hrubý plán modulu
+
+Nic se neimplementuje, databáze beze změny. Dokumenty „denik-praxe-*“ v tomto projektu nejsou, plán vychází ze zadání.
+
+## Co už existuje (ověřeno čtením)
+- Systémový admin: `public.is_admin()` nad `user_roles`. Admin školy: `is_school_admin_of(school_id, user_id)`.
+- Vedení školy: `school_leadership_delegates (school_id, user_id, granted_by)` + funkce `is_school_leadership`, UI `SchoolLeadershipCard.tsx` – vzor pro „Lidé a práva“.
+- Třídní / učitelé třídy: `class_teachers (class_id, user_id, role)` – „třídní“ lze vést jako `role`, ale bez platnosti a historie; proto nová tabulka (níže), `class_teachers` zůstává beze změny.
+- `staff_permissions` / `staff_members` patří internímu týmu Bezli (CRM), pro školu NEPOUŽÍT.
+- Přepínače škol dnes jen jako sloupce `schools.allows_teacher_creators`, `league_enabled` – bez časovače; nový modul proto dostane vlastní tabulku (obecnou pro budoucí moduly).
+- Dlaždice učitele: `teacher-dashboard-order` + `TeacherDashboardTile`; školní dny: `src/lib/school-days.ts` (etapa 1).
+- `classes.field_of_study` obsahuje nejednotné hodnoty (např. „Kuchař - Číšník“, „Cukrář“, „Č3.A“); „Sládek“ v datech není. Obor proto nelze brát spolehlivě z textu – viz otázky.
+
+## Fáze 1 detailně
+1. **Přepínač modulu s časovačem** – tabulka `school_modules (school_id, module, enabled, active_from, active_to, note, updated_by)`. Zapisuje jen systémový admin. „Zapnuto teď“ = `enabled AND (active_from IS NULL OR now() >= active_from) AND (active_to IS NULL OR now() < active_to)` – počítá se při čtení, žádný cron, takže zapnutí/vypnutí v čase je automatické. Vypnutí nic nemaže; pozdější fáze blokují nové zápisy triggerem přes stejnou funkci `school_module_active(school_id,'practice_diary')`.
+   UI: v adminu Bezli u detailu školy karta „Moduly“ (přepínač, od–do, stav „aktivní / naplánováno / vypršelo“).
+2. **„Lidé a práva“ v adminu školy** (`/skola`) – sekce: Vedení školy (stávající), Třídní učitelé (výběr učitele u každé třídy), Vedoucí OV (podle oboru). Každé přiřazení má platnost od–do; změna = ukončení starého řádku a nový řádek → historie. Tabulka `school_staff_roles (school_id, user_id, role_kind 'class_teacher'|'practice_lead', class_id, field_key, valid_from, valid_to, granted_by)`.
+3. **Příznaky práv** – sčítají se: `is_school_leadership` OR třídní dané třídy OR vedoucí OV oboru dané třídy. Jedna SECURITY DEFINER funkce `practice_can_manage_class(class_id)` a klientský helper `src/lib/practice-permissions.ts` (zrcadlo, jen pro UI, s testy).
+4. **Dlaždice „Digitální deník“** – učitel ji vidí, když je modul aktivní a má některý příznak; ve fázi 1 vede na přehled „Moje třídy a obory“ (zatím bez zápisů). Žákovská dlaždice až ve fázi 2–4 (záleží na zapnuté praxi). Čtení přes RPC `my_practice_access()` → `{module_active, is_leadership, class_ids[], field_keys[]}`.
+
+## Návrh SQL fáze 1 (NEPROVÁDĚT)
+```sql
+CREATE TABLE public.school_modules (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
+  module text NOT NULL CHECK (module IN ('practice_diary')),
+  enabled boolean NOT NULL DEFAULT false,
+  active_from timestamptz, active_to timestamptz,
+  note text CHECK (note IS NULL OR length(note) <= 1000),
+  updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (school_id, module),
+  CHECK (active_to IS NULL OR active_from IS NULL OR active_to > active_from)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.school_modules TO authenticated;
+GRANT ALL ON public.school_modules TO service_role;
+ALTER TABLE public.school_modules ENABLE ROW LEVEL SECURITY;
+CREATE POLICY sm_select ON public.school_modules FOR SELECT TO authenticated
+  USING ((select public.is_admin()) OR public.is_school_admin_of(school_id, (select auth.uid())));
+CREATE POLICY sm_insert ON public.school_modules FOR INSERT TO authenticated WITH CHECK ((select public.is_admin()));
+CREATE POLICY sm_update ON public.school_modules FOR UPDATE TO authenticated USING ((select public.is_admin())) WITH CHECK ((select public.is_admin()));
+CREATE POLICY sm_delete ON public.school_modules FOR DELETE TO authenticated USING ((select public.is_admin()));
+CREATE POLICY demo_guard_school_modules ON public.school_modules AS RESTRICTIVE FOR ALL TO authenticated
+  USING (NOT public.is_demo_user((select auth.uid()))) WITH CHECK (NOT public.is_demo_user((select auth.uid())));
+
+CREATE OR REPLACE FUNCTION public.school_module_active(_school_id uuid, _module text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM school_modules m WHERE m.school_id = _school_id AND m.module = _module
+    AND m.enabled AND (m.active_from IS NULL OR now() >= m.active_from)
+    AND (m.active_to IS NULL OR now() < m.active_to))
+$$;
+REVOKE EXECUTE ON FUNCTION public.school_module_active(uuid, text) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.school_module_active(uuid, text) TO authenticated, service_role;
+
+CREATE TABLE public.school_staff_roles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  role_kind text NOT NULL CHECK (role_kind IN ('class_teacher','practice_lead')),
+  class_id uuid REFERENCES public.classes(id) ON DELETE CASCADE,
+  field_key text CHECK (field_key IN ('sladek','kuchar_cisnik')),
+  valid_from date NOT NULL DEFAULT current_date,
+  valid_to date,
+  granted_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (valid_to IS NULL OR valid_to >= valid_from),
+  CHECK ((role_kind = 'class_teacher' AND class_id IS NOT NULL AND field_key IS NULL)
+      OR (role_kind = 'practice_lead' AND field_key IS NOT NULL AND class_id IS NULL))
+);
+CREATE INDEX ssr_school_idx ON public.school_staff_roles (school_id, role_kind);
+CREATE INDEX ssr_user_idx ON public.school_staff_roles (user_id);
+CREATE INDEX ssr_class_idx ON public.school_staff_roles (class_id) WHERE class_id IS NOT NULL;
+-- jeden aktivní třídní na třídu (bez konce platnosti)
+CREATE UNIQUE INDEX ssr_one_open_class_teacher ON public.school_staff_roles (class_id)
+  WHERE role_kind = 'class_teacher' AND valid_to IS NULL;
+GRANT SELECT, INSERT, UPDATE ON public.school_staff_roles TO authenticated;   -- bez DELETE: historie
+GRANT ALL ON public.school_staff_roles TO service_role;
+ALTER TABLE public.school_staff_roles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ssr_select ON public.school_staff_roles FOR SELECT TO authenticated
+  USING (user_id = (select auth.uid()) OR (select public.is_admin()) OR public.is_school_admin_of(school_id, (select auth.uid())));
+CREATE POLICY ssr_insert ON public.school_staff_roles FOR INSERT TO authenticated
+  WITH CHECK (((select public.is_admin()) OR public.is_school_admin_of(school_id, (select auth.uid()))) AND granted_by = (select auth.uid()));
+CREATE POLICY ssr_update ON public.school_staff_roles FOR UPDATE TO authenticated
+  USING ((select public.is_admin()) OR public.is_school_admin_of(school_id, (select auth.uid())))
+  WITH CHECK ((select public.is_admin()) OR public.is_school_admin_of(school_id, (select auth.uid())));
+CREATE POLICY demo_guard_school_staff_roles ON public.school_staff_roles AS RESTRICTIVE FOR ALL TO authenticated
+  USING (NOT public.is_demo_user((select auth.uid()))) WITH CHECK (NOT public.is_demo_user((select auth.uid())));
+-- trigger: třída i uživatel patří do school_id; učitel má roli teacher; UPDATE smí měnit jen valid_to
+-- (funkce school_staff_roles_validate, SECURITY DEFINER, SET search_path = public)
+
+CREATE OR REPLACE FUNCTION public.my_practice_access() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ /* module_active, is_leadership,
+  class_ids (třídní + třídy oboru vedoucího), field_keys; jen platné k current_date */ $$;
+REVOKE EXECUTE ON FUNCTION public.my_practice_access() FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.my_practice_access() TO authenticated, service_role;
+```
+Rollback: `DROP FUNCTION my_practice_access(); DROP TABLE school_staff_roles; DROP FUNCTION school_module_active(uuid,text); DROP TABLE school_modules;` (data předem exportovat). Plné texty funkcí a triggeru se doplní do finálního návrhu ke schválení.
+
+## Fáze 2–6 (hrubě)
+- **F2 Zaměstnavatelé:** firma → provozovna → účet provozovny (vlastní přihlášení, nová role nebo samostatný typ účtu), interní poznámka o odpovědné osobě s historií. Riziko: externí účty mimo školu, GDPR, obnova hesla. Závisí na F1.
+- **F3 Rozsah praxe a turnusy:** předvolba třída/žák (dny v týdnu, rozsah, sudé/liché ISO týdny, blok), napojení na `school-days.ts` a schválení tabulek školních dnů. Riziko: kolize s rozvrhem; závisí na migraci školních dnů.
+- **F4 Deník žáka:** dny, hodiny, fotky/přílohy (soukromý bucket), odeslání týdne, potvrzení provozovnou. Riziko: velikost fotek, offline na mobilu.
+- **F5 Hodnocení a připomínky:** slovní + známka povinně za týden, fotografie; připomínky žákovi/provozovně (e-mail, pg_cron). Riziko: zatím odložené transakční e-maily.
+- **F6 Přehledy a export:** pro třídního/vedoucího OV, PDF/CSV deníku. Riziko: výkon a formát vyžadovaný školou.
+
+## Odhad kreditů (orientační)
+F1 15–25 · F2 25–40 · F3 20–35 · F4 30–50 · F5 20–30 · F6 15–25 → celkem cca 125–205.
+
+## Otevřené otázky pro Tynu
+1. Obor: `field_of_study` je v datech nejednotný a „Sládek“ chybí – smí admin školy u každé třídy obor vybrat ze seznamu (doporučuji), místo čtení z textu?
+2. Platí přepínač modulu pro celou školu, nebo i jen pro vybrané třídy už ve fázi 1?
+3. Má mít vedoucí OV přístup ke všem třídám svého oboru, i když v nich neučí? (předpoklad: ano)
+
+---
+
+# Příloha: návrh SQL školních dnů volna (připraveno 3. 12., čeká na schválení Tyny)
 
 Ověřeno čtením: `public.is_admin()` (systémový admin přes `user_roles`), `public.is_school_admin_of(school_id, user_id)`, `public.is_demo_user(uuid)`, `public.demo_can_see_class/group(uuid)`; `classes.school_id`, `subject_groups` nemá `school_id` (škola přes `subjects.school_id`), `class_schedule_slots` má `class_id` nebo `group_id`; učitel = `class_teachers`, autor skupiny `subject_groups.created_by` nebo autor hodiny `class_schedule_slots.created_by`; žák = `class_members` / `subject_group_members`; rodič = `parent_student_links`. Funkce `has_role` v databázi neexistuje, proto se používají výše uvedené.
 
