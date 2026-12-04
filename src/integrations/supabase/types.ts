@@ -1574,6 +1574,123 @@ export type Database = {
           },
         ]
       }
+      class_practice_fields: {
+        Row: {
+          class_id: string
+          field_key: string
+          school_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          field_key: string
+          school_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          class_id?: string
+          field_key?: string
+          school_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_practice_fields_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: true
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_practice_fields_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_practice_fields_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_practice_fields_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      class_practice_periods: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          school_id: string
+          valid_from: string
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          school_id: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          school_id?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_practice_periods_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_practice_periods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_practice_periods_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_practice_periods_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_schedule_slots: {
         Row: {
           abbreviation: string | null
@@ -6291,6 +6408,65 @@ export type Database = {
           },
         ]
       }
+      school_modules: {
+        Row: {
+          active_from: string | null
+          active_to: string | null
+          enabled: boolean
+          id: string
+          module: string
+          note: string | null
+          school_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active_from?: string | null
+          active_to?: string | null
+          enabled?: boolean
+          id?: string
+          module: string
+          note?: string | null
+          school_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active_from?: string | null
+          active_to?: string | null
+          enabled?: boolean
+          id?: string
+          module?: string
+          note?: string | null
+          school_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_modules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_modules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_modules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_resources: {
         Row: {
           buffer_minutes: number
@@ -6366,6 +6542,82 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_staff_roles: {
+        Row: {
+          class_id: string | null
+          created_at: string
+          field_key: string | null
+          granted_by: string | null
+          id: string
+          role_kind: string
+          school_id: string
+          user_id: string
+          valid_from: string
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_id?: string | null
+          created_at?: string
+          field_key?: string | null
+          granted_by?: string | null
+          id?: string
+          role_kind: string
+          school_id: string
+          user_id: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Update: {
+          class_id?: string | null
+          created_at?: string
+          field_key?: string | null
+          granted_by?: string | null
+          id?: string
+          role_kind?: string
+          school_id?: string
+          user_id?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_staff_roles_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_roles_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_roles_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_roles_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_staff_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -7313,6 +7565,82 @@ export type Database = {
             columns: ["source_assignment_id"]
             isOneToOne: false
             referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_practice_overrides: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          mode: string
+          note: string | null
+          school_id: string
+          student_id: string
+          valid_from: string
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mode: string
+          note?: string | null
+          school_id: string
+          student_id: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mode?: string
+          note?: string | null
+          school_id?: string
+          student_id?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_practice_overrides_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_practice_overrides_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_practice_overrides_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_practice_overrides_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_practice_overrides_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -9822,6 +10150,10 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
+      is_class_homeroom_teacher: {
+        Args: { _class_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_class_linked_textbook: {
         Args: { _textbook_id: string; _user_id: string }
         Returns: boolean
@@ -9862,6 +10194,10 @@ export type Database = {
       is_parent_only: { Args: { _uid: string }; Returns: boolean }
       is_player_in_game_session: {
         Args: { _session_id: string }
+        Returns: boolean
+      }
+      is_practice_lead_for_class: {
+        Args: { _class_id: string; _user_id: string }
         Returns: boolean
       }
       is_preview_owner: { Args: { _student: string }; Returns: boolean }
@@ -10005,6 +10341,7 @@ export type Database = {
           tier: number
         }[]
       }
+      my_practice_access: { Args: Record<PropertyKey, never>; Returns: Json }
       my_preview_student_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -10029,6 +10366,22 @@ export type Database = {
       }
       owns_textbook: {
         Args: { _teacher_id: string; _textbook_id: string }
+        Returns: boolean
+      }
+      practice_can_manage_class: {
+        Args: { _class_id: string; _user_id: string }
+        Returns: boolean
+      }
+      practice_can_view_attendance: {
+        Args: { _class_id: string; _user_id: string }
+        Returns: boolean
+      }
+      practice_class_active: {
+        Args: { _class_id: string; _day?: string }
+        Returns: boolean
+      }
+      practice_student_active: {
+        Args: { _class_id: string; _day?: string; _student_id: string }
         Returns: boolean
       }
       publish_due_assignments: {
@@ -10226,6 +10579,10 @@ export type Database = {
           students_used: number
           teachers_used: number
         }[]
+      }
+      school_module_active: {
+        Args: { _module: string; _school_id: string }
+        Returns: boolean
       }
       school_overview_stats: { Args: { _school_id: string }; Returns: Json }
       search_teacher_directory: {
