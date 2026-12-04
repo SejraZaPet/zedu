@@ -10,6 +10,7 @@ import { Plus, Save, RefreshCw, Loader2 } from "lucide-react";
 import { PRACTICE_FIELDS, isPracticeField, practiceFieldLabel, dateRangeValid, practiceToday } from "@/lib/practice-permissions";
 import { practiceError, type PracticePeriodRow, type PracticeRoleRow } from "@/lib/practice-data";
 import PracticePeriods from "./PracticePeriods";
+import PracticeRotationsManager from "./PracticeRotationsManager";
 type Teacher = { id: string; first_name: string | null; last_name: string | null; email: string | null };
 type ClassRow = { id: string; name: string; school_id: string | null };
 const teacherName = (t: Teacher) => [t.first_name, t.last_name].filter(Boolean).join(" ") || t.email || "Učitel";
@@ -79,6 +80,7 @@ export default function PracticePeopleManager({ schoolId, view = "all" }: { scho
         {selected && <div className="space-y-5">{view !== "periods" && <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"><div className="w-full min-w-0 sm:max-w-sm"><Label>Obor třídy</Label><SearchableSelect value={field} onValueChange={setField} label="Obor třídy" options={[...PRACTICE_FIELDS]} disabled={busy || loading} placeholder="Bez praxe – vyberte obor" /></div><Button disabled={busy || !isPracticeField(field) || field === data.fields[selected]} onClick={() => void saveField()}><Save className="mr-2 h-4 w-4" />Uložit obor</Button></div>}
           {data.fields[selected] && (view === "periods" || view === "all") && <PracticePeriods key={selected} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} editable={!busy && !loading} onChanged={load} />}
           {view === "periods" && !data.fields[selected] && <p className="text-sm text-muted-foreground">Nejprve zvolte obor v části Obory a třídní.</p>}
+          {view === "periods" && data.fields[selected] && <PracticeRotationsManager key={`rotations-${selected}`} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} />}
         </div>}
       </>}
     </section>}

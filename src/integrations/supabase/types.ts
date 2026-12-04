@@ -5204,6 +5204,214 @@ export type Database = {
           },
         ]
       }
+      practice_placements: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string
+          ended_at: string | null
+          id: string
+          note: string
+          school_id: string
+          student_id: string
+          valid_from: string
+          valid_to: string
+          workplace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string
+          ended_at?: string | null
+          id?: string
+          note?: string
+          school_id: string
+          student_id: string
+          valid_from: string
+          valid_to: string
+          workplace_id: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string
+          ended_at?: string | null
+          id?: string
+          note?: string
+          school_id?: string
+          student_id?: string
+          valid_from?: string
+          valid_to?: string
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_placements_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_placements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_placements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_placements_workplace_id_school_id_fkey"
+            columns: ["workplace_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      practice_rotation_exceptions: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string
+          ended_at: string | null
+          id: string
+          mode: string
+          note: string
+          school_id: string
+          student_id: string | null
+          valid_from: string
+          valid_to: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string
+          ended_at?: string | null
+          id?: string
+          mode: string
+          note: string
+          school_id: string
+          student_id?: string | null
+          valid_from: string
+          valid_to: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string
+          ended_at?: string | null
+          id?: string
+          mode?: string
+          note?: string
+          school_id?: string
+          student_id?: string | null
+          valid_from?: string
+          valid_to?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_rotation_exceptions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_rotation_exceptions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_rotation_exceptions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_rotation_presets: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string
+          ended_at: string | null
+          fixed_block: boolean
+          id: string
+          note: string
+          school_id: string
+          student_id: string | null
+          valid_from: string
+          valid_to: string
+          week_parity: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string
+          ended_at?: string | null
+          fixed_block?: boolean
+          id?: string
+          note?: string
+          school_id: string
+          student_id?: string | null
+          valid_from: string
+          valid_to: string
+          week_parity?: string
+          weekdays: number[]
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string
+          ended_at?: string | null
+          fixed_block?: boolean
+          id?: string
+          note?: string
+          school_id?: string
+          student_id?: string | null
+          valid_from?: string
+          valid_to?: string
+          week_parity?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_rotation_presets_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_rotation_presets_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_rotation_presets_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_workplace_agreements: {
         Row: {
           created_at: string
@@ -10698,6 +10906,15 @@ export type Database = {
       }
       practice_employer_school: { Args: { p_school: string }; Returns: boolean }
       practice_employer_site: { Args: { p_site: string }; Returns: boolean }
+      practice_rotation_manage: { Args: { p_class: string }; Returns: boolean }
+      practice_rotation_member: { Args: { p_class: string }; Returns: boolean }
+      practice_rotation_roster: {
+        Args: { p_class: string }
+        Returns: {
+          display_name: string
+          student_id: string
+        }[]
+      }
       practice_student_active: {
         Args: { _class_id: string; _day?: string; _student_id: string }
         Returns: boolean

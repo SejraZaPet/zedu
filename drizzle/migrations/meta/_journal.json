@@ -757,6 +757,13 @@
       "when": 1796407292784,
       "tag": "0107_practice_employers_composite_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796407889732,
+      "tag": "0108_practice_rotations_phase_three",
+      "breakpoints": true
     }
   ]
 }

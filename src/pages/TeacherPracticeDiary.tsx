@@ -11,6 +11,7 @@ import { usePracticeAccess } from "@/hooks/usePracticeAccess";
 import { practiceRights } from "@/lib/practice-permissions";
 import PracticePeriods from "@/components/school/PracticePeriods";
 import PracticeEmployersManager from "@/components/school/PracticeEmployersManager";
+import PracticeRotationsManager from "@/components/school/PracticeRotationsManager";
 
 export default function TeacherPracticeDiary() {
   const { access, periods, loading, error, reload } = usePracticeAccess();
@@ -51,6 +52,7 @@ export default function TeacherPracticeDiary() {
         <SearchableSelect value={classId} onValueChange={setSelected} label="Třída deníku" loading={namesLoading} options={ids.map(id => ({ value: id, label: classes.find(c => c.id === id)?.name ?? `Třída ${id.slice(0, 8)}`, subtitle: practiceRights(access, id).manage ? "Správa praxe" : "Docházka" }))} />
         <div className="flex flex-wrap gap-2"><Badge variant="outline">{rights.manage ? "Správa praxe" : "Pouze docházka"}</Badge></div>
         {schoolId ? <PracticePeriods key={`${classId}-${key}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} editable={rights.manage} onChanged={reload} /> : <p className="text-sm text-muted-foreground">Podrobnosti této třídy nejsou dostupné. Správu období otevře administrátor školy.</p>}
+        {schoolId && rights.manage && <PracticeRotationsManager key={`rotations-${classId}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} />}
       </div>}
       {!loading && !error && (access.lead_field_keys.length > 0 || access.leadership_school_ids.length > 0) && <PracticeEmployersManager />}
     </main><SiteFooter /></div>;
