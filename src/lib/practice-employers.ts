@@ -5,8 +5,9 @@ export interface EmployerPreview { row: EmployerImportRow; line: number; errors:
 const key = (s: string) => s.trim().toLocaleLowerCase("cs");
 export const workplaceDuplicateKey = (r: EmployerImportRow) => [r.registration_number || key(r.company_name), key(r.name), key(r.address)].join("|");
 export const EMPLOYER_PAGE_SIZE = 20;
-export function workplaceAssignable(site: {company_id:string;field_keys:readonly string[];archived_at:string|null}, companies:readonly {id:string;archived_at:string|null}[], field:string|undefined) {
-  return !site.archived_at && !!field && site.field_keys.includes(field) && companies.some(c=>c.id===site.company_id&&!c.archived_at);
+export function workplaceAssignable(site: {company_id:string;field_keys:readonly string[];archived_at:string|null}, companies:readonly {id:string;archived_at:string|null}[], field:string|readonly string[]|undefined) {
+  const fields=(typeof field==="string"?[field]:field??[]).filter(Boolean);
+  return !site.archived_at && fields.some(f=>site.field_keys.includes(f)) && companies.some(c=>c.id===site.company_id&&!c.archived_at);
 }
 export function employerPage<T>(rows: readonly T[], page: number) {
   const pages = Math.max(1, Math.ceil(rows.length / EMPLOYER_PAGE_SIZE));

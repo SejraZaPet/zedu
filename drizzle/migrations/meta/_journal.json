@@ -806,6 +806,13 @@
       "when": 1796455991680,
       "tag": "0114_practice_employer_import_formula_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796496961049,
+      "tag": "0115_practice_class_multiple_fields",
+      "breakpoints": true
     }
   ]
 }

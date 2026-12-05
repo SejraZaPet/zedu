@@ -579,3 +579,7 @@
 - [x] Strukturované důvody nepřečtení a upozornění v obou učitelských náhledech i portfoliu.
 - [x] Stejné čtení učitelských materiálů; bez odeslání Office souboru jako obrázku.
 - [x] Frontendové a Deno testy; bez nasazení, DB/RLS/SQL a změny AGENTS.md.
+
+## Více oborů u třídy (5. 12. 2026)
+- Hotovo: migrace 0115 (PK class_id+field_key, my_practice_access bez duplicit, placement podle průniku oborů), zaškrtávání oborů u třídy, štítky oborů, testy 58/58, transakční test s ROLLBACK.
+- Neověřeno: průchod v prohlížeči 1280/390 (došly kredity).

@@ -6,21 +6,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Plus, Save, RefreshCw, Loader2 } from "lucide-react";
-import { PRACTICE_FIELDS, isPracticeField, practiceFieldLabel, dateRangeValid, practiceToday } from "@/lib/practice-permissions";
+import { Plus, RefreshCw, Loader2 } from "lucide-react";
+import { PRACTICE_FIELDS, practiceFieldLabel, dateRangeValid, practiceToday } from "@/lib/practice-permissions";
 import { practiceError, type PracticePeriodRow, type PracticeRoleRow } from "@/lib/practice-data";
 import PracticePeriods from "./PracticePeriods";
 import PracticeRotationsManager from "./PracticeRotationsManager";
 import PracticeLeadTeacher from "./PracticeLeadTeacher";
+import PracticeClassFields from "./PracticeClassFields";
+import { groupClassFields } from "@/lib/practice-class-fields";
 type Teacher = { id: string; first_name: string | null; last_name: string | null; email: string | null };
 type ClassRow = { id: string; name: string; school_id: string | null };
 const teacherName = (t: Teacher) => [t.first_name, t.last_name].filter(Boolean).join(" ") || t.email || "Učitel";
 
 export default function PracticePeopleManager({ schoolId, view = "all" }: { schoolId: string; view?: "all" | "classes" | "leads" | "periods" }) {
   const { user } = useAuth();
-  const [data, setData] = useState<{ classes: ClassRow[]; fields: Record<string, string>; periods: PracticePeriodRow[]; roles: PracticeRoleRow[]; teachers: Teacher[] }>({ classes: [], fields: {}, periods: [], roles: [], teachers: [] });
+  const [data, setData] = useState<{ classes: ClassRow[]; fields: Record<string, string[]>; periods: PracticePeriodRow[]; roles: PracticeRoleRow[]; teachers: Teacher[] }>({ classes: [], fields: {}, periods: [], roles: [], teachers: [] });
   const [selected, setSelected] = useState("");
-  const [field, setField] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,21 +46,11 @@ export default function PracticePeopleManager({ schoolId, view = "all" }: { scho
       const roleResult = ids.length ? await supabase.from("user_roles").select("user_id").in("user_id", ids).in("role", ["teacher", "school_admin"]) : { data: [], error: null };
       if (roleResult.error) throw new Error("Seznam oprávněných učitelů se nepodařilo načíst.");
       const eligible = new Set((roleResult.data ?? []).map(r => r.user_id));
-      setData({ classes: classes.data ?? [], fields: Object.fromEntries((fields.data ?? []).map(f => [f.class_id, f.field_key])), periods: periods.data ?? [], roles: roles.data ?? [], teachers: (profiles.data ?? []).filter(p => eligible.has(p.id)) });
+      setData({ classes: classes.data ?? [], fields: groupClassFields(fields.data ?? []), periods: periods.data ?? [], roles: roles.data ?? [], teachers: (profiles.data ?? []).filter(p => eligible.has(p.id)) });
     } catch (e) { setError(practiceError(e)); throw e; } finally { setLoading(false); }
   }, [schoolId]);
   useEffect(() => { void load().catch(() => undefined); }, [load]);
   useEffect(() => { setKind(view === "leads" ? "practice_lead" : "class_teacher"); setTarget(""); }, [view]);
-  useEffect(() => { setField(data.fields[selected] ?? ""); }, [selected, data.fields]);
-  const saveField = async () => {
-    if (!user || !selected || !isPracticeField(field)) return;
-    setBusy(true); setError(null); setSaved(null);
-    try {
-      const result = await supabase.from("class_practice_fields").upsert({ class_id: selected, school_id: schoolId, field_key: field, updated_by: user.id }, { onConflict: "class_id" }).select("class_id").single();
-      if (result.error) throw new Error("Obor se nepodařilo uložit. Ověřte oprávnění a zkuste to znovu.");
-      await load(); setSaved("Obor třídy byl uložen.");
-    } catch (e) { setError(practiceError(e)); } finally { setBusy(false); }
-  };
   const addRole = async () => {
     if (!user) return;
     setBusy(true); setError(null); setSaved(null);
@@ -77,11 +68,11 @@ export default function PracticePeopleManager({ schoolId, view = "all" }: { scho
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{saved && <p role="status" className="text-sm text-muted-foreground">{saved}</p>}
     {view !== "leads" && <section className="space-y-4" aria-labelledby="practice-class-title"><h3 id="practice-class-title" className="font-heading text-lg">{view === "periods" ? "Praxe tříd" : "Obory tříd"}</h3>
       {!data.classes.length ? <p className="text-sm text-muted-foreground">Škola nemá žádné třídy.</p> : <>
-        <SearchableSelect value={selected} onValueChange={setSelected} label="Vybrat třídu" options={data.classes.map(c => ({ value: c.id, label: c.name, subtitle: data.fields[c.id] ? practiceFieldLabel(data.fields[c.id]) : "Bez praxe" }))} disabled={busy || loading} />
-        {selected && <div className="space-y-5">{view !== "periods" && <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"><div className="w-full min-w-0 sm:max-w-sm"><Label>Obor třídy</Label><SearchableSelect value={field} onValueChange={setField} label="Obor třídy" options={[...PRACTICE_FIELDS]} disabled={busy || loading} placeholder="Bez praxe – vyberte obor" /></div><Button disabled={busy || !isPracticeField(field) || field === data.fields[selected]} onClick={() => void saveField()}><Save className="mr-2 h-4 w-4" />Uložit obor</Button></div>}
-          {data.fields[selected] && (view === "periods" || view === "all") && <PracticePeriods key={selected} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} editable={!busy && !loading} onChanged={load} />}
-          {view === "periods" && !data.fields[selected] && <p className="text-sm text-muted-foreground">Nejprve zvolte obor v části Obory a třídní.</p>}
-          {view === "periods" && data.fields[selected] && <PracticeRotationsManager key={`rotations-${selected}`} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} />}
+        <SearchableSelect value={selected} onValueChange={setSelected} label="Vybrat třídu" options={data.classes.map(c => ({ value: c.id, label: c.name, subtitle: data.fields[c.id]?.length ? data.fields[c.id].map(practiceFieldLabel).join(", ") : "Bez praxe" }))} disabled={busy || loading} />
+        {selected && <div className="space-y-5">{view !== "periods" && user && <PracticeClassFields key={`${selected}-${(data.fields[selected] ?? []).join(",")}`} classId={selected} schoolId={schoolId} actor={user.id} current={data.fields[selected] ?? []} onChanged={load} />}
+          {!!data.fields[selected]?.length && (view === "periods" || view === "all") && <PracticePeriods key={selected} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} editable={!busy && !loading} onChanged={load} />}
+          {view === "periods" && !data.fields[selected]?.length && <p className="text-sm text-muted-foreground">Nejprve zvolte obor v části Obory a třídní.</p>}
+          {view === "periods" && !!data.fields[selected]?.length && <PracticeRotationsManager key={`rotations-${selected}`} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} />}
         </div>}
       </>}
     </section>}

@@ -1601,7 +1601,7 @@ export type Database = {
           {
             foreignKeyName: "class_practice_fields_class_id_fkey"
             columns: ["class_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "classes"
             referencedColumns: ["id"]
           },
