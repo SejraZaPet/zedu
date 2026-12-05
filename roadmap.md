@@ -602,5 +602,5 @@
 - [ ] 2: připravené serverové kryptografické/pravidlové helpery + e-mailové rozhraní a 8 testů; build OK. Celé přihlášení/DB/portal neimplementované: nedostupný podrobný soubor z Bezli.cz, chybí dostupné připojení Resend/ověření domény, deploy zakázán. Žádné účty/e-maily. Report denik-2-pristup-pracoviste-2026-12-05.md.
 - [ ] 3: školní hodnocení/fronta/historie a interní upozornění znovu ověřeny: 38 testů, ROLLBACK a browser 1280/390, build OK. Vrácení neimplementováno: vyžaduje změnu existujícího week validátoru, aktuální rozsah povoluje pouze nové objekty. Hlavní zvonek nepropojen. Report denik-3-hodnoceni-overeni-2026-12-05.md.
 - [ ] 4: přehledy a PDF znovu ověřeny 23 testy + browser 1280/390 a skutečné stažení, build OK. Schodek plánovaných hodin nehotový (chybí plánované hodiny), ruční volna nepropojena, mobilní velká zátěž neověřena. Report denik-4-prehledy-overeni-2026-12-05.md.
-- [ ] 5: aktuální manuály všech rolí.
+- [x] 5: osnova a stručné drafty sedmi rolí v denik-5-manualy-2026-12-05.md, zaměstnavatel jednostránková osnova s bezpečným veřejným QR odkazem (ne přístupovým tokenem). Aktivace blokovaných funkcí a obsahové schválení zbývají.
 - Bez skutečných zápisů či odeslání; každý bod samostatný commit.
