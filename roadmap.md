@@ -604,3 +604,5 @@
 - [ ] 4: přehledy a PDF znovu ověřeny 23 testy + browser 1280/390 a skutečné stažení, build OK. Schodek plánovaných hodin nehotový (chybí plánované hodiny), ruční volna nepropojena, mobilní velká zátěž neověřena. Report denik-4-prehledy-overeni-2026-12-05.md.
 - [x] 5: osnova a stručné drafty sedmi rolí v denik-5-manualy-2026-12-05.md, zaměstnavatel jednostránková osnova s bezpečným veřejným QR odkazem (ne přístupovým tokenem). Aktivace blokovaných funkcí a obsahové schválení zbývají.
 - Bez skutečných zápisů či odeslání; každý bod samostatný commit.
+
+- Souhrn aktuálního běhu: .lovable/plan/denik-0-5-vysledky-2026-12-05.md. Otevřené body čekají na nasazení příloh, dostupný návrh/připojení pro zaměstnavatele, povolení změny week validátoru a plánované hodiny. Zůstatek 65,41; odhad 63–120 kreditů.
