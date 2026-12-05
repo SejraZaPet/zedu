@@ -582,4 +582,14 @@
 
 ## Více oborů u třídy (5. 12. 2026)
 - Hotovo: migrace 0115 (PK class_id+field_key, my_practice_access bez duplicit, placement podle průniku oborů), zaškrtávání oborů u třídy, štítky oborů, testy 58/58, transakční test s ROLLBACK.
-- Neověřeno: průchod v prohlížeči 1280/390 (došly kredity).
+- [x] Doplnění 5. 12. 19:59: 63 cílených testů, automatické sestavení OK; přihlášený browser 1280/390 s místně simulovanými zápisy: dva obory, read-back, potvrzené odebrání, druhý obor zachován, focus a bez přetečení/pageerror. Auth role odpovídající čtecímu DB ověření byla v testu zachována místní odpovědí, žádné skutečné zápisy.
+
+
+## Pokračování A–E – 5. 12. 2026, 19:57 UTC
+- [x] Dokončit browser 1280/390 více oborů třídy, bez skutečných zápisů.
+- [ ] A: soukromé denní přílohy a serverová kontrola obsahu; bez nasazení funkcí, žádná trvalá testovací data.
+- [ ] B: školní hodnocení a historie oprav, vrácení, interní připomínky a kontrola týdnů; SQL nejdřív v plánu.
+- [ ] C: přehledy hodin/odchylek, docházka třídního, dávkový PDF bez fotografií a tiskový náhled.
+- [ ] D: pouze návrh F2b bez implementace/migrace/anon přístupu.
+- [ ] E: osnovy a stručné manuály všech rolí, zaměstnavatel jednostránkový návrh s QR.
+- Každý bod samostatný commit; testy a automatické sestavení, žádný deploy, AGENTS.md ani skutečné údaje se nemění.
