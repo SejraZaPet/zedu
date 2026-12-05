@@ -5532,6 +5532,58 @@ export type Database = {
           },
         ]
       }
+      practice_week_reviews: {
+        Row: {
+          correction_note: string
+          created_at: string
+          evaluation: string
+          grade: number
+          id: string
+          previous_id: string | null
+          recorded_by: string
+          recorded_for: string
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          correction_note?: string
+          created_at?: string
+          evaluation: string
+          grade: number
+          id?: string
+          previous_id?: string | null
+          recorded_by: string
+          recorded_for?: string
+          week_id: string
+        }
+        Update: {
+          correction_note?: string
+          created_at?: string
+          evaluation?: string
+          grade?: number
+          id?: string
+          previous_id?: string | null
+          recorded_by?: string
+          recorded_for?: string
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_week_reviews_previous_id_fkey"
+            columns: ["previous_id"]
+            isOneToOne: true
+            referencedRelation: "practice_week_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_week_reviews_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_workplace_agreements: {
         Row: {
           created_at: string
@@ -10982,6 +11034,19 @@ export type Database = {
           school_name: string
         }[]
       }
+      my_practice_review_queue: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          class_id: string
+          overdue: boolean
+          reviewed: boolean
+          school_id: string
+          student_id: string
+          submitted_at: string
+          week_id: string
+          week_start: string
+        }[]
+      }
       my_preview_student_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -11051,6 +11116,8 @@ export type Database = {
       }
       practice_employer_school: { Args: { p_school: string }; Returns: boolean }
       practice_employer_site: { Args: { p_site: string }; Returns: boolean }
+      practice_review_read: { Args: { p_week: string }; Returns: boolean }
+      practice_review_write: { Args: { p_week: string }; Returns: boolean }
       practice_rotation_manage: { Args: { p_class: string }; Returns: boolean }
       practice_rotation_member: { Args: { p_class: string }; Returns: boolean }
       practice_rotation_roster: {

@@ -588,7 +588,7 @@
 ## Pokračování A–E – 5. 12. 2026, 19:57 UTC
 - [x] Dokončit browser 1280/390 více oborů třídy, bez skutečných zápisů.
 - [ ] A: připraven první serverový validační guard (6 souborů/10 MiB, signatura vs MIME), 6 testů + 63 regresí prošlo, build OK. Bezpečné upload/náhled/EXIF vyžadují nasazení nové funkce, které zůstává zakázané; proto bucket/SQL/upload nezapnut. Návrh a hranice v .lovable/plan/denik-a-prilohy-2026-12-05.md.
-- [ ] B: školní hodnocení a historie oprav, vrácení, interní připomínky a kontrola týdnů; SQL nejdřív v plánu.
+- [ ] B: povolená část hotová: 0116 nová append-only hodnocení, známka 1–5 + text, autor za pracoviště, opravy s poznámkou/historií, žák vlastní čtení, třídní nic. Kontrola deníků/filtry a lokální upozornění >7 dnů. 73 testů, lint dotčených souborů, build OK; transakční test správce/žák/třídní/anon s ROLLBACK prošel, počty reviews/weeks/entries 0, F1 1/22/1 beze změny. Browser 1280/390 se simulovanými zápisy/read-back/oprava prošel. Vrácení týdne vyžaduje změny stávajících validátorů/RLS, zde zastaveno; zvonek není propojen se stávajícími notifications, jen lokální upozornění fronty. Fotografie blokuje A. Úplná nová role/školní matice a ostré UI zápisy neověřeny.
 - [ ] C: přehledy hodin/odchylek, docházka třídního, dávkový PDF bez fotografií a tiskový náhled.
 - [ ] D: pouze návrh F2b bez implementace/migrace/anon přístupu.
 - [ ] E: osnovy a stručné manuály všech rolí, zaměstnavatel jednostránkový návrh s QR.

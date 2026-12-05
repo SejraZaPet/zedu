@@ -12,6 +12,7 @@ import { practiceFieldLabel, practiceRights } from "@/lib/practice-permissions";
 import PracticePeriods from "@/components/school/PracticePeriods";
 import PracticeEmployersManager from "@/components/school/PracticeEmployersManager";
 import PracticeRotationsManager from "@/components/school/PracticeRotationsManager";
+import PracticeReviewQueue from "@/components/practice/PracticeReviewQueue";
 import { groupClassFields } from "@/lib/practice-class-fields";
 
 export default function TeacherPracticeDiary() {
@@ -58,6 +59,7 @@ export default function TeacherPracticeDiary() {
         {schoolId ? <PracticePeriods key={`${classId}-${key}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} editable={rights.manage} onChanged={reload} /> : <p className="text-sm text-muted-foreground">Podrobnosti této třídy nejsou dostupné. Správu období otevře administrátor školy.</p>}
         {schoolId && rights.manage && <PracticeRotationsManager key={`rotations-${classId}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} />}
       </div>}
+      {!loading && !error && access.managed_class_ids.length > 0 && <PracticeReviewQueue classes={classes.filter(c=>access.managed_class_ids.includes(c.id))} fields={classFields} />}
       {!loading && !error && (access.lead_field_keys.length > 0 || access.leadership_school_ids.length > 0) && <PracticeEmployersManager />}
     </main><SiteFooter /></div>;
 }

@@ -1,0 +1,23 @@
+import {useCallback,useEffect,useState} from 'react';
+import {supabase} from '@/integrations/supabase/client';
+import {useAuth} from '@/contexts/AuthContext';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+import {Textarea} from '@/components/ui/textarea';
+import {Badge} from '@/components/ui/badge';
+import {SearchableSelect} from '@/components/ui/searchable-select';
+import {Save,RefreshCw} from 'lucide-react';
+import {latestPracticeReview,validatePracticeReview,type PracticeReview} from '@/lib/practice-reviews';
+export function PracticeWeekReviews({weekId,editable=false,onChanged}:{weekId:string;editable?:boolean;onChanged?:()=>void}) {
+ const {user}=useAuth();const [rows,setRows]=useState<PracticeReview[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [grade,setGrade]=useState('');const [text,setText]=useState('');const [note,setNote]=useState('');const [editing,setEditing]=useState(false);const [notice,setNotice]=useState('');
+ const load=useCallback(async()=>{setLoading(true);setError('');const r=await supabase.from('practice_week_reviews').select('*').eq('week_id',weekId).order('created_at');if(r.error)setError('Hodnocení se nepodařilo načíst. Zkuste to znovu.');else setRows(r.data??[]);setLoading(false);},[weekId]);useEffect(()=>{void load();},[load]);
+ const current=latestPracticeReview(rows,weekId);
+ const save=async()=>{if(!user)return;setBusy(true);setError('');setNotice('');try{validatePracticeReview(Number(grade),text,note,!!current);const r=await supabase.from('practice_week_reviews').insert({week_id:weekId,previous_id:current?.id??null,grade:Number(grade),evaluation:text.trim(),correction_note:current?note.trim():'',recorded_by:user.id}).select('id');if(r.error||r.data?.length!==1)throw new Error(r.error?.message??'Hodnocení se nepodařilo uložit.');await load();setEditing(false);setNotice('Hodnocení pracoviště bylo uloženo.');onChanged?.();}catch(e){setError(e instanceof Error?e.message:'Uložení selhalo.');}finally{setBusy(false);}};
+ if(loading)return <p role="status">Načítám hodnocení…</p>;
+ return <section className="space-y-3 border-t border-border pt-4" aria-label="Hodnocení pracoviště">{error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status">{notice}</p>}{error&&<Button variant="outline" onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Obnovit hodnocení</Button>}
+ {current?<><div className="flex flex-wrap gap-2 items-center"><h4 className="font-semibold">Hodnocení pracoviště</h4><Badge variant="outline">Závazná známka: {current.grade}</Badge></div><p className="whitespace-pre-wrap break-words">{current.evaluation}</p><p className="text-xs text-muted-foreground">Zapsáno školou za pracoviště · {new Date(current.created_at).toLocaleString('cs-CZ')}</p>{rows.length>1&&<details><summary className="cursor-pointer">Historie oprav ({rows.length-1})</summary>{rows.map(r=><div key={r.id} className="py-2 text-sm"><strong>Známka {r.grade}</strong><p className="whitespace-pre-wrap break-words">{r.evaluation}</p>{r.correction_note&&<p className="break-words">Důvod opravy: {r.correction_note}</p>}<p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString('cs-CZ')} · zapsáno školou za pracoviště</p></div>)}</details>}</>:<p className="text-muted-foreground">Týden zatím nemá hodnocení pracoviště.</p>}
+ {editable&&!editing&&<Button variant="outline" onClick={()=>{setGrade(current?String(current.grade):'');setText(current?.evaluation??'');setNote('');setEditing(true);}}>{current?'Opravit hodnocení':'Zapsat hodnocení za pracoviště'}</Button>}
+ {editable&&editing&&<div className="space-y-3"><SearchableSelect label="Známka pracoviště" value={grade} onValueChange={setGrade} disabled={busy} options={[1,2,3,4,5].map(g=>({value:String(g),label:String(g)}))}/><div><Label htmlFor={`review-text-${weekId}`}>Slovní hodnocení *</Label><Textarea id={`review-text-${weekId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={10000} disabled={busy}/></div>{current&&<div><Label htmlFor={`review-note-${weekId}`}>Důvod opravy *</Label><Input id={`review-note-${weekId}`} value={note} onChange={e=>setNote(e.target.value)} maxLength={2000} disabled={busy}/></div>}<div className="flex flex-wrap gap-2"><Button disabled={busy||!grade||!text.trim()||(!!current&&!note.trim())} onClick={()=>void save()}><Save className="mr-2 h-4 w-4"/>Uložit závazné hodnocení</Button><Button variant="ghost" disabled={busy} onClick={()=>setEditing(false)}>Zrušit</Button></div></div>}
+ </section>;
+}
