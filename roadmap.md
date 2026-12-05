@@ -1,9 +1,11 @@
 # Roadmap
 
 ## Kontakty zaměstnavatelů – 5. 12. 2026
-- [ ] Oddělené telefon/e-mail/funkce, více kontaktů a hlavní kontakt v nové tabulce bez změn starých objektů.
-- [ ] Formulář, CSV, šablona, autorizované tel/mailto a zachování konceptů.
-- [ ] Validace/unit/RLS rollback/browser a commit, bez deploye/e-mailů/AGENTS.md.
+- [x] Oddělené telefon/e-mail/funkce, více kontaktů a hlavní kontakt v nové tabulce bez změn starých objektů.
+- [x] Formulář, CSV, šablona, autorizované tel/mailto a zachování konceptů.
+- [x] Validace/unit/RLS rollback/browser a commit, bez deploye/e-mailů/AGENTS.md.
+
+- [ ] Plné skutečné RLS se zápisy neověřeno: prostředí nemá EXECUTE is_demo_user; místní rollback prošel. E-mailový krok 2 čeká propojení Resendu.
 
 ## Přístup pracoviště PINem – krok 1, 5. 12. 2026
 - [x] Veřejná pozvánka mimo auth/assistant, noindex, fragment odstraněn před požadavky; PIN, relace, seznam žáků, týdny a jednorázové potvrzení.

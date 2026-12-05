@@ -1,0 +1,24 @@
+-- Local PostgreSQL fixtures only; wrap this file + schema + tests in BEGIN/ROLLBACK.
+CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role BYPASSRLS;
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+GRANT USAGE ON SCHEMA auth TO authenticated,anon,service_role;
+CREATE TABLE schools(id uuid PRIMARY KEY,is_demo boolean DEFAULT false);
+CREATE TABLE profiles(id uuid PRIMARY KEY,school_id uuid);
+CREATE TABLE school_modules(school_id uuid,module text,enabled boolean,updated_by uuid);
+CREATE TABLE school_staff_roles(school_id uuid,user_id uuid,role_kind text,field_key text,valid_from date,granted_by uuid);
+CREATE TABLE school_leadership_delegates(school_id uuid,user_id uuid,granted_by uuid);
+CREATE TABLE demo_pairs(teacher_user_id uuid);
+CREATE TABLE practice_companies(id uuid DEFAULT gen_random_uuid() PRIMARY KEY,school_id uuid,name text,registration_number text DEFAULT '',address text DEFAULT '',created_by uuid DEFAULT auth.uid(),archived_at timestamptz);
+CREATE TABLE practice_workplaces(id uuid DEFAULT gen_random_uuid() PRIMARY KEY,school_id uuid,company_id uuid,name text,address text DEFAULT '',field_keys text[],created_by uuid DEFAULT auth.uid(),archived_at timestamptz,UNIQUE(id,school_id));
+CREATE FUNCTION is_demo_user(p uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$SELECT coalesce((SELECT s.is_demo FROM profiles pr JOIN schools s ON s.id=pr.school_id WHERE pr.id=p),false)$$;
+CREATE FUNCTION practice_employer_leadership(p uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$SELECT auth.uid() IS NOT NULL AND NOT is_demo_user(auth.uid()) AND EXISTS(SELECT 1 FROM school_modules WHERE school_id=p AND enabled) AND EXISTS(SELECT 1 FROM school_leadership_delegates WHERE school_id=p AND user_id=auth.uid())$$;
+CREATE FUNCTION practice_employer_fields(p uuid) RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$SELECT coalesce(array_agg(field_key),ARRAY[]::text[]) FROM school_staff_roles WHERE school_id=p AND user_id=auth.uid() AND role_kind='practice_lead' AND valid_from<=current_date AND NOT is_demo_user(auth.uid()) AND EXISTS(SELECT 1 FROM school_modules WHERE school_id=p AND enabled)$$;
+CREATE FUNCTION practice_employer_school(p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$SELECT practice_employer_leadership(p) OR cardinality(practice_employer_fields(p))>0$$;
+CREATE FUNCTION practice_employer_site(p uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$SELECT EXISTS(SELECT 1 FROM practice_workplaces WHERE id=p AND (practice_employer_leadership(school_id) OR field_keys && practice_employer_fields(school_id)))$$;
+GRANT SELECT,INSERT ON practice_companies,practice_workplaces TO authenticated;
+ALTER TABLE practice_workplaces ENABLE ROW LEVEL SECURITY;
+CREATE POLICY test_sites ON practice_workplaces TO authenticated USING(practice_employer_leadership(school_id) OR field_keys && practice_employer_fields(school_id)) WITH CHECK(practice_employer_leadership(school_id) OR field_keys && practice_employer_fields(school_id));
+INSERT INTO schools VALUES('17840203-9bd6-47fc-97c3-726c4da82667',false),('e83c8907-8f6e-40ff-9203-1146320ac936',false),('00000000-0000-4000-8000-000000000099',true);
+INSERT INTO profiles VALUES('00000000-0000-4000-8000-000000000098','00000000-0000-4000-8000-000000000099');
+INSERT INTO demo_pairs VALUES('00000000-0000-4000-8000-000000000098');
