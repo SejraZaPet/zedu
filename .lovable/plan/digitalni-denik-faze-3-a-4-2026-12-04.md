@@ -234,3 +234,20 @@ DROP FUNCTION public.practice_diary_week_validate();
 DROP FUNCTION public.practice_diary_edit_week(uuid);
 DROP FUNCTION public.practice_diary_read_week(uuid);
 ```
+
+## Drobná oprava F4 po transakčním testu
+INSERT týdne s RETURNING selhal na čtecí kontrole: STABLE SQL helper nevidí nově vložený týden ve snapshotu stejného příkazu. Změnit jen volatilitu practice_diary_read_week na VOLATILE; podmínky přístupu, RLS a GRANTy beze změny. Test vložení/read-back/odeslání zopakovat.
+```sql
+ALTER FUNCTION public.practice_diary_read_week(uuid) VOLATILE;
+```
+Rollback této drobné opravy (jen návrh):
+```sql
+ALTER FUNCTION public.practice_diary_read_week(uuid) STABLE;
+```
+
+### Výsledek opravy viditelnosti
+Volatilita nepomohla: čtecí politika je vyhodnocena před vložením řádku. Samotný INSERT s klientským UUID a následné samostatné SELECT/odeslání prošly. Podmínky RLS se nemění; klient vytváří UUID a čte týden odděleně. Volatilitu vrátit na původní STABLE:
+```sql
+ALTER FUNCTION public.practice_diary_read_week(uuid) STABLE;
+```
+Rollback tohoto návratu by nastavil VOLATILE, ale neřeší příčinu a není potřebný. Úplný rollback F4 výše odstraňuje funkci.

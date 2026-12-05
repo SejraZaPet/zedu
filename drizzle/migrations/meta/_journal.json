@@ -771,6 +771,20 @@
       "when": 1796408148170,
       "tag": "0109_practice_student_diary_phase_four",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796454121010,
+      "tag": "0110_practice_diary_insert_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796454186382,
+      "tag": "0111_practice_diary_restore_read_snapshot",
+      "breakpoints": true
     }
   ]
 }

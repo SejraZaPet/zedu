@@ -1,0 +1,1 @@
+ALTER FUNCTION public.practice_diary_read_week(uuid) STABLE;

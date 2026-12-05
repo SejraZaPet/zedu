@@ -29,7 +29,7 @@ export default function StudentPracticeDiary(){
  }catch(e){setError(e instanceof Error?e.message:"Načtení selhalo.");}finally{setLoading(false);}},[user?.id]);
  useEffect(()=>{void load();},[load]);
  const selected=classes.find(c=>c.class_id===chosen)??classes[0];const currentWeek=weeks.find(w=>w.week_start===isoWeekStart(date));const locked=currentWeek&&!diaryEditable(currentWeek.status);
- let hours=0;let total=0;try{hours=diaryHours(from,to);total=diaryDayHours({id:edit?.id,work_date:date,time_from:from,time_to:to},entries);}catch{}
+ let hours=0;let total=0;try{hours=diaryHours(from,to);total=locked?entries.filter(e=>e.work_date===date).reduce((s,e)=>s+e.hours,0):diaryDayHours({id:edit?.id,work_date:date,time_from:from,time_to:to},entries);}catch{}
  const mutate=async(action:()=>Promise<void>,success:string)=>{setBusy(true);setError("");setNotice("");try{await action();await load();setNotice(success);}catch(e){setError(e instanceof Error?e.message:"Uložení selhalo. Zkus to znovu.");}finally{setBusy(false);}};
  const save=()=>mutate(async()=>{
   if(!user||!selected)throw new Error("Nemáš aktivní praxi.");diaryHours(from,to);
@@ -37,7 +37,7 @@ export default function StudentPracticeDiary(){
   const placement=placements.find(p=>p.class_id===selected.class_id&&p.valid_from<=date&&p.valid_to>=date);if(!placement)throw new Error("Na tento den nemáš přiřazené pracoviště. Obrať se na Vedoucího OV.");
   let week=weeks.find(w=>w.week_start===isoWeekStart(date));
   if(week&&(week.class_id!==selected.class_id||week.placement_id!==placement.id))throw new Error("Týden už je přiřazen jinému pracovišti. Obrať se na Vedoucího OV.");
-  if(!week){const r=await supabase.from("practice_diary_weeks").insert({school_id:selected.school_id,class_id:selected.class_id,student_id:user.id,placement_id:placement.id,week_start:isoWeekStart(date)}).select("*").single();if(r.error||!r.data)throw new Error(r.error?.message??"Týden se nepodařilo vytvořit.");week=r.data;setWeeks(prev=>[r.data as Week,...prev]);}
+  if(!week){const id=crypto.randomUUID();const inserted=await supabase.from("practice_diary_weeks").insert({id,school_id:selected.school_id,class_id:selected.class_id,student_id:user.id,placement_id:placement.id,week_start:isoWeekStart(date)});if(inserted.error)throw new Error(inserted.error.message);const r=await supabase.from("practice_diary_weeks").select("*").eq("id",id).eq("student_id",user.id).single();if(r.error||!r.data)throw new Error("Týden byl uložen, ale nepodařilo se ho načíst. Obnov přehled.");week=r.data;const created=r.data;setWeeks(prev=>[created,...prev]);}
   if(!diaryEditable(week.status))throw new Error("Týden už je zamčený.");
   const values={work_date:date,time_from:from,time_to:to,description:description.trim(),minor_declared:minor};
   const r=edit?await supabase.from("practice_diary_entries").update(values).eq("id",edit.id).eq("student_id",user.id).select("id"):await supabase.from("practice_diary_entries").insert({...values,week_id:week.id,student_id:user.id}).select("id");if(r.error||r.data?.length!==1)throw new Error(r.error?.message??"Zápis se nepodařilo uložit.");setEdit(null);setDescription("");
