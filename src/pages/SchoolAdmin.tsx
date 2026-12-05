@@ -50,8 +50,8 @@ interface MemberRow {
 
 const SchoolAdmin = () => {
   const navigate = useNavigate();
-  const { user, role, realRole, status, loading: authLoading, signOut } = useAuth();
-  const isSystemAdmin = realRole === "admin" || role === "admin";
+  const { user, role, realRole, viewAsRole, status, loading: authLoading, signOut } = useAuth();
+  const isSystemAdmin = (realRole === "admin" || role === "admin") && viewAsRole !== "school_admin";
   const [searchParams, setSearchParams] = useSearchParams();
   const [practiceActive, setPracticeActive] = useState(false);
   const [moduleError, setModuleError] = useState(false);

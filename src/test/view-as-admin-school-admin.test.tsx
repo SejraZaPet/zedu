@@ -4,6 +4,9 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 
 const session = { user: { id: "u1" } } as any;
 
+// This test exercises role selection; data isolation is covered separately.
+vi.mock("@/components/SchoolPreviewBoundary", () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
+
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: {

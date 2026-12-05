@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 import { recordTermsAcceptance } from "@/lib/terms-acceptance";
+import SchoolPreviewBoundary from "@/components/SchoolPreviewBoundary";
 
 type AppRole = "admin" | "school_admin" | "teacher" | "lektor" | "rodic" | "user" | null;
 
@@ -238,7 +239,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setPreferredView,
       signOut,
     }}>
-      {children}
+      <SchoolPreviewBoundary key={`${state.user?.id ?? "none"}:${isGlobalAdmin && viewAsRole === "school_admin"}`} enabled={isGlobalAdmin && viewAsRole === "school_admin"} userId={state.user?.id ?? null}>
+        {children}
+      </SchoolPreviewBoundary>
     </AuthContext.Provider>
   );
 };

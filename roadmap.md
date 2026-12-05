@@ -1,5 +1,11 @@
 # Roadmap
 
+## Izolace náhledu školního admina – 5. 12. 2026
+- [x] Příčina: banner mění pohled, nikoli globální relaci; seznam tříd postrádal školní filtr.
+- [x] Centrální školní filtr seznamů a RPC deníku, fail-closed bez školy, oddělení cache náhledu.
+- [x] 47 regresních testů, lint nových souborů a automatické sestavení OK. Přihlášený browser Žatec 1280/390: 14 aktivních tříd pouze vlastní školy, Charbulova skryta v seznamu i přímém detailu; školní panel a deník bez Charbulovy a bez pageerror. Bez DB změn, nasazení a AGENTS.md.
+- [ ] Skutečná RLS s přepnutou identitou neověřena: čtecí nástroj nemá právo SET ROLE authenticated.
+
 ## Dvě úrovně kontaktů – 5. 12. 2026
 - [x] Nové objekty pro firmu/pracoviště, všechna kontaktní pole volitelná, hlavní osoba a firemní spojení.
 - [x] Formulář, firemní osoby/poznámka, CSV, koncepty a adresát pozvánky s fallbackem bez odesílání.

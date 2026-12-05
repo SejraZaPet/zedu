@@ -19,11 +19,11 @@ export interface TeacherClassOption {
  * can pick a real class instead of creating a duplicate one.
  */
 export const useTeacherClasses = () => {
-  const { user, loading: authLoading } = useAuth();
+  const { user, viewAsRole, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const { data = [], isLoading, refetch } = useQuery<TeacherClassOption[]>({
     // Klíč podle uživatele a dotaz až po přihlášení: prázdný výsledek bez session se nesmí kešovat.
-    queryKey: ["teacher-classes-options", userId],
+    queryKey: ["teacher-classes-options", userId, viewAsRole],
     enabled: !!userId,
     queryFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
