@@ -1,5 +1,10 @@
 # Roadmap
 
+## Kontakty zaměstnavatelů – 5. 12. 2026
+- [ ] Oddělené telefon/e-mail/funkce, více kontaktů a hlavní kontakt v nové tabulce bez změn starých objektů.
+- [ ] Formulář, CSV, šablona, autorizované tel/mailto a zachování konceptů.
+- [ ] Validace/unit/RLS rollback/browser a commit, bez deploye/e-mailů/AGENTS.md.
+
 ## Přístup pracoviště PINem – krok 1, 5. 12. 2026
 - [x] Veřejná pozvánka mimo auth/assistant, noindex, fragment odstraněn před požadavky; PIN, relace, seznam žáků, týdny a jednorázové potvrzení.
 - [x] Nové service-only SQL (6 tabulek + RPC) a serverový zdroj mimo automatické nasazování. Izolovaná místní transakce s ROLLBACK; skutečná DB beze změny.

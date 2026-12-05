@@ -5682,6 +5682,57 @@ export type Database = {
           },
         ]
       }
+      practice_workplace_contact_details: {
+        Row: {
+          created_at: string
+          created_by: string
+          email: string
+          ended_at: string | null
+          id: string
+          is_primary: boolean
+          name: string
+          phone: string
+          role: string
+          school_id: string
+          workplace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          email?: string
+          ended_at?: string | null
+          id?: string
+          is_primary?: boolean
+          name: string
+          phone?: string
+          role?: string
+          school_id: string
+          workplace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          email?: string
+          ended_at?: string | null
+          id?: string
+          is_primary?: boolean
+          name?: string
+          phone?: string
+          role?: string
+          school_id?: string
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_workplace_contact_details_workplace_id_school_id_fkey"
+            columns: ["workplace_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       practice_workplace_contacts: {
         Row: {
           contact: string
@@ -10593,6 +10644,10 @@ export type Database = {
         Args: { _textbook_id: string }
         Returns: string
       }
+      create_practice_workplace_with_contact: {
+        Args: { p_company?: string; p_row: Json; p_school: string }
+        Returns: string
+      }
       creator_payout_target: {
         Args: { _creator_id: string }
         Returns: {
@@ -10920,6 +10975,10 @@ export type Database = {
         Args: { p_rows: Json; p_school: string }
         Returns: string[]
       }
+      import_practice_workplaces_with_contacts: {
+        Args: { p_rows: Json; p_school: string }
+        Returns: string[]
+      }
       increment_player_score: {
         Args: { _player_id: string; _score_delta: number }
         Returns: undefined
@@ -11073,6 +11132,10 @@ export type Database = {
           _target_id?: string
           _target_type?: string
         }
+        Returns: undefined
+      }
+      manage_practice_contact: {
+        Args: { p_action: string; p_contact: string }
         Returns: undefined
       }
       marketplace_current_commission: {
@@ -11373,6 +11436,10 @@ export type Database = {
         Returns: boolean
       }
       run_log_retention: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_practice_contact: {
+        Args: { p_contact: Json; p_primary?: boolean; p_workplace: string }
+        Returns: string
+      }
       save_schedule_exception: {
         Args: {
           _action: string
