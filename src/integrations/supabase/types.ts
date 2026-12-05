@@ -5204,6 +5204,45 @@ export type Database = {
           },
         ]
       }
+      practice_diary_attachments: {
+        Row: {
+          byte_size: number
+          created_at: string
+          entry_id: string
+          id: string
+          mime_type: string
+          object_key: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          byte_size: number
+          created_at?: string
+          entry_id: string
+          id?: string
+          mime_type: string
+          object_key: string
+          uploaded_by: string
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          entry_id?: string
+          id?: string
+          mime_type?: string
+          object_key?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_diary_attachments_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_diary_entries: {
         Row: {
           created_at: string
@@ -11072,6 +11111,17 @@ export type Database = {
       owns_textbook: {
         Args: { _teacher_id: string; _textbook_id: string }
         Returns: boolean
+      }
+      practice_attachment_read: { Args: { p_entry: string }; Returns: boolean }
+      practice_attachment_register: {
+        Args: {
+          p_actor: string
+          p_entry: string
+          p_key: string
+          p_mime: string
+          p_size: number
+        }
+        Returns: string
       }
       practice_can_manage_class: {
         Args: { _class_id: string; _user_id: string }

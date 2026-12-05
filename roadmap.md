@@ -598,7 +598,7 @@
 
 ## Nové zadání 0–5 (nahrazuje A–E)
 - [x] 0: browser 1280/390 včetně zablokovaného odebrání; migrace 0117 nové triggery a ROLLBACK ověřeny, data 1/22/0 beze změny. Celá sada 2183 prošlo / stejných 13 původních selhání, opraven test vazby dlaždice. Souběh dvou relací neověřen. Build OK; report denik-0-soubezne-obory-2026-12-05.md.
-- [ ] 1: soukromé přílohy a serverové ověření/EXIF, bez deploye.
+- [ ] 1: připraveno: 0118 soukromá metadata/bucket, ROLLBACK 6/7/lock/žák/OV/třídní/anon, 6 Deno + 27 frontend testů a check/build OK. Upload/náhled funkce a UI za vypnutou aktivací; provozní ověření a aktivace blokované zákazem deploye. Metadata/soubory 0, skutečná data nedotčena. Report denik-1-soukrome-prilohy-2026-12-05.md.
 - [ ] 2: vlastní přístup pracoviště bez auth.users, e-mail/PIN, audit, UI; návrh z Bezli.cz a dostupnost Resend.
 - [ ] 3: hodnocení a vrácení týdne, interní upozornění.
 - [ ] 4: PDF a přehledy, ověřit omezení.
