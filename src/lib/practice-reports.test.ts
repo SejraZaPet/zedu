@@ -1,5 +1,8 @@
-import {it,expect} from 'vitest';import {summarizePracticeDays,validateReportRange,practiceReportBatches,type PracticeReportDay} from './practice-reports';
+import {it,expect} from 'vitest';import {enrichPracticeReportDays,summarizePracticeDays,validateReportRange,practiceReportBatches,type PracticeReportDay} from './practice-reports';
 const row:PracticeReportDay={student_id:'a',work_date:'2026-12-04',time_from:'07:00',time_to:'15:00',hours:8,status:'submitted'};
 it('sums hours and counts distinct days per student',()=>expect(summarizePracticeDays([row,{...row,hours:2},{...row,student_id:'b',hours:4}])).toEqual([{student_id:'a',hours:10,days:1},{student_id:'b',hours:4,days:1}]));
 it('limits export to 1000 rows in documents of 100',()=>{expect(practiceReportBatches(Array.from({length:201},()=>row)).map(b=>b.length)).toEqual([100,100,1]);expect(()=>practiceReportBatches(Array.from({length:1001},()=>row))).toThrow();});
 it('limits range to 366 days',()=>{expect(()=>validateReportRange('2026-01-01','2027-01-02')).not.toThrow();expect(()=>validateReportRange('2026-01-01','2027-01-03')).toThrow();expect(()=>validateReportRange('2026-12-01','2026-01-01')).toThrow();});
+
+it('homeroom reports discard grade, evaluation and descriptions even if accidentally supplied',()=>{const result=enrichPracticeReportDays([{...row,grade:1,evaluation:'Private',description:'Private'}],[],[],[],false);expect(result[0].grade).toBeUndefined();expect(result[0].evaluation).toBeUndefined();expect(result[0].description).toBeUndefined();});
+it('authorized report uses the latest grade of the matching week only',()=>{const result=enrichPracticeReportDays([row],[],[{id:'week',student_id:'a',week_start:'2026-11-30'}],[{id:'r',week_id:'week',previous_id:null,grade:2,evaluation:'Dobrá práce',correction_note:'',recorded_by:'manager',recorded_for:'workplace',created_at:'2026-12-05'}],true);expect(result[0].grade).toBe(2);expect(result[0].status).toBe('reviewed');});
