@@ -595,3 +595,12 @@
 - Každý bod samostatný commit; testy a automatické sestavení, žádný deploy, AGENTS.md ani skutečné údaje se nemění.
 
 - Závěrečný report A–E: .lovable/plan/denik-a-e-vysledek-2026-12-05.md; 78 testů, lint dotčených souborů a sestavení OK. Žádný deploy, AGENTS.md ani stávající data nebyly měněny.
+
+## Nové zadání 0–5 (nahrazuje A–E)
+- [x] 0: browser 1280/390 včetně zablokovaného odebrání; migrace 0117 nové triggery a ROLLBACK ověřeny, data 1/22/0 beze změny. Celá sada 2183 prošlo / stejných 13 původních selhání, opraven test vazby dlaždice. Souběh dvou relací neověřen. Build OK; report denik-0-soubezne-obory-2026-12-05.md.
+- [ ] 1: soukromé přílohy a serverové ověření/EXIF, bez deploye.
+- [ ] 2: vlastní přístup pracoviště bez auth.users, e-mail/PIN, audit, UI; návrh z Bezli.cz a dostupnost Resend.
+- [ ] 3: hodnocení a vrácení týdne, interní upozornění.
+- [ ] 4: PDF a přehledy, ověřit omezení.
+- [ ] 5: aktuální manuály všech rolí.
+- Bez skutečných zápisů či odeslání; každý bod samostatný commit.

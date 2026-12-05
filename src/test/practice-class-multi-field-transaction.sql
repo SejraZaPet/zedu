@@ -30,6 +30,12 @@ BEGIN
  IF public.my_practice_access()->'managed_class_ids' @> jsonb_build_array(a) THEN RAISE EXCEPTION 'Vedoucí C spravuje třídu'; END IF;
  SELECT count(*) INTO n FROM public.class_practice_fields WHERE class_id=a; IF n<>0 THEN RAISE EXCEPTION 'Vedoucí C vidí obory'; END IF;
  EXECUTE 'RESET ROLE';
+ BEGIN
+  DELETE FROM public.class_practice_fields WHERE class_id=a AND field_key='ekonomika';
+  RAISE EXCEPTION 'Guard povolil odebrání navázaného oboru';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE 'K oboru existují přiřazení%' THEN RAISE; END IF;
+ END;
  DELETE FROM public.class_practice_fields WHERE class_id=a AND field_key='hotelnictvi';
  SELECT count(*) INTO n FROM public.class_practice_fields WHERE class_id=a; IF n<>1 THEN RAISE EXCEPTION 'Odebrání smazalo i jiný obor'; END IF;
  EXECUTE 'SET LOCAL ROLE authenticated';

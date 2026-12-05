@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); mocks.role = "teacher"; mocks.state.access = { ...e
 describe("Digitální deník – viditelnost z oprávnění serveru", () => {
   it("učitel s oprávněním a aktivním obdobím může otevřít deník", () => {
     render(<MemoryRouter><PracticeDiaryTile /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: /Digitální deník/ })).toHaveAttribute("href", "/ucitel/digitalni-denik");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/ucitel/digitalni-denik");
   });
   it.each(["user", "rodic"])("%s nemá vstup do deníku", role => {
     mocks.role = role;

@@ -820,6 +820,13 @@
       "when": 1796500983460,
       "tag": "0116_practice_workplace_week_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796501897101,
+      "tag": "0117_practice_class_field_removal_guard",
+      "breakpoints": true
     }
   ]
 }
