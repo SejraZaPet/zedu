@@ -1,5 +1,10 @@
 # Roadmap
 
+## Více oborů Vedoucího OV – 5. 12. 2026
+- [x] Zaškrtávání šesti oborů po učitelích, diff, potvrzení odebrání, historie a přehled všech oborů. Třídní může mít více tříd; jeden otevřený třídní na třídu.
+- [x] DB indexy a transakční víceoborová práva s ROLLBACK prošly: dva obory/třídy, třetí nepřístupný, odebrání, sdílené pracoviště, více učitelů pro obor, více tříd pro třídního. Počty beze změny.
+- [x] 29 unit testů prošlo (Node fallback kvůli canvas.node), lint dotčených souborů bez chyb, sestavení OK. Přihlášený browser 1280/390 se simulovanými zápisy prošel. Detail a omezení: .lovable/plan/vice-oboru-ov-vysledky-2026-12-05.md.
+
 ## Samostatný blok ZAMĚSTNAVATELÉ – doplnění 5. 12. 2026
 - [x] DB/RLS transakce prošly: vytvoření, A/B/více oborů, historie, dohody, hash/rotace/expirace/limit pozvánek, archiv/obnova, atomický import/duplicity/limity/UTF-8/HTML/vzorce, helpery a placement; bez trvalých dat.
 - [x] Browser desktop 1280/mobil 390: skutečná relace + simulované zápisy do viditelného výsledku, chyby formuláře, kopírování odkazu/textu, historie a dohody, archiv/obnova, CSV preview/import/HTML, loading/error/retry, filtry a 1205 řádků/stránkování, Tab/Escape focus. Napojení F3 aktivní vs archivované firmy/provozovny a historie prošlo.
