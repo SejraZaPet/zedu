@@ -1,0 +1,16 @@
+// @vitest-environment node
+import {describe,it,expect} from 'vitest';
+import {workplaceCandidates,workplaceConflicts,defaultWorkplaceEnd,schoolYearEnd,type WorkplaceStudentData} from './workplace-students';
+const data:WorkplaceStudentData={students:[{student_id:'a',class_id:'c1',class_name:'Č1',name:'Štěpán Novák',field_key:'kuchar_cisnik',period_to:'2027-06-30'},{student_id:'b',class_id:'c2',class_name:'Č2',name:'Anna',field_key:'kuchar_cisnik',period_to:'2027-05-31'},{student_id:'c',class_id:'c1',class_name:'Č1',name:'Cizí obor',field_key:'ekonomika',period_to:null},{student_id:'d',class_id:'c1',class_name:'Č1',name:'Bez oboru',field_key:null,period_to:null}],placements:[{id:'p',student_id:'b',class_id:'c2',workplace_id:'w',valid_from:'2026-12-01',valid_to:'2027-06-30',ended_at:null}],workplaces:[]};
+describe('hromadný výběr u pracoviště',()=>{
+ it('stejný obor, výchozí bez pracoviště',()=>expect(workplaceCandidates(data,['kuchar_cisnik'],[],'',true,'2026-12-05','2027-06-30').map(s=>s.student_id)).toEqual(['a']));
+ it('jiné obory ani nepřiřazený obor nikdy nenabízí',()=>expect(workplaceCandidates(data,['kuchar_cisnik'],[],'',false,'2026-12-05','2027-06-30').map(s=>s.student_id)).toEqual(['a','b']));
+ it('více tříd filtruje bez změny výchozího oboru',()=>expect(workplaceCandidates(data,['kuchar_cisnik'],['c2'],'',false,'2026-12-05','2027-06-30').map(s=>s.student_id)).toEqual(['b']));
+ it('hledá jménem bez diakritiky',()=>expect(workplaceCandidates(data,['kuchar_cisnik'],[],'stepan novak',true,'2026-12-05','2027-06-30').map(s=>s.student_id)).toEqual(['a']));
+ it('přesun detekuje včetně společného krajního dne',()=>expect(workplaceConflicts(data,['b'],'2027-06-30','2027-08-31').map(a=>a.id)).toEqual(['p']));
+ it('nesouvisející období ani ukončené přiřazení neblokují',()=>{expect(workplaceConflicts(data,['b'],'2027-07-01','2027-08-31')).toEqual([]);expect(workplaceConflicts({...data,placements:[{...data.placements[0],ended_at:'2026-12-05'}]},['b'],'2026-12-05','2027-06-30')).toEqual([]);});
+ it('společný konec je nejbližší konec období tříd',()=>expect(defaultWorkplaceEnd('2026-12-05',data.students)).toBe('2027-05-31'));
+ it('školní rok končí 31. srpna',()=>{expect(schoolYearEnd('2026-12-05')).toBe('2027-08-31');expect(schoolYearEnd('2027-06-05')).toBe('2027-08-31');});
+ it('150 žáků se filtruje společně bez ztráty',()=>{const students=Array.from({length:150},(_,i)=>({...data.students[0],student_id:`s${i}`}));expect(workplaceCandidates({...data,students,placements:[]},['kuchar_cisnik'],[],'',true,'2026-12-05','2027-06-30')).toHaveLength(150);});
+ it('nejednoznačné členství ve dvou třídách nenabízí',()=>expect(workplaceCandidates({...data,students:[data.students[0],{...data.students[0],class_id:'c2'}]},['kuchar_cisnik'],[],'',false,'2026-12-05','2027-06-30')).toEqual([]));
+});

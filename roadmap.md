@@ -1,5 +1,13 @@
 # Roadmap
 
+## Hromadné přiřazování u pracoviště – 5. 12. 2026
+- [x] Nové čtecí a hromadné funkce jen jako návrh a místní ROLLBACK; původní objekty beze změny.
+- [x] Přidat žáky u pracoviště, obor/třída/jméno/bez pracoviště, období, počty a historie; odkaz místo starého formuláře. Bez aktivovaných RPC je ovládání bezpečně vypnuté.
+- [x] 72 unit/regresních testů, místní SQL ROLLBACK (150 žáků, atomické selhání, obor/škola, role, 501 odmítnuto, demo/anon, expirace modulu, ukončení/historie a prokázaný blok přesunu), browser 1280/390 se simulovanými zápisy, lint nových souborů a automatické sestavení OK. Report připraven, commit na konci.
+- [ ] Aktivace nových RPC čeká konec zákazu nasazení; ostrá databáze nedotčena.
+- [ ] Přesun se zkrácením původního valid_to blokuje existující practice_rotation_validate a čtečky ukončených řádků; vyžaduje schválení změn existujících objektů. Funkce konflikt bezpečně odmítá.
+- [ ] Vstup třídního do správy zaměstnavatelů blokují současné role/RLS/RPC; nová funkce jeho vlastní třídy podporuje, ale samostatný vstup bez přístupu ke kontaktům čeká další rozsah.
+
 ## Izolace náhledu školního admina – 5. 12. 2026
 - [x] Příčina: banner mění pohled, nikoli globální relaci; seznam tříd postrádal školní filtr.
 - [x] Centrální školní filtr seznamů a RPC deníku, fail-closed bez školy, oddělení cache náhledu.

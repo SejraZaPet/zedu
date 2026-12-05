@@ -39,6 +39,13 @@ export function filterSchoolPreviewRows(value: unknown, filter: { column: string
 }
 
 export function filterSchoolPreviewRpc(name: string, value: unknown, scope: SchoolPreviewScope): unknown {
+  if (name === "practice_workplace_student_data" && record(value)) {
+    return {
+      students: Array.isArray(value.students) ? value.students.filter(row => record(row) && scope.classIds.includes(String(row.class_id)) && scope.profileIds.includes(String(row.student_id))) : [],
+      placements: Array.isArray(value.placements) ? value.placements.filter(row => record(row) && row.school_id === scope.schoolId && scope.schoolId !== null && scope.classIds.includes(String(row.class_id)) && scope.profileIds.includes(String(row.student_id))) : [],
+      workplaces: filterSchoolPreviewRows(value.workplaces, { column: "school_id", ids: scope.schoolId ? [scope.schoolId] : [] }),
+    };
+  }
   if (name === "my_practice_access" && record(value)) {
     const classes = (key: string) => Array.isArray(value[key]) ? value[key].filter(id => scope.classIds.includes(id)) : [];
     return {

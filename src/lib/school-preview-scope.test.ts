@@ -47,6 +47,13 @@ describe("centrální izolace náhledu admina školy Žatec", () => {
   it("docházka a jména žáků v RPC nepustí profily jiné školy", () => {
     expect(filterSchoolPreviewRpc("practice_rotation_roster", [{ student_id: "zatec-student" }, { student_id: "foreign" }], scope)).toEqual([{ student_id: "zatec-student" }]);
   });
+  it("hromadné přiřazování v náhledu nepustí ani vnořené cizí seznamy", () => {
+    expect(filterSchoolPreviewRpc("practice_workplace_student_data", {
+      students: [{ class_id: "zatec-class", student_id: "zatec-student" }, { class_id: "foreign", student_id: "foreign" }],
+      placements: [{ school_id: zatec, class_id: "zatec-class", student_id: "zatec-student" }, { school_id: "foreign", class_id: "foreign", student_id: "foreign" }],
+      workplaces: [{ school_id: zatec }, { school_id: null }, { school_id: "foreign" }],
+    }, scope)).toEqual({ students: [{ class_id: "zatec-class", student_id: "zatec-student" }], placements: [{ school_id: zatec, class_id: "zatec-class", student_id: "zatec-student" }], workplaces: [{ school_id: zatec }] });
+  });
   it("adaptér přidá filtr do dotazu a znovu odstraní cizí odpověď; návrat obnoví běžného admina", async () => {
     const inFilter = vi.fn();
     const select = vi.fn();
