@@ -1,5 +1,13 @@
 # Roadmap
 
+## Přístup pracoviště PINem – krok 1, 5. 12. 2026
+- [x] Veřejná pozvánka mimo auth/assistant, noindex, fragment odstraněn před požadavky; PIN, relace, seznam žáků, týdny a jednorázové potvrzení.
+- [x] Nové service-only SQL (6 tabulek + RPC) a serverový zdroj mimo automatické nasazování. Izolovaná místní transakce s ROLLBACK; skutečná DB beze změny.
+- [x] Školní A4 list s QR/PINem, jednorázové skrytí PINu, stav a okamžité zrušení, e-mail vypnutý. Tiskový dokument ověřen, fyzický tisk ne.
+- [x] 40 frontendových/regresních + 17 Deno testů; Deno check, lint, build OK; SQL izolace A/B/demo/anon/authenticated, PIN 5/10 min, nečinnost 30 min, expirace modulu/pozvánky, nonce a replay prošly. Browser 1280/390 proti místnímu serveru/DB, read-back po reloadu; konečně 0 místních tabulek.
+- [ ] Aktivace skutečného přístupu čeká zákaz nasazení: aplikovat nové schema, připojit PRACTICE_PORTAL_PEPPER a nasadit funkci/stránku. Nic z toho provedeno nebylo.
+- [ ] Propojení potvrzení do existující fronty, žákovského hodnocení a PDF čeká změny existujících čteček/validátorů (v tomto kroku zakázané); pouze vypsány v reportu.
+
 ## Více oborů Vedoucího OV – 5. 12. 2026
 - [x] Zaškrtávání šesti oborů po učitelích, diff, potvrzení odebrání, historie a přehled všech oborů. Třídní může mít více tříd; jeden otevřený třídní na třídu.
 - [x] DB indexy a transakční víceoborová práva s ROLLBACK prošly: dva obory/třídy, třetí nepřístupný, odebrání, sdílené pracoviště, více učitelů pro obor, více tříd pro třídního. Počty beze změny.

@@ -1,0 +1,26 @@
+-- Isolated LOCAL PostgreSQL only. Minimal replicas, not changes to the application database.
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
+CREATE TABLE public.schools(id uuid PRIMARY KEY,is_demo boolean NOT NULL DEFAULT false);
+CREATE TABLE public.school_modules(school_id uuid,module text,enabled boolean,active_from timestamptz,active_to timestamptz);
+CREATE TABLE public.practice_companies(id uuid PRIMARY KEY,archived_at timestamptz);
+CREATE TABLE public.practice_workplaces(id uuid PRIMARY KEY,school_id uuid,company_id uuid,name text,archived_at timestamptz);
+CREATE TABLE public.profiles(id uuid PRIMARY KEY,school_id uuid,full_name text);
+CREATE TABLE public.classes(id uuid PRIMARY KEY,school_id uuid,name text);
+CREATE TABLE public.class_members(class_id uuid,user_id uuid,PRIMARY KEY(class_id,user_id));
+CREATE TABLE public.preview_students(student_id uuid);
+CREATE TABLE public.practice_placements(id uuid PRIMARY KEY,school_id uuid,class_id uuid,student_id uuid,workplace_id uuid,valid_from date,valid_to date,ended_at timestamptz);
+CREATE TABLE public.practice_diary_weeks(id uuid PRIMARY KEY,school_id uuid,class_id uuid,student_id uuid,placement_id uuid,week_start date,status text);
+CREATE TABLE public.practice_diary_entries(id uuid PRIMARY KEY,week_id uuid,student_id uuid,work_date date,time_from time,time_to time,hours numeric,description text);
+CREATE FUNCTION public.school_module_active(_school_id uuid,_module text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS(SELECT 1 FROM school_modules m WHERE m.school_id=_school_id AND m.module=_module AND m.enabled AND (m.active_from IS NULL OR now()>=m.active_from) AND (m.active_to IS NULL OR now()<m.active_to)) $$;
+CREATE FUNCTION public.is_demo_user(_user_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT COALESCE((SELECT s.is_demo FROM public.profiles p JOIN public.schools s ON s.id=p.school_id WHERE p.id=_user_id AND _user_id IS NOT NULL LIMIT 1),false) $$;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role;
+INSERT INTO public.schools VALUES('00000000-0000-4000-8000-000000000001',false),('00000000-0000-4000-8000-000000000002',true);
+INSERT INTO public.school_modules VALUES('00000000-0000-4000-8000-000000000001','practice_diary',true,NULL,NULL);
+INSERT INTO public.practice_companies VALUES('00000000-0000-4000-8000-000000000010',NULL);
+INSERT INTO public.practice_workplaces VALUES('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','Testovací pracoviště A',NULL),('00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','Testovací pracoviště B',NULL);
+INSERT INTO public.classes VALUES('00000000-0000-4000-8000-000000000020','00000000-0000-4000-8000-000000000001','TEST 1.A');
+INSERT INTO public.profiles VALUES('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000001','Testovací žák A'),('00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000001','Testovací žák B'),('00000000-0000-4000-8000-000000000033','00000000-0000-4000-8000-000000000002','Demo žák');
+INSERT INTO public.class_members SELECT '00000000-0000-4000-8000-000000000020',id FROM public.profiles;
+INSERT INTO public.practice_placements SELECT ('00000000-0000-4000-8000-'||lpad((40+row_number()over(order by id))::text,12,'0'))::uuid,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000020',id,CASE WHEN full_name='Testovací žák B' THEN '00000000-0000-4000-8000-000000000012' ELSE '00000000-0000-4000-8000-000000000011' END::uuid,current_date-10,current_date+10,NULL FROM public.profiles;
+INSERT INTO public.practice_diary_weeks SELECT ('00000000-0000-4000-8000-'||lpad((50+row_number()over(order by student_id))::text,12,'0'))::uuid,school_id,class_id,student_id,id,date_trunc('week',current_date)::date,'submitted' FROM public.practice_placements;
+INSERT INTO public.practice_diary_entries SELECT ('00000000-0000-4000-8000-'||lpad((60+row_number()over(order by student_id))::text,12,'0'))::uuid,id,student_id,week_start,'08:00','12:00',4,'Testovací příprava a obsluha.' FROM public.practice_diary_weeks;

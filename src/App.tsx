@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AccessibilitySettingsSync } from "@/hooks/useAccessibilitySettings";
 import { MoodSync } from "@/hooks/useMood";
@@ -29,6 +29,7 @@ import StudentDashboard from "./pages/StudentDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherPracticeDiary from "./pages/TeacherPracticeDiary";
 import StudentPracticeDiary from "./pages/StudentPracticeDiary";
+import PracticeWorkplaceInvitation from "./pages/PracticeWorkplaceInvitation";
 import TeacherClassroomTools from "./pages/TeacherClassroomTools";
 import TextbooksPage from "./pages/TextbooksPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -118,12 +119,11 @@ import PublicSiteAssistant from "./components/PublicSiteAssistant";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
+const AppContent = () => {
+  const location = useLocation();
+  // Employer sessions must not initialize the user's auth shell or public assistant.
+  if (location.pathname === "/praxe/pozvanka") return <PracticeWorkplaceInvitation />;
+  return (
         <AuthProvider>
           <AccessibilitySettingsSync />
           <MoodSync />
@@ -265,6 +265,16 @@ const App = () => (
 
           </Routes>
         </AuthProvider>
+  );
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <AppContent />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
