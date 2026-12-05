@@ -9,7 +9,7 @@ export function usePracticeAccess() {
   const epoch = useRef(0);
   const reload = useCallback(async () => {
     const ticket = ++epoch.current;
-    if (!user) return;
+    if (!user) { setState({ userId: null, access: emptyPracticeAccess(), periods: [], loading: false, error: null }); return; }
     // Background refresh must not unmount in-progress period forms.
     setState(s => ({ ...s, loading: s.userId !== user.id, error: null }));
     try {
@@ -18,7 +18,7 @@ export function usePracticeAccess() {
     } catch (error) {
       if (ticket === epoch.current) setState({ userId: user.id, access: emptyPracticeAccess(), periods: [], loading: false, error: practiceError(error) });
     }
-  }, [user?.id]);
+  }, [user]);
   useEffect(() => {
     void reload();
     const timer = window.setInterval(() => void reload(), 60000);
@@ -26,6 +26,6 @@ export function usePracticeAccess() {
     window.addEventListener("focus", focus);
     return () => { epoch.current++; window.clearInterval(timer); window.removeEventListener("focus", focus); };
   }, [reload]);
-  const current = state.userId === user?.id;
+  const current = state.userId === (user?.id ?? null);
   return { access: current ? state.access : emptyPracticeAccess(), periods: current ? state.periods : [], loading: !current || state.loading, error: current ? state.error : null, reload };
 }

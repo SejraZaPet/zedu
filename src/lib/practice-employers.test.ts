@@ -10,6 +10,7 @@ describe("import zaměstnavatelů", () => {
   it("omezuje import na 200 řádků", () => expect(() => previewEmployerImport(header+Array(201).fill("A;;;B;;ekonomika").join("\n"), ["ekonomika"])).toThrow("1 až 200"));
   it("odmítá neuzavřený CSV", () => expect(() => csvCells('A;"B')).toThrow());
   it("čte víceřádkovou buňku", () => expect(csvCells('A;"B\nC"')[0][1]).toBe("B\nC"));
+  it.each(["=1+1", "+SUM(1)", "-1+1", "@SUM(1)"])("odmítá tabulkový vzorec %s", value => { expect(previewEmployerImport(header+`${value};;;B;;ekonomika`, ["ekonomika"])[0].errors).toHaveLength(1); });
 });
 it("dohoda s platností do včetně daného dne je podepsaná", () => expect(agreementState([{ status:"signed", valid_from:"2026-12-01", valid_to:"2026-12-04", created_at:"2026-12-01" }], "2026-12-04")).toBe("signed"));
 it("uplynulá dohoda varuje", () => expect(agreementState([{ status:"signed", valid_from:"2026-12-01", valid_to:"2026-12-03", created_at:"2026-12-01" }], "2026-12-04")).toBe("expired"));

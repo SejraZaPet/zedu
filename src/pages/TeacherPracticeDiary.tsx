@@ -23,14 +23,15 @@ export default function TeacherPracticeDiary() {
   const ids = [...new Set([...access.managed_class_ids, ...access.attendance_class_ids])];
   const key = ids.join(",");
   useEffect(() => {
+    const classIds = key ? key.split(",") : [];
     let cancelled = false;
     setNamesError(null); setClasses([]); setClassSchools({});
-    if (!ids.length) { setNamesLoading(false); return; }
+    if (!classIds.length) { setNamesLoading(false); return; }
     setNamesLoading(true);
     void (async () => {
       const [result, fields] = await Promise.all([
-        supabase.from("classes").select("id,name,school_id").in("id", ids).order("name"),
-        supabase.from("class_practice_fields").select("class_id,school_id").in("class_id", ids),
+        supabase.from("classes").select("id,name,school_id").in("id", classIds).order("name"),
+        supabase.from("class_practice_fields").select("class_id,school_id").in("class_id", classIds),
       ]);
       if (cancelled) return;
       if (result.error || fields.error) setNamesError("Podrobnosti tříd se nepodařilo načíst. Obnovte přehled.");

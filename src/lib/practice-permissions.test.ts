@@ -63,4 +63,6 @@ describe("Digitální deník – pravidla první fáze", () => {
   });
   it("letní pražský čas má posun dvě hodiny", () => expect(pragueInputToIso("2026-07-01T10:00")).toBe("2026-07-01T08:00:00.000Z"));
   it("neexistující čas při přechodu na letní čas se odmítne", () => expect(() => pragueInputToIso("2026-03-29T02:30")).toThrow());
+  it("hranice letního času odpovídají konkrétním okamžikům", () => { expect(pragueInputToIso("2026-03-29T01:59")).toBe("2026-03-29T00:59:00.000Z"); expect(pragueInputToIso("2026-03-29T03:00")).toBe("2026-03-29T01:00:00.000Z"); });
+  it("opakovaná podzimní hodina se převádí deterministicky", () => { const instant=pragueInputToIso("2026-10-25T02:30");expect(instant).toBe("2026-10-25T01:30:00.000Z");expect(pragueDateTime("2026-10-25T00:30:00Z")).toBe("2026-10-25T02:30"); });
 });

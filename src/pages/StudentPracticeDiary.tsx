@@ -26,10 +26,10 @@ export default function StudentPracticeDiary(){
   const c=await supabase.rpc("my_practice_diary_classes");if(c.error)throw new Error("Praxi se nepodařilo načíst. Zkus to znovu.");setClasses(c.data??[]);
   const r=await Promise.all([supabase.from("practice_diary_weeks").select("*").eq("student_id",user.id).order("week_start",{ascending:false}),supabase.from("practice_diary_entries").select("*").eq("student_id",user.id).order("work_date",{ascending:false}).order("time_from"),supabase.from("practice_placements").select("*").eq("student_id",user.id).is("ended_at",null)]);
   if(r.some(v=>v.error))throw new Error("Zápisy deníku se nepodařilo načíst. Obnov přehled.");setWeeks(r[0].data??[]);setEntries(r[1].data??[]);setPlacements(r[2].data??[]);
- }catch(e){setError(e instanceof Error?e.message:"Načtení selhalo.");}finally{setLoading(false);}},[user?.id]);
+ }catch(e){setError(e instanceof Error?e.message:"Načtení selhalo.");}finally{setLoading(false);}},[user]);
  useEffect(()=>{void load();},[load]);
  const selected=classes.find(c=>c.class_id===chosen)??classes[0];const currentWeek=weeks.find(w=>w.week_start===isoWeekStart(date));const locked=currentWeek&&!diaryEditable(currentWeek.status);
- let hours=0;let total=0;try{hours=diaryHours(from,to);total=locked?entries.filter(e=>e.work_date===date).reduce((s,e)=>s+e.hours,0):diaryDayHours({id:edit?.id,work_date:date,time_from:from,time_to:to},entries);}catch{}
+ let hours=0;let total=0;try{hours=diaryHours(from,to);total=locked?entries.filter(e=>e.work_date===date).reduce((s,e)=>s+e.hours,0):diaryDayHours({id:edit?.id,work_date:date,time_from:from,time_to:to},entries);}catch{hours=0;total=0;}
  const mutate=async(action:()=>Promise<void>,success:string)=>{setBusy(true);setError("");setNotice("");try{await action();await load();setNotice(success);}catch(e){setError(e instanceof Error?e.message:"Uložení selhalo. Zkus to znovu.");}finally{setBusy(false);}};
  const save=()=>mutate(async()=>{
   if(!user||!selected)throw new Error("Nemáš aktivní praxi.");diaryHours(from,to);

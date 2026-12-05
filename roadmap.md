@@ -1,5 +1,14 @@
 # Roadmap
 
+## Kompletní audit deníku – 5. 12. 2026
+- [x] Celá unit sada: 2144 prošlo / stejných 13 původních selhání mimo deník; lint 4577 chyb / 209 varování, automatické sestavení OK. Samostatný typecheck/produkční příkaz neproveden kvůli pravidlům platformy.
+- [x] 0112 schválené odebrání EXECUTE dvou triggerů ověřeno; úplný rollback v auditním plánu.
+- [x] Opravy 0113 nových funkcí: turnus/svátky na serveru, čitelnost historie bez aktivního modulu; klient sekundy a CSV prefixy, testy 63/63. ROLLBACK regrese mimo-turnus i F4 cizí týden/překryvy/9h/odeslání/lock prošly. F2 obory/vedení/třídní/demo prošlo.
+- [x] Přihlášený panel 30 školních obrazovek desktop/mobil, checklist/query/zpět, učitelské přehled/úkoly/kalendář; žákovský zápis pouze místní simulace. Bez přetečení/pageerror/4xx/5xx v čtecím průchodu. Advisor 367→363, scan 7 mimo-deníkových nálezů ponechán.
+- [ ] Audit stále nekompletní: úplná INSERT/UPDATE/RPC matice 13 identit a opakování SELECT/DELETE po opravě testovacího očekávání jiné školy; DB expirace/módy a svátková shoda 2026–2028; úplná a11y/error/loading a skutečné zapisovací browser průchody. Bez bezpečné trvalé testovací relace nelze ověřit UI zápis proti DB bez porušení zákazu trvalých dat.
+- [ ] Historie po expiraci funkčně upravena, ale konečná transakční simulace expirace zbývá; ruční školní volna a přílohy čekají dosavadní schválení zdroje/politik.
+- Finální data: během auditu vznikl skutečný modul školy (07:14:09 UTC), ponechán; school_modules 1, Tynino přiřazení 1 nedotčené, ostatních 13 tabulek 0. Žádné testovací řádky nezůstaly. Podrobný výsledek: .lovable/plan/digitalni-denik-audit-vysledky-2026-12-05.md. Bez deploye/AGENTS.md/auth účtů/e-mailů.
+
 ## Pokračování deníku – 4. 12. 2026, 18:00 UTC
 - [x] Bod 1: F2 seznam firem/pracovišť, obory, historie kontaktů/dohod, archiv, příprava/kopírování pozvánek, CSV náhled a atomický import; migrace 0107 čtyř složených FK indexů. RLS test s ROLLBACK: vedoucí vlastní obor, vedení všechny obory pouze své školy, třídní/demo nic, rotace pozvánek. Všech pět F2 tabulek 0, F1 moduly/obory 0, Tynino přiřazení 1 ponecháno. Browser: reálná přihlášená prázdná stránka + místně simulovaný průchod formuláři bez ostrých zápisů; desktop/mobil, bez chyb. Testy importu prošly, automatické sestavení OK. Ostré UI zápisy kvůli zákazu trvalých testovacích dat neověřeny.
 - [x] Bod 2: boční skupinové menu, horní mobilní výběr, stabilní ?view adresy/zpět, rozdělené obory/třídní, OV a období, checklist nastavení a zástupná volna. Přihlášený browser prošel všech 12 původních obrazovek (Lidé a práva rozdělené) i nové položky; mobil 390 px bez vodorovného přetečení, zpět funguje, 0 chyb stránky. 31 unit testů prošlo, automatické sestavení OK. Obsah původních nástrojů zachován, jejich skutečné zapisovací akce se netestovaly. Bez DB změn.

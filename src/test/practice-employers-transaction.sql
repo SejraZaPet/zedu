@@ -4,7 +4,8 @@ DECLARE v_school uuid := '17840203-9bd6-47fc-97c3-726c4da82667'; v_other uuid :=
 BEGIN
  SELECT teacher_user_id INTO v_demo FROM public.demo_pairs WHERE public.is_demo_user(teacher_user_id) LIMIT 1;
  IF v_demo IS NULL THEN RAISE EXCEPTION 'Chybí demo reference'; END IF;
- INSERT INTO public.school_modules(school_id,module,enabled,updated_by) VALUES(v_school,'practice_diary',true,v_lead),(v_other,'practice_diary',true,v_lead);
+ IF NOT EXISTS(SELECT 1 FROM public.school_modules WHERE school_id=v_school AND module='practice_diary') THEN INSERT INTO public.school_modules(school_id,module,enabled,updated_by) VALUES(v_school,'practice_diary',true,v_lead); END IF;
+ INSERT INTO public.school_modules(school_id,module,enabled,updated_by) VALUES(v_other,'practice_diary',true,v_lead);
  INSERT INTO public.class_practice_fields(class_id,school_id,field_key,updated_by) VALUES(v_cls,v_school,'hotelnictvi',v_lead);
  INSERT INTO public.school_staff_roles(school_id,user_id,role_kind,field_key,valid_from,granted_by) VALUES(v_school,v_lead,'practice_lead','hotelnictvi',current_date-1,v_lead);
  INSERT INTO public.school_staff_roles(school_id,user_id,role_kind,class_id,valid_from,granted_by) VALUES(v_school,v_teacher,'class_teacher',v_cls,current_date-1,v_lead);

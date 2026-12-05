@@ -35,6 +35,7 @@ export function previewEmployerImport(text: string, allowed: readonly string[], 
     const fields = rawFields.map(s => isPracticeField(s) ? s : (["hotelnictvi", "kombinovane_lyceum", "vyrobce_potravin", "kuchar_cisnik", "podnikani", "ekonomika"] as PracticeField[]).find(f => key(practiceFieldLabel(f)) === s));
     const row: EmployerImportRow = { company_name: get("firma"), registration_number: get("ičo"), company_address: get("adresa firmy"), name: get("pracoviště"), address: get("adresa"), field_keys: fields.filter((f): f is PracticeField => !!f) };
     const errors: string[] = [];
+    if (values.some(value => /^[=+\-@]/.test(value.trimStart()))) errors.push("Buňky začínající =, +, - nebo @ nejsou povoleny; vložte prostý text bez vzorců.");
     if (!row.company_name || row.company_name.length > 200 || !row.name || row.name.length > 200) errors.push("Vyplňte firmu a pracoviště (nejvýše 200 znaků).");
     if (row.registration_number && !/^\d{8}$/.test(row.registration_number)) errors.push("IČO musí mít 8 číslic.");
     if (row.address.length > 500 || row.company_address.length > 500) errors.push("Adresa smí mít nejvýše 500 znaků.");

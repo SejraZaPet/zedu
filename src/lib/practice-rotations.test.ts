@@ -15,3 +15,4 @@ it("cizí škola nemění praxi",()=>expect(gen([base],{schoolDays:[{id:"off",sc
 it("respektuje aktivní období",()=>expect(gen([base],{periods:[{valid_from:"2026-12-08",valid_to:"2026-12-10"}]}).filter(d=>d.planned).map(d=>d.date)).toEqual(["2026-12-09"]));
 it("odmítne chybný blok",()=>expect(()=>validateRotation({...base,fixed_block:true})).toThrow());
 it("ukončená předvolba není použita",()=>expect(gen([{...base,ended_at:"2026-12-01"}]).filter(d=>d.planned)).toHaveLength(0));
+it("lichý týden 53 přechází do lichého týdne 1 a Nový rok zůstává volný",()=>{const result=gen([{...base,valid_to:"2027-01-10",weekdays:[1,5],week_parity:"odd"}],{from:"2026-12-28",to:"2027-01-10"});expect(result.filter(d=>d.planned).map(d=>d.date)).toEqual(["2026-12-28","2027-01-04","2027-01-08"]);expect(result.find(d=>d.date==="2027-01-01")?.planned).toBe(false);});

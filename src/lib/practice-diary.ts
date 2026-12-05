@@ -1,5 +1,5 @@
 export interface DiaryTime {id?:string;work_date:string;time_from:string;time_to:string;minor_declared?:boolean}
-const minutes=(time:string)=>{if(!/^\d{2}:\d{2}(:\d{2})?$/.test(time))throw new Error("Zadej platný čas.");const [h,m]=time.split(":").map(Number);if(h>23||m>59)throw new Error("Zadej platný čas.");return h*60+m;};
+const minutes=(time:string)=>{if(!/^\d{2}:\d{2}(:\d{2})?$/.test(time))throw new Error("Zadej platný čas.");const [h,m,s=0]=time.split(":").map(Number);if(h>23||m>59||s>59)throw new Error("Zadej platný čas.");return h*60+m+s/60;};
 export function diaryHours(from:string,to:string) {const duration=minutes(to)-minutes(from);if(duration<=0)throw new Error("Čas DO musí být po čase OD ve stejném dni.");return Math.round(duration/60*100)/100;}
 export function diaryOverlap(draft:DiaryTime,entries:readonly DiaryTime[]) {return entries.some(e=>e.id!==draft.id&&e.work_date===draft.work_date&&minutes(e.time_from)<minutes(draft.time_to)&&minutes(e.time_to)>minutes(draft.time_from));}
 export function diaryDayHours(draft:DiaryTime,entries:readonly DiaryTime[]) {return Math.round((entries.filter(e=>e.id!==draft.id&&e.work_date===draft.work_date).reduce((s,e)=>s+diaryHours(e.time_from,e.time_to),0)+diaryHours(draft.time_from,draft.time_to))*100)/100;}

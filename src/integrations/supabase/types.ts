@@ -11031,6 +11031,10 @@ export type Database = {
           work_date: string
         }[]
       }
+      practice_diary_day_planned: {
+        Args: { p_class: string; p_day: string; p_student: string }
+        Returns: boolean
+      }
       practice_diary_edit_week: { Args: { p_week: string }; Returns: boolean }
       practice_diary_read_week: { Args: { p_week: string }; Returns: boolean }
       practice_employer_company: {
