@@ -5363,6 +5363,73 @@ export type Database = {
           },
         ]
       }
+      practice_employer_contacts: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          created_by: string
+          email: string
+          ended_at: string | null
+          id: string
+          is_primary: boolean
+          kind: string
+          name: string
+          note: string
+          phone: string
+          role: string
+          school_id: string
+          workplace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          ended_at?: string | null
+          id?: string
+          is_primary?: boolean
+          kind?: string
+          name?: string
+          note?: string
+          phone?: string
+          role?: string
+          school_id: string
+          workplace_id?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          ended_at?: string | null
+          id?: string
+          is_primary?: boolean
+          kind?: string
+          name?: string
+          note?: string
+          phone?: string
+          role?: string
+          school_id?: string
+          workplace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_employer_contacts_company_id_school_id_fkey"
+            columns: ["company_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_companies"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "practice_employer_contacts_workplace_id_school_id_fkey"
+            columns: ["workplace_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       practice_placements: {
         Row: {
           class_id: string
@@ -10644,6 +10711,10 @@ export type Database = {
         Args: { _textbook_id: string }
         Returns: string
       }
+      create_employer_workplace_contacts: {
+        Args: { p_company?: string; p_row: Json; p_school: string }
+        Returns: string
+      }
       create_practice_workplace_with_contact: {
         Args: { p_company?: string; p_row: Json; p_school: string }
         Returns: string
@@ -10971,6 +11042,10 @@ export type Database = {
         Args: { _module: string; _need_edit?: boolean; _user_id: string }
         Returns: boolean
       }
+      import_employer_contacts: {
+        Args: { p_rows: Json; p_school: string }
+        Returns: string[]
+      }
       import_practice_workplaces: {
         Args: { p_rows: Json; p_school: string }
         Returns: string[]
@@ -11132,6 +11207,10 @@ export type Database = {
           _target_id?: string
           _target_type?: string
         }
+        Returns: undefined
+      }
+      manage_employer_contact: {
+        Args: { p_action: string; p_contact: string }
         Returns: undefined
       }
       manage_practice_contact: {
@@ -11312,6 +11391,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      practice_invitation_contact_email: {
+        Args: { p_workplace: string }
+        Returns: string
+      }
       practice_is_lead_for_student: {
         Args: { p_class: string; p_student: string; p_user: string }
         Returns: boolean
@@ -11436,6 +11519,16 @@ export type Database = {
         Returns: boolean
       }
       run_log_retention: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_employer_contact: {
+        Args: {
+          p_contact: Json
+          p_kind?: string
+          p_level: string
+          p_primary?: boolean
+          p_target: string
+        }
+        Returns: string
+      }
       save_practice_contact: {
         Args: { p_contact: Json; p_primary?: boolean; p_workplace: string }
         Returns: string

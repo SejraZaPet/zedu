@@ -1,5 +1,12 @@
 # Roadmap
 
+## Dvě úrovně kontaktů – 5. 12. 2026
+- [x] Nové objekty pro firmu/pracoviště, všechna kontaktní pole volitelná, hlavní osoba a firemní spojení.
+- [x] Formulář, firemní osoby/poznámka, CSV, koncepty a adresát pozvánky s fallbackem bez odesílání.
+- [x] Testy validace/RLS rollback/browser, závěrečné ověření a commit bez deploye/AGENTS.md.
+
+- [ ] Produkční RLS se zápisy čeká privilegované testovací připojení; místní rollback a skutečné ověření práv čtením prošly. Krok 2/odesílání beze změny a vypnuté.
+
 ## Kontakty zaměstnavatelů – 5. 12. 2026
 - [x] Oddělené telefon/e-mail/funkce, více kontaktů a hlavní kontakt v nové tabulce bez změn starých objektů.
 - [x] Formulář, CSV, šablona, autorizované tel/mailto a zachování konceptů.

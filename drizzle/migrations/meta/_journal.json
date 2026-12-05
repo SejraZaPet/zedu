@@ -862,6 +862,13 @@
       "when": 1796507514423,
       "tag": "0122_practice_contact_atomic_create",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796508172374,
+      "tag": "0123_practice_dual_contacts",
+      "breakpoints": true
     }
   ]
 }
