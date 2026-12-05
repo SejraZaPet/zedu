@@ -1,11 +1,17 @@
 # Roadmap
 
+## Přednostní oprava práv přiřazování – 5. 12. 2026, 23:03 UTC
+- [x] Migrace 0127 omezila tři nové funkce na OV vlastního oboru/vedení/admin školy; třídní jen čte obor své třídy, spf_read beze změny.
+- [x] Přiřazovací ovládání skryté v obou obrazovkách, OV nabídka jen jeho obory; manuály sjednocené.
+- [x] Skutečná transakční matice s ROLLBACK: třídní odmítnut oběma RPC/čte obory, OV vlastní OK/cizí odmítnut/nepřeřadí, vedení/admin školy OK, demo/anon blokované. 153 unit/regresí, lint dotčených souborů a automatické sestavení OK. Browser 1280/390 se simulovanými právy a zápisy, read-back. Report `.lovable/plan/practice-assignment-rights/result.md`; commit na konci.
+- A/B/C/E stále čekají pořadí aktivace portálu; D definitivně zrušen.
+
 ## Schválené navazující změny A–E – 5. 12. 2026, 22:54 UTC
 - Pořadí výslovně až po dokončení předchozí aktivace. Aktuální blokátor: chybí PRACTICE_PORTAL_PEPPER; server portálu ještě není aktivován. Nežádat opakované schválení A–E.
 - [ ] A: vrácení týdne s důvodem, úpravy a nové odeslání, historie stavů, potvrzený týden uzamčený.
 - [ ] B: závazné potvrzení portálu do týdnů/hodnocení/fronty/žákovského čtení/PDF; třídní jen docházka.
 - [ ] C: přesun se zkrácením původního období a zachováním historie bez mazání.
-- [ ] D: třídní přiřazuje pouze vlastní třídu a shodný efektivní obor žáka/pracoviště, RPC i pravidla.
+- [x] D ZRUŠEN Tynou 23:03 UTC: třídní nepřiřazuje nic; žádné rozšiřování původních pravidel pro třídního.
 - [ ] E: Vedoucí OV pouze vlastní efektivní obory ve frontě/hodnocení/přehledech/docházce/PDF; nepřiřazené žáky víceoborových tříd vedení/admin; třídní obor bez hodnocení.
 - Před každým zásahem uložit původní/novou definici a rollback do .lovable/plan, skutečné transakční testy před aplikací. Zachovat demo/anon ochrany a skutečné řádky. Bez publikace a AGENTS.md; mimo tento rozsah existující objekty neměnit.
 - Zatím změněna pouze fronta práce; žádné aplikační/DB změny A–E ani testy A–E neprovedeny.
@@ -23,7 +29,7 @@
 - [x] 72 unit/regresních testů, místní SQL ROLLBACK (150 žáků, atomické selhání, obor/škola, role, 501 odmítnuto, demo/anon, expirace modulu, ukončení/historie a prokázaný blok přesunu), browser 1280/390 se simulovanými zápisy, lint nových souborů a automatické sestavení OK. Report připraven, commit na konci.
 - [x] Čtecí a hromadné přiřazovací RPC aktivovány 0125; ukončovací RPC neaktivována kvůli UPDATE původní tabulky (viz aktivace výše).
 - [ ] Přesun se zkrácením původního valid_to blokuje existující practice_rotation_validate a čtečky ukončených řádků; vyžaduje schválení změn existujících objektů. Funkce konflikt bezpečně odmítá.
-- [ ] Vstup třídního do správy zaměstnavatelů blokují současné role/RLS/RPC; nová funkce jeho vlastní třídy podporuje, ale samostatný vstup bez přístupu ke kontaktům čeká další rozsah.
+- [x] Vstup třídního do přiřazování zrušen opravou zadání 23:03 UTC; třídní jen docházka a obor, bez hodnocení.
 
 ## Izolace náhledu školního admina – 5. 12. 2026
 - [x] Příčina: banner mění pohled, nikoli globální relaci; seznam tříd postrádal školní filtr.

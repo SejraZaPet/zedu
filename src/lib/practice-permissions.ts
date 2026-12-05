@@ -17,6 +17,12 @@ export interface PracticeAccess {
 }
 export interface PracticePeriod { class_id: string; valid_from: string; valid_to: string | null }
 export const emptyPracticeAccess = (): PracticeAccess => ({ managed_class_ids: [], attendance_class_ids: [], leadership_school_ids: [], lead_field_keys: [], student_class_ids: [] });
+/** Assignment controls never derive write access from attendance or class management. */
+export function practiceAssignmentFields(access: PracticeAccess, schoolId: string, fields: string[], systemAdmin = false): string[] {
+  if (!schoolId) return [];
+  if (systemAdmin || access.leadership_school_ids.includes(schoolId)) return fields;
+  return fields.filter(field => access.lead_field_keys.some(lead => lead.school_id === schoolId && lead.field_key === field));
+}
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 export const isPracticeField = (v: unknown): v is PracticeField => PRACTICE_FIELDS.some(f => f.value === v);
 export const practiceFieldLabel = (value: string) => PRACTICE_FIELDS.find(f => f.value === value)?.label ?? "Neznámý obor";

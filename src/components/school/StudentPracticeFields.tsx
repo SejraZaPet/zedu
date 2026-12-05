@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -6,12 +8,21 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { practiceFieldLabel } from "@/lib/practice-permissions";
+import { practiceFieldLabel, parsePracticeAccess, emptyPracticeAccess, practiceAssignmentFields } from "@/lib/practice-permissions";
 import { effectiveStudentField, filterStudents, selectAllState, toggleAll, overwrittenCount } from "@/lib/student-practice-fields";
 
 type Row = { id: string; name: string };
 
-export default function StudentPracticeFields({ classId, fields }: { classId: string; fields: string[] }) {
+export default function StudentPracticeFields({ classId, schoolId, fields }: { classId: string; schoolId: string; fields: string[] }) {
+  const { user, role, viewAsRole } = useAuth();
+  const access = useQuery({ queryKey: ["practice-assignment-access", schoolId, user?.id, role, viewAsRole], enabled: !!user && !!schoolId, retry: false, queryFn: async () => {
+    const result = await supabase.rpc("my_practice_access");
+    if (result.error) throw result.error;
+    return parsePracticeAccess(result.data);
+  } });
+  const assignableFields = practiceAssignmentFields(access.data ?? emptyPracticeAccess(), schoolId, fields, !!access.data && role === "admin");
+  const canAssign = assignableFields.length > 0;
+
   const [rows, setRows] = useState<Row[]>([]);
   const [assigned, setAssigned] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
@@ -47,6 +58,7 @@ export default function StudentPracticeFields({ classId, fields }: { classId: st
   if (fields.length === 1) return <section className="space-y-1"><h3 className="font-semibold">Obory žáků</h3><p className="text-sm text-muted-foreground">Všichni žáci patří do oboru {practiceFieldLabel(fields[0])}.</p></section>;
 
   const assign = async () => {
+    if (!canAssign || !assignableFields.includes(field)) return;
     setConfirm(false); setBusy(true); setError(""); setNotice("");
     const r = await supabase.rpc("practice_assign_student_fields", { p_class: classId, p_students: chosen, p_field: field });
     if (r.error) setError(r.error.message || "Přiřazení se nezdařilo.");
@@ -65,19 +77,19 @@ export default function StudentPracticeFields({ classId, fields }: { classId: st
         <Input aria-label="Hledat žáka" placeholder="Hledat žáka" className="sm:max-w-xs" value={search} onChange={e => setSearch(e.target.value)} />
         <Select value={filter} onValueChange={setFilter}><SelectTrigger aria-label="Filtr oboru" className="w-56"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Všichni žáci</SelectItem><SelectItem value="unassigned">Nepřiřazení</SelectItem>{fields.map(f => <SelectItem key={f} value={f}>{practiceFieldLabel(f)}</SelectItem>)}</SelectContent></Select>
       </div>
-      <Label className="flex items-center gap-2 text-sm"><Checkbox checked={all} disabled={!visible.length} onCheckedChange={() => setSelected(s => toggleAll(visible.map(r => r.id), s))} />Vybrat vše ({visible.length})</Label>
+      {canAssign && <Label className="flex items-center gap-2 text-sm"><Checkbox checked={all} disabled={!visible.length} onCheckedChange={() => setSelected(s => toggleAll(visible.map(r => r.id), s))} />Vybrat vše ({visible.length})</Label>}
       <ul className="divide-y divide-border rounded-md border border-border">
         {visible.map(r => { const f = effectiveStudentField(fields, assigned[r.id]); return <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-          <Label className="flex min-w-0 items-center gap-2"><Checkbox checked={selected.has(r.id)} onCheckedChange={v => setSelected(s => { const n = new Set(s); if (v === true) n.add(r.id); else n.delete(r.id); return n; })} /><span className="break-words">{r.name}</span></Label>
+          <Label className="flex min-w-0 items-center gap-2">{canAssign && <Checkbox checked={selected.has(r.id)} onCheckedChange={v => setSelected(s => { const n = new Set(s); if (v === true) n.add(r.id); else n.delete(r.id); return n; })} />}<span className="break-words">{r.name}</span></Label>
           {f ? <Badge variant="outline">{practiceFieldLabel(f)}</Badge> : <Badge variant="destructive">Bez oboru</Badge>}
         </li>; })}
         {!visible.length && <li className="px-3 py-2 text-sm text-muted-foreground">Žádný žák neodpovídá filtru.</li>}
       </ul>
-      <div className="sticky bottom-0 flex flex-wrap items-end gap-2 bg-background py-2">
-        <Select value={field} onValueChange={setField}><SelectTrigger aria-label="Obor k přiřazení" className="w-56"><SelectValue placeholder="Vyberte obor" /></SelectTrigger><SelectContent>{fields.map(f => <SelectItem key={f} value={f}>{practiceFieldLabel(f)}</SelectItem>)}</SelectContent></Select>
+      {canAssign && <div className="sticky bottom-0 flex flex-wrap items-end gap-2 bg-background py-2">
+        <Select value={field} onValueChange={setField}><SelectTrigger aria-label="Obor k přiřazení" className="w-56"><SelectValue placeholder="Vyberte obor" /></SelectTrigger><SelectContent>{assignableFields.map(f => <SelectItem key={f} value={f}>{practiceFieldLabel(f)}</SelectItem>)}</SelectContent></Select>
         <Button disabled={busy || !field || !chosen.length} onClick={() => overwrite ? setConfirm(true) : void assign()}>Přiřadit vybraným ({chosen.length})</Button>
-      </div>
-      {confirm && <div role="alertdialog" aria-label="Potvrzení přepsání oboru" className="rounded-md border border-border p-3 text-sm space-y-2"><p>{overwrite} vybraných žáků už má jiný obor. Opravdu jej změnit na {practiceFieldLabel(field)}?</p><div className="flex gap-2"><Button size="sm" onClick={() => void assign()}>Ano, změnit</Button><Button size="sm" variant="outline" onClick={() => setConfirm(false)}>Zrušit</Button></div></div>}
+      </div>}
+      {canAssign && confirm && <div role="alertdialog" aria-label="Potvrzení přepsání oboru" className="rounded-md border border-border p-3 text-sm space-y-2"><p>{overwrite} vybraných žáků už má jiný obor. Opravdu jej změnit na {practiceFieldLabel(field)}?</p><div className="flex gap-2"><Button size="sm" onClick={() => void assign()}>Ano, změnit</Button><Button size="sm" variant="outline" onClick={() => setConfirm(false)}>Zrušit</Button></div></div>}
     </>}
   </section>;
 }

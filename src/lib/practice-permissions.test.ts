@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PRACTICE_FIELDS, emptyPracticeAccess, parsePracticeAccess, practiceRights, activePracticeClasses, showPracticeDiary, moduleStatus, dateRangeValid, periodActive, pragueDateTime, pragueInputToIso } from "./practice-permissions";
+import { practiceAssignmentFields, PRACTICE_FIELDS, emptyPracticeAccess, parsePracticeAccess, practiceRights, activePracticeClasses, showPracticeDiary, moduleStatus, dateRangeValid, periodActive, pragueDateTime, pragueInputToIso } from "./practice-permissions";
 
 describe("Digitální deník – pravidla první fáze", () => {
   it("povoluje přesně šest schválených oborů", () => {
@@ -65,4 +65,23 @@ describe("Digitální deník – pravidla první fáze", () => {
   it("neexistující čas při přechodu na letní čas se odmítne", () => expect(() => pragueInputToIso("2026-03-29T02:30")).toThrow());
   it("hranice letního času odpovídají konkrétním okamžikům", () => { expect(pragueInputToIso("2026-03-29T01:59")).toBe("2026-03-29T00:59:00.000Z"); expect(pragueInputToIso("2026-03-29T03:00")).toBe("2026-03-29T01:00:00.000Z"); });
   it("opakovaná podzimní hodina se převádí deterministicky", () => { const instant=pragueInputToIso("2026-10-25T02:30");expect(instant).toBe("2026-10-25T01:30:00.000Z");expect(pragueDateTime("2026-10-25T00:30:00Z")).toBe("2026-10-25T02:30"); });
+});
+describe("práva přiřazování oboru a pracoviště", () => {
+  it("třídní nepřiřazuje ani při přítomnosti managed_class_ids", () => {
+    expect(practiceAssignmentFields({ ...emptyPracticeAccess(), attendance_class_ids: ["C"], managed_class_ids: ["C"] }, "S", ["hotelnictvi"])).toEqual([]);
+  });
+  it("OV přiřazuje pouze vlastní obor ve vlastní škole", () => {
+    const access = parsePracticeAccess({ ...emptyPracticeAccess(), lead_field_keys: [{ school_id: "S", field_key: "hotelnictvi" }] });
+    expect(practiceAssignmentFields(access, "S", ["ekonomika", "hotelnictvi"])).toEqual(["hotelnictvi"]);
+    expect(practiceAssignmentFields(access, "B", ["hotelnictvi"])).toEqual([]);
+  });
+  it("vedení a admin školy přiřazují všechny obory jen ve své škole", () => {
+    const access = { ...emptyPracticeAccess(), leadership_school_ids: ["S"] };
+    expect(practiceAssignmentFields(access, "S", ["hotelnictvi", "ekonomika"])).toEqual(["hotelnictvi", "ekonomika"]);
+    expect(practiceAssignmentFields(access, "B", ["hotelnictvi"])).toEqual([]);
+  });
+  it("demo a neověřená práva nenabízejí přiřazování", () => {
+    expect(practiceAssignmentFields(emptyPracticeAccess(), "S", ["hotelnictvi"])).toEqual([]);
+    expect(practiceAssignmentFields(emptyPracticeAccess(), "", ["hotelnictvi"], true)).toEqual([]);
+  });
 });

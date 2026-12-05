@@ -890,6 +890,13 @@
       "when": 1796510991827,
       "tag": "0126_fix_new_practice_portal_student_names",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796512064305,
+      "tag": "0127_practice_assignment_rights_no_homeroom",
+      "breakpoints": true
     }
   ]
 }
