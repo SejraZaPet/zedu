@@ -587,7 +587,7 @@
 
 ## Pokračování A–E – 5. 12. 2026, 19:57 UTC
 - [x] Dokončit browser 1280/390 více oborů třídy, bez skutečných zápisů.
-- [ ] A: soukromé denní přílohy a serverová kontrola obsahu; bez nasazení funkcí, žádná trvalá testovací data.
+- [ ] A: připraven první serverový validační guard (6 souborů/10 MiB, signatura vs MIME), 6 testů + 63 regresí prošlo, build OK. Bezpečné upload/náhled/EXIF vyžadují nasazení nové funkce, které zůstává zakázané; proto bucket/SQL/upload nezapnut. Návrh a hranice v .lovable/plan/denik-a-prilohy-2026-12-05.md.
 - [ ] B: školní hodnocení a historie oprav, vrácení, interní připomínky a kontrola týdnů; SQL nejdřív v plánu.
 - [ ] C: přehledy hodin/odchylek, docházka třídního, dávkový PDF bez fotografií a tiskový náhled.
 - [ ] D: pouze návrh F2b bez implementace/migrace/anon přístupu.
