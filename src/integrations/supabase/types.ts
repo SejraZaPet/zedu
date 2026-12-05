@@ -5502,6 +5502,243 @@ export type Database = {
           },
         ]
       }
+      practice_portal_access: {
+        Row: {
+          accepted_at: string | null
+          consent_version: string | null
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          pin_hash: string
+          revoked_at: string | null
+          token_hash: string
+          workplace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          consent_version?: string | null
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          pin_hash: string
+          revoked_at?: string | null
+          token_hash: string
+          workplace_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          consent_version?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          pin_hash?: string
+          revoked_at?: string | null
+          token_hash?: string
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_portal_access_workplace_id_fkey"
+            columns: ["workplace_id"]
+            isOneToOne: true
+            referencedRelation: "practice_workplaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_portal_audit: {
+        Row: {
+          access_id: string | null
+          actor_id: string | null
+          created_at: string
+          event: string
+          id: string
+          responsible_name: string | null
+          session_id: string | null
+          week_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_id?: string | null
+          actor_id?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          responsible_name?: string | null
+          session_id?: string | null
+          week_id?: string | null
+        }
+        Update: {
+          access_id?: string | null
+          actor_id?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          responsible_name?: string | null
+          session_id?: string | null
+          week_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_portal_audit_access_id_fkey"
+            columns: ["access_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_portal_audit_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_portal_audit_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_portal_confirmations: {
+        Row: {
+          access_id: string
+          confirmed_hours: number
+          created_at: string
+          evaluation: string
+          grade: number
+          id: string
+          responsible_name: string
+          session_id: string
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_id: string
+          confirmed_hours: number
+          created_at?: string
+          evaluation: string
+          grade: number
+          id?: string
+          responsible_name: string
+          session_id: string
+          week_id: string
+        }
+        Update: {
+          access_id?: string
+          confirmed_hours?: number
+          created_at?: string
+          evaluation?: string
+          grade?: number
+          id?: string
+          responsible_name?: string
+          session_id?: string
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_portal_confirmations_access_id_fkey"
+            columns: ["access_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_portal_confirmations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_portal_confirmations_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: true
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_portal_pin_attempts: {
+        Row: {
+          failures: number
+          locked_until: string | null
+          token_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          failures?: number
+          locked_until?: string | null
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          failures?: number
+          locked_until?: string | null
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      practice_portal_request_limits: {
+        Row: {
+          key_hash: string
+          requests: number
+          window_started: string
+        }
+        ComputedFields: never
+        Insert: {
+          key_hash: string
+          requests?: number
+          window_started?: string
+        }
+        Update: {
+          key_hash?: string
+          requests?: number
+          window_started?: string
+        }
+        Relationships: []
+      }
+      practice_portal_sessions: {
+        Row: {
+          access_id: string
+          id: string
+          last_activity: string
+          nonce_hash: string
+          revoked_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_id: string
+          id: string
+          last_activity?: string
+          nonce_hash: string
+          revoked_at?: string | null
+        }
+        Update: {
+          access_id?: string
+          id?: string
+          last_activity?: string
+          nonce_hash?: string
+          revoked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_portal_sessions_access_id_fkey"
+            columns: ["access_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_rotation_exceptions: {
         Row: {
           class_id: string
@@ -11328,6 +11565,16 @@ export type Database = {
         Args: { p_class: string; p_field: string; p_students: string[] }
         Returns: number
       }
+      practice_assign_students_to_workplace: {
+        Args: {
+          p_from: string
+          p_move?: boolean
+          p_students: string[]
+          p_to: string
+          p_workplace: string
+        }
+        Returns: number
+      }
       practice_attachment_read: { Args: { p_entry: string }; Returns: boolean }
       practice_attachment_register: {
         Args: {
@@ -11399,6 +11646,10 @@ export type Database = {
         Args: { p_class: string; p_student: string; p_user: string }
         Returns: boolean
       }
+      practice_portal_command: {
+        Args: { p_action: string; p_data: Json }
+        Returns: Json
+      }
       practice_review_read: { Args: { p_week: string }; Returns: boolean }
       practice_review_write: { Args: { p_week: string }; Returns: boolean }
       practice_rotation_manage: { Args: { p_class: string }; Returns: boolean }
@@ -11417,6 +11668,14 @@ export type Database = {
       practice_student_field: {
         Args: { p_class: string; p_student: string }
         Returns: string
+      }
+      practice_workplace_student_access: {
+        Args: { p_class: string; p_field: string; p_school: string }
+        Returns: boolean
+      }
+      practice_workplace_student_data: {
+        Args: { p_school: string }
+        Returns: Json
       }
       prepare_practice_workplace_invitation: {
         Args: { p_workplace: string }

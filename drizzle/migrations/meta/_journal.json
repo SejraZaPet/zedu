@@ -869,6 +869,27 @@
       "when": 1796508172374,
       "tag": "0123_practice_dual_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796510708483,
+      "tag": "0124_activate_practice_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796510754474,
+      "tag": "0125_activate_practice_workplace_students",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796510991827,
+      "tag": "0126_fix_new_practice_portal_student_names",
+      "breakpoints": true
     }
   ]
 }

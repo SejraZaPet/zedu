@@ -1,10 +1,17 @@
 # Roadmap
 
+## Aktivace nových objektů deníku – 5. 12. 2026
+- [x] Kontrola katalogu a SQL; aplikovány 0124/0125 a oprava pouze nové funkce 0126. Kontakty 0123 a obory 0119/0120 již existovaly, pouze ověřeny.
+- [x] Skutečné granty/RLS a poradce; ROLLBACK 150 žáků, kontakty, PIN, potvrzení 4h, A/B, replay/zrušení, demo/anon. Testovací tabulky po návratu 0; obory 6 a role 24 beze změny. 45 unit + 18 Deno, check a automatický build OK.
+- [ ] Aktivace serveru až po zadání PRACTICE_PORTAL_PEPPER Tynou; zabezpečený formulář není nabízen.
+- [x] Report `.lovable/plan/practice-activation/result.md`, průběžné kredity 11,70 / zůstatek 69,25; bez publikace, AGENTS.md a propojení starých hodnocení.
+- [ ] practice_end_workplace_student neaktivována: obsahuje UPDATE původní practice_placements; dle posledního zákazu pouze vypsána.
+
 ## Hromadné přiřazování u pracoviště – 5. 12. 2026
 - [x] Nové čtecí a hromadné funkce jen jako návrh a místní ROLLBACK; původní objekty beze změny.
 - [x] Přidat žáky u pracoviště, obor/třída/jméno/bez pracoviště, období, počty a historie; odkaz místo starého formuláře. Bez aktivovaných RPC je ovládání bezpečně vypnuté.
 - [x] 72 unit/regresních testů, místní SQL ROLLBACK (150 žáků, atomické selhání, obor/škola, role, 501 odmítnuto, demo/anon, expirace modulu, ukončení/historie a prokázaný blok přesunu), browser 1280/390 se simulovanými zápisy, lint nových souborů a automatické sestavení OK. Report připraven, commit na konci.
-- [ ] Aktivace nových RPC čeká konec zákazu nasazení; ostrá databáze nedotčena.
+- [x] Čtecí a hromadné přiřazovací RPC aktivovány 0125; ukončovací RPC neaktivována kvůli UPDATE původní tabulky (viz aktivace výše).
 - [ ] Přesun se zkrácením původního valid_to blokuje existující practice_rotation_validate a čtečky ukončených řádků; vyžaduje schválení změn existujících objektů. Funkce konflikt bezpečně odmítá.
 - [ ] Vstup třídního do správy zaměstnavatelů blokují současné role/RLS/RPC; nová funkce jeho vlastní třídy podporuje, ale samostatný vstup bez přístupu ke kontaktům čeká další rozsah.
 
@@ -33,7 +40,7 @@
 - [x] Nové service-only SQL (6 tabulek + RPC) a serverový zdroj mimo automatické nasazování. Izolovaná místní transakce s ROLLBACK; skutečná DB beze změny.
 - [x] Školní A4 list s QR/PINem, jednorázové skrytí PINu, stav a okamžité zrušení, e-mail vypnutý. Tiskový dokument ověřen, fyzický tisk ne.
 - [x] 40 frontendových/regresních + 17 Deno testů; Deno check, lint, build OK; SQL izolace A/B/demo/anon/authenticated, PIN 5/10 min, nečinnost 30 min, expirace modulu/pozvánky, nonce a replay prošly. Browser 1280/390 proti místnímu serveru/DB, read-back po reloadu; konečně 0 místních tabulek.
-- [ ] Aktivace skutečného přístupu čeká zákaz nasazení: aplikovat nové schema, připojit PRACTICE_PORTAL_PEPPER a nasadit funkci/stránku. Nic z toho provedeno nebylo.
+- [ ] Schema portálu aktivováno 0124/0126 a skutečný DB rollback prošel; server nadále čeká PRACTICE_PORTAL_PEPPER od Tyny a poté přesun zdrojů; aplikace nepublikována.
 - [ ] Propojení potvrzení do existující fronty, žákovského hodnocení a PDF čeká změny existujících čteček/validátorů (v tomto kroku zakázané); pouze vypsány v reportu.
 
 ## Více oborů Vedoucího OV – 5. 12. 2026
