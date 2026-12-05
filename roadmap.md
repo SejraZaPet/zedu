@@ -601,6 +601,6 @@
 - [ ] 1: připraveno: 0118 soukromá metadata/bucket, ROLLBACK 6/7/lock/žák/OV/třídní/anon, 6 Deno + 27 frontend testů a check/build OK. Upload/náhled funkce a UI za vypnutou aktivací; provozní ověření a aktivace blokované zákazem deploye. Metadata/soubory 0, skutečná data nedotčena. Report denik-1-soukrome-prilohy-2026-12-05.md.
 - [ ] 2: připravené serverové kryptografické/pravidlové helpery + e-mailové rozhraní a 8 testů; build OK. Celé přihlášení/DB/portal neimplementované: nedostupný podrobný soubor z Bezli.cz, chybí dostupné připojení Resend/ověření domény, deploy zakázán. Žádné účty/e-maily. Report denik-2-pristup-pracoviste-2026-12-05.md.
 - [ ] 3: školní hodnocení/fronta/historie a interní upozornění znovu ověřeny: 38 testů, ROLLBACK a browser 1280/390, build OK. Vrácení neimplementováno: vyžaduje změnu existujícího week validátoru, aktuální rozsah povoluje pouze nové objekty. Hlavní zvonek nepropojen. Report denik-3-hodnoceni-overeni-2026-12-05.md.
-- [ ] 4: PDF a přehledy, ověřit omezení.
+- [ ] 4: přehledy a PDF znovu ověřeny 23 testy + browser 1280/390 a skutečné stažení, build OK. Schodek plánovaných hodin nehotový (chybí plánované hodiny), ruční volna nepropojena, mobilní velká zátěž neověřena. Report denik-4-prehledy-overeni-2026-12-05.md.
 - [ ] 5: aktuální manuály všech rolí.
 - Bez skutečných zápisů či odeslání; každý bod samostatný commit.
