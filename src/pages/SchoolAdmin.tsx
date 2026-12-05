@@ -109,7 +109,9 @@ const SchoolAdmin = () => {
     }
     if (status && status !== "approved") return;
     void load();
-  }, [authLoading, user, role, status]);
+    // Depend on user id only: token refresh on window focus replaces the user object and must not reload/unmount the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user?.id, role, status]);
 
   const load = async () => {
     if (!user) return;
@@ -290,7 +292,7 @@ const SchoolAdmin = () => {
   };
 
 
-  if (authLoading || loading) {
+  if ((authLoading || loading) && !school) {
     return (
       <div className="min-h-screen flex items-center justify-center text-muted-foreground">
         Načítání…

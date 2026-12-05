@@ -11,6 +11,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, RefreshCw, Copy, Save, Archive, Pencil } from "lucide-react";
 import { PRACTICE_FIELDS, practiceFieldLabel, practiceToday, dateRangeValid } from "@/lib/practice-permissions";
+import { readFormDraft, writeFormDraft, clearFormDraft } from "@/lib/form-draft";
 import { agreementState, previewEmployerImport, employerDraftErrors, employerPage, loadEmployerPages, workplaceInvitation, type EmployerPreview, type EmployerImportRow } from "@/lib/practice-employers";
 
 type Company = Tables<"practice_companies">;
@@ -59,6 +60,20 @@ export default function PracticeEmployersManager({ schoolId }: { schoolId?: stri
     } catch(e) { setError(message(e)); } finally { setLoading(false); }
   },[schoolId,chosen]);
   useEffect(()=> { setInvitation(null); setPreview([]); setDetail(""); void load(); },[load]);
+  const [loaded,setLoaded] = useState(false);
+  useEffect(()=> { if(!loading) setLoaded(true); },[loading]);
+  // Restore an unsaved new-workplace form and pasted CSV after a remount; cleared on save or cancel.
+  const restoredFor = useRef<string|null>(null);
+  const workplaceKey = `employer-workplace:${selectedSchool}`, csvKey = `employer-csv:${selectedSchool}`;
+  useEffect(()=> {
+    if(!selectedSchool || restoredFor.current===selectedSchool) return;
+    restoredFor.current = selectedSchool;
+    const w = readFormDraft<{ draft:ReturnType<typeof blank>; companyId:string }>(workplaceKey);
+    if(w?.draft) { setEditing(null); setDraft({ ...blank(), ...w.draft }); setCompanyId(w.companyId ?? ""); setDialog(true); }
+    const c = readFormDraft<string>(csvKey); if(typeof c==="string" && c) setCsv(c);
+  },[selectedSchool,workplaceKey,csvKey]);
+  useEffect(()=> { if(restoredFor.current!==selectedSchool) return; if(dialog && !editing) writeFormDraft(workplaceKey,{draft,companyId}); else clearFormDraft(workplaceKey); },[dialog,editing,draft,companyId,selectedSchool,workplaceKey]);
+  useEffect(()=> { if(restoredFor.current!==selectedSchool) return; if(csv) writeFormDraft(csvKey,csv); else clearFormDraft(csvKey); },[csv,selectedSchool,csvKey]);
   useEffect(()=>setPage(1),[search,archived,selectedSchool]);
   const mutate = async (action:()=>Promise<void>, success:string) => { setBusy(true); setError(""); setNotice(""); try { await action(); await load(); setNotice(success); } catch(e) { setError(message(e)); } finally { setBusy(false); } };
   const check = (error: {message:string} | null) => { if(error) throw new Error(error.message); };
@@ -103,7 +118,7 @@ export default function PracticeEmployersManager({ schoolId }: { schoolId?: stri
   return <section className="space-y-6 py-4 min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">Zaměstnavatelé</h2><Button variant="outline" disabled={loading||busy} onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Obnovit</Button></div>
     {error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-    {loading?<p role="status">Načítám zaměstnavatele…</p>:!access?<p className="text-muted-foreground">Správa zaměstnavatelů není dostupná. Vyžaduje aktivní modul a roli vedení školy nebo Vedoucí OV.</p>:<>
+    {loading&&!loaded?<p role="status">Načítám zaměstnavatele…</p>:!access?<p className="text-muted-foreground">Správa zaměstnavatelů není dostupná. Vyžaduje aktivní modul a roli vedení školy nebo Vedoucí OV.</p>:<>
       {!schoolId&&<SearchableSelect label="Škola zaměstnavatelů" value={selectedSchool} onValueChange={setChosen} options={schools.map(s=>({value:s.school_id,label:s.school_name}))}/>}
       <div className="flex flex-wrap gap-3 items-center"><Input aria-label="Hledat zaměstnavatele" className="sm:max-w-sm" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Hledat firmu nebo pracoviště"/><Label className="flex items-center gap-2"><Checkbox checked={archived} onCheckedChange={v=>setArchived(v===true)}/>Včetně archivu</Label><Button disabled={busy} onClick={()=>{setError("");setEditing(null);setDraft(blank());setCompanyId("");setDialog(true);}}><Plus className="mr-2 h-4 w-4"/>Přidat pracoviště</Button></div>
       {!filtered.length&&<p className="text-muted-foreground">Zatím žádná odpovídající pracoviště.</p>}

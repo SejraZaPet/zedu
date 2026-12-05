@@ -606,3 +606,5 @@
 - Bez skutečných zápisů či odeslání; každý bod samostatný commit.
 
 - Souhrn aktuálního běhu: .lovable/plan/denik-0-5-vysledky-2026-12-05.md. Otevřené body čekají na nasazení příloh, dostupný návrh/připojení pro zaměstnavatele, povolení změny week validátoru a plánované hodiny. Zůstatek 65,41; odhad 63–120 kreditů.
+
+- [x] Deník: rozepsané formuláře zaměstnavatelů/CSV nemizí při návratu do okna ani obnově přihlášení (koncept v sessionStorage).

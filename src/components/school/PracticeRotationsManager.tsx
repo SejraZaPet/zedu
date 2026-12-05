@@ -24,6 +24,7 @@ export default function PracticeRotationsManager({classId,schoolId,periods}:{cla
   setPresets(results[0].data??[]);setPlacements(results[1].data??[]);setExceptions(results[2].data??[]);setRoster(results[3].data??[]);const field=(results[5].data??[]).map(f=>f.field_key);setSites((results[4].data??[]).filter(w=>workplaceAssignable(w,results[6].data??[],field)));
  }catch(e){setError(e instanceof Error?e.message:"Načtení selhalo.");}finally{setLoading(false);}},[classId,schoolId]);
  useEffect(()=>{setCalendar([]);setStudent("class");void load();},[load]);
+ const [loaded,setLoaded]=useState(false);useEffect(()=>{if(!loading)setLoaded(true);},[loading]);
  const mutate=async(action:()=>Promise<void>,success:string)=>{setBusy(true);setError("");setNotice("");try{await action();await load();setCalendar([]);setNotice(success);}catch(e){setError(e instanceof Error?e.message:"Uložení selhalo.");}finally{setBusy(false);}};
  const common=()=>{if(!dateRangeValid(from,to))throw new Error("Vyberte platný rozsah dat.");return{school_id:schoolId,class_id:classId,student_id:student==="class"?null:student,valid_from:from,valid_to:to,note:note.trim()};};
  const preset=()=>({...common(),weekdays:block?[1,2,3,4,5,6,7]:days,week_parity:block?"all":parity,fixed_block:block,ended_at:null});
@@ -32,7 +33,7 @@ export default function PracticeRotationsManager({classId,schoolId,periods}:{cla
  const end=(table:"practice_rotation_presets"|"practice_placements"|"practice_rotation_exceptions",id:string)=>mutate(async()=>{const r=await supabase.from(table).update({ended_at:new Date().toISOString()}).eq("id",id).eq("school_id",schoolId).is("ended_at",null).select("id");if(r.error||r.data?.length!==1)throw new Error("Ukončení se nezdařilo nebo se záznam změnil.");},"Záznam byl ukončen; historie zůstává.");
  const who=(id:string|null)=>id?roster.find(r=>r.student_id===id)?.display_name??"Dřívější žák":"Celá třída";
  return <section className="space-y-5 border-t border-border pt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-heading text-xl">Rozsah praxe a turnusy</h3><Button variant="outline" disabled={loading||busy} onClick={()=>void load()}><RefreshCw className="h-4 w-4 mr-2"/>Obnovit turnusy</Button></div>{error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status" className="text-sm text-muted-foreground">{notice}</p>}
- {loading?<p role="status">Načítám turnusy…</p>:<>
+ {loading&&!loaded?<p role="status">Načítám turnusy…</p>:<>
  <p className="text-sm text-muted-foreground">České svátky jsou vyřazeny. Školní prázdniny a ředitelské volno zatím nejsou propojené.</p>
  <SearchableSelect value={student} onValueChange={v=>{setStudent(v);setCalendar([]);}} label="Předvolba pro" options={[{value:"class",label:"Celá třída"},...roster.map(r=>({value:r.student_id,label:r.display_name||"Žák"}))]}/>
  <div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor="rotation-from">Praxe od</Label><Input id="rotation-from" type="date" value={from} onChange={e=>{setFrom(e.target.value);setCalendar([]);}}/></div><div><Label htmlFor="rotation-to">Praxe do</Label><Input id="rotation-to" type="date" min={from} value={to} onChange={e=>{setTo(e.target.value);setCalendar([]);}}/></div></div>
