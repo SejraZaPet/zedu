@@ -4,6 +4,39 @@ export interface EmployerImportRow { company_name: string; registration_number: 
 export interface EmployerPreview { row: EmployerImportRow; line: number; errors: string[] }
 const key = (s: string) => s.trim().toLocaleLowerCase("cs");
 export const workplaceDuplicateKey = (r: EmployerImportRow) => [r.registration_number || key(r.company_name), key(r.name), key(r.address)].join("|");
+export const EMPLOYER_PAGE_SIZE = 20;
+export function workplaceAssignable(site: {company_id:string;field_keys:readonly string[];archived_at:string|null}, companies:readonly {id:string;archived_at:string|null}[], field:string|undefined) {
+  return !site.archived_at && !!field && site.field_keys.includes(field) && companies.some(c=>c.id===site.company_id&&!c.archived_at);
+}
+export function employerPage<T>(rows: readonly T[], page: number) {
+  const pages = Math.max(1, Math.ceil(rows.length / EMPLOYER_PAGE_SIZE));
+  const current = Math.min(pages, Math.max(1, page));
+  return { current, pages, rows: rows.slice((current - 1) * EMPLOYER_PAGE_SIZE, current * EMPLOYER_PAGE_SIZE) };
+}
+/** Read all authorized pages; never infer permissions from a truncated first response. */
+export async function loadEmployerPages<T>(read: (from: number, to: number) => PromiseLike<{data: T[] | null; error: unknown}>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 500) {
+    const result = await read(from, from + 499);
+    if (result.error) throw new Error("Seznam zaměstnavatelů se nepodařilo načíst. Obnovte přehled.");
+    const batch = result.data ?? [];
+    rows.push(...batch);
+    if (batch.length < 500) return rows;
+  }
+}
+export function employerDraftErrors(row: {company_name:string;registration_number:string;company_address:string;name:string;address:string;field_keys:readonly string[]}, allowed: readonly string[], existingCompany = false) {
+  const errors: string[] = [];
+  if (!row.name.trim() || row.name.trim().length > 200 || (!existingCompany && (!row.company_name.trim() || row.company_name.trim().length > 200))) errors.push("Vyplňte firmu a pracoviště (nejvýše 200 znaků).");
+  if (!existingCompany && row.registration_number.trim() && !/^\d{8}$/.test(row.registration_number.trim())) errors.push("IČO musí mít 8 číslic.");
+  if (row.address.trim().length > 500 || (!existingCompany && row.company_address.trim().length > 500)) errors.push("Adresa smí mít nejvýše 500 znaků.");
+  if (!row.field_keys.length || row.field_keys.some(f => !isPracticeField(f) || !allowed.includes(f)) || new Set(row.field_keys).size !== row.field_keys.length) errors.push("Neplatný, duplicitní nebo nepovolený obor.");
+  return errors;
+}
+export function workplaceInvitation(origin: string, token: string, expires: string) {
+  if (!/^[a-f0-9]{64}$/.test(token) || !Number.isFinite(Date.parse(expires))) throw new Error("Příprava pozvánky nevrátila platný odkaz.");
+  const url = `${new URL(origin).origin}/praxe/pozvanka#${token}`;
+  return { url, text: `Pozvánka provozovny k Digitálnímu deníku Bezli: ${url}\nPlatnost do ${new Date(expires).toLocaleString("cs-CZ", {timeZone:"Europe/Prague"})}. Přijetí zatím není dostupné.` };
+}
 
 /** RFC-style quoted CSV cells, including multiline cells. No files leave the device during preview. */
 export function csvCells(text: string): string[][] {
@@ -46,5 +79,6 @@ export function previewEmployerImport(text: string, allowed: readonly string[], 
 }
 export function agreementState(agreements: readonly { status: string; valid_from: string; valid_to: string | null; created_at: string }[], day: string) {
   const current = [...agreements].filter(a => a.valid_from <= day && (!a.valid_to || a.valid_to >= day)).sort((a,b) => b.valid_from.localeCompare(a.valid_from) || b.created_at.localeCompare(a.created_at))[0];
-  return current?.status === "signed" ? "signed" : agreements.some(a => a.status === "signed" && a.valid_to && a.valid_to < day) ? "expired" : "missing";
+  if (current) return current.status === "signed" ? "signed" : "missing";
+  return agreements.some(a => a.status === "signed" && a.valid_to && a.valid_to < day) ? "expired" : "missing";
 }

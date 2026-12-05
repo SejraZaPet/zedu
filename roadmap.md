@@ -1,5 +1,12 @@
 # Roadmap
 
+## Samostatný blok ZAMĚSTNAVATELÉ – doplnění 5. 12. 2026
+- [x] DB/RLS transakce prošly: vytvoření, A/B/více oborů, historie, dohody, hash/rotace/expirace/limit pozvánek, archiv/obnova, atomický import/duplicity/limity/UTF-8/HTML/vzorce, helpery a placement; bez trvalých dat.
+- [x] Browser desktop 1280/mobil 390: skutečná relace + simulované zápisy do viditelného výsledku, chyby formuláře, kopírování odkazu/textu, historie a dohody, archiv/obnova, CSV preview/import/HTML, loading/error/retry, filtry a 1205 řádků/stránkování, Tab/Escape focus. Napojení F3 aktivní vs archivované firmy/provozovny a historie prošlo.
+- [x] Opravy s testy: importní guard 0114 bez RLS/grant změn, načítání všech stránek, obnova/kopie textu/viditelné chyby, aktuální missing dohoda, focus návrat, F3 archiv firmy; 42 cílených testů a lint dotčených souborů prošly, build OK. Konečné počty shodné s výchozími, F2/placements 0, modul 1 a Tynino přiřazení 1 ponechány. Podrobná samostatná tabulka v .lovable/plan/zamestnavatele-audit-2026-12-05.md.
+- [x] Celá unit sada po doplnění: 2155 prošlo / stejných 13 předexistujících selhání, 363 souborů; nová regrese zaměstnavatelů žádné selhání. Zápisové zákazy pěti neoprávněných identit transakčně prošly.
+- [ ] Jednorázové přijetí pozvánky čeká F2b/účty (zakázané); jedinečný název firmy bez IČO vyžaduje rozhodnutí Tyny, žádná nová unikátnost zavedena. Úplná měřená přístupnost a ostrý browser zápis zůstávají neověřené (zápisy simulované dle schválení).
+
 ## Kompletní audit deníku – 5. 12. 2026
 - [x] Celá unit sada: 2144 prošlo / stejných 13 původních selhání mimo deník; lint 4577 chyb / 209 varování, automatické sestavení OK. Samostatný typecheck/produkční příkaz neproveden kvůli pravidlům platformy.
 - [x] 0112 schválené odebrání EXECUTE dvou triggerů ověřeno; úplný rollback v auditním plánu.
