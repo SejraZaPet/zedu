@@ -8279,6 +8279,76 @@ export type Database = {
           },
         ]
       }
+      student_practice_field_history: {
+        Row: {
+          changed_at: string
+          changed_by: string
+          class_id: string
+          id: string
+          new_field: string
+          old_field: string | null
+          school_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by: string
+          class_id: string
+          id?: string
+          new_field: string
+          old_field?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string
+          class_id?: string
+          id?: string
+          new_field?: string
+          old_field?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      student_practice_fields: {
+        Row: {
+          assigned_at: string
+          assigned_by: string
+          class_id: string
+          field_key: string
+          school_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          assigned_by: string
+          class_id: string
+          field_key: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string
+          class_id?: string
+          field_key?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_practice_fields_class_id_field_key_fkey"
+            columns: ["class_id", "field_key"]
+            isOneToOne: false
+            referencedRelation: "class_practice_fields"
+            referencedColumns: ["class_id", "field_key"]
+          },
+        ]
+      }
       student_practice_overrides: {
         Row: {
           class_id: string
@@ -11112,6 +11182,10 @@ export type Database = {
         Args: { _teacher_id: string; _textbook_id: string }
         Returns: boolean
       }
+      practice_assign_student_fields: {
+        Args: { p_class: string; p_field: string; p_students: string[] }
+        Returns: number
+      }
       practice_attachment_read: { Args: { p_entry: string }; Returns: boolean }
       practice_attachment_register: {
         Args: {
@@ -11166,6 +11240,19 @@ export type Database = {
       }
       practice_employer_school: { Args: { p_school: string }; Returns: boolean }
       practice_employer_site: { Args: { p_site: string }; Returns: boolean }
+      practice_field_row_visible: {
+        Args: {
+          p_class: string
+          p_field: string
+          p_school: string
+          p_student: string
+        }
+        Returns: boolean
+      }
+      practice_is_lead_for_student: {
+        Args: { p_class: string; p_student: string; p_user: string }
+        Returns: boolean
+      }
       practice_review_read: { Args: { p_week: string }; Returns: boolean }
       practice_review_write: { Args: { p_week: string }; Returns: boolean }
       practice_rotation_manage: { Args: { p_class: string }; Returns: boolean }
@@ -11180,6 +11267,10 @@ export type Database = {
       practice_student_active: {
         Args: { _class_id: string; _day?: string; _student_id: string }
         Returns: boolean
+      }
+      practice_student_field: {
+        Args: { p_class: string; p_student: string }
+        Returns: string
       }
       prepare_practice_workplace_invitation: {
         Args: { p_workplace: string }

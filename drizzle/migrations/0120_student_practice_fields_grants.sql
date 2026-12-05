@@ -1,0 +1,2 @@
+REVOKE ALL ON public.student_practice_fields, public.student_practice_field_history FROM anon, authenticated;
+GRANT SELECT ON public.student_practice_fields, public.student_practice_field_history TO authenticated;

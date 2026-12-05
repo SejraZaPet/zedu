@@ -608,3 +608,4 @@
 - Souhrn aktuálního běhu: .lovable/plan/denik-0-5-vysledky-2026-12-05.md. Otevřené body čekají na nasazení příloh, dostupný návrh/připojení pro zaměstnavatele, povolení změny week validátoru a plánované hodiny. Zůstatek 65,41; odhad 63–120 kreditů.
 
 - [x] Deník: rozepsané formuláře zaměstnavatelů/CSV nemizí při návratu do okna ani obnově přihlášení (koncept v sessionStorage).
+- [x] Deník: obor každého žáka ve třídě – hromadné přiřazení (etapa A). Etapa B (omezení Vedoucího OV ve frontě/přehledech/PDF podle oboru žáka) čeká na schválení změn existujících funkcí.

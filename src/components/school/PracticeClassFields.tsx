@@ -67,6 +67,7 @@ export default function PracticeClassFields({ classId, schoolId, actor, current,
     <div className="grid gap-2 sm:grid-cols-2">{PRACTICE_FIELDS.map(f => { const id = `cf-${classId}-${f.value}`; return <div key={f.value} className="flex items-center gap-2">
       <Checkbox id={id} checked={selected.includes(f.value)} disabled={busy} onCheckedChange={v => setSelected(s => v === true ? [...new Set([...s, f.value])] : s.filter(x => x !== f.value))} />
       <Label htmlFor={id} className="font-normal">{f.label}</Label></div>; })}</div>
+    {current.length === 1 && selected.length > 1 && <p role="note" className="text-sm text-muted-foreground">Po uložení budou žáci třídy bez oboru (nyní {practiceFieldLabel(current[0])}), dokud jim ho neurčíte v sekci Obory žáků.</p>}
     <Button disabled={busy || !dirty} onClick={() => void save()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Uložit obory</Button>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}

@@ -834,6 +834,20 @@
       "when": 1796502240016,
       "tag": "0118_practice_diary_private_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796505339483,
+      "tag": "0119_student_practice_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796505495858,
+      "tag": "0120_student_practice_fields_grants",
+      "breakpoints": true
     }
   ]
 }
