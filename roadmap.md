@@ -1,5 +1,15 @@
 # Roadmap
 
+## Schválené navazující změny A–E – 5. 12. 2026, 22:54 UTC
+- Pořadí výslovně až po dokončení předchozí aktivace. Aktuální blokátor: chybí PRACTICE_PORTAL_PEPPER; server portálu ještě není aktivován. Nežádat opakované schválení A–E.
+- [ ] A: vrácení týdne s důvodem, úpravy a nové odeslání, historie stavů, potvrzený týden uzamčený.
+- [ ] B: závazné potvrzení portálu do týdnů/hodnocení/fronty/žákovského čtení/PDF; třídní jen docházka.
+- [ ] C: přesun se zkrácením původního období a zachováním historie bez mazání.
+- [ ] D: třídní přiřazuje pouze vlastní třídu a shodný efektivní obor žáka/pracoviště, RPC i pravidla.
+- [ ] E: Vedoucí OV pouze vlastní efektivní obory ve frontě/hodnocení/přehledech/docházce/PDF; nepřiřazené žáky víceoborových tříd vedení/admin; třídní obor bez hodnocení.
+- Před každým zásahem uložit původní/novou definici a rollback do .lovable/plan, skutečné transakční testy před aplikací. Zachovat demo/anon ochrany a skutečné řádky. Bez publikace a AGENTS.md; mimo tento rozsah existující objekty neměnit.
+- Zatím změněna pouze fronta práce; žádné aplikační/DB změny A–E ani testy A–E neprovedeny.
+
 ## Aktivace nových objektů deníku – 5. 12. 2026
 - [x] Kontrola katalogu a SQL; aplikovány 0124/0125 a oprava pouze nové funkce 0126. Kontakty 0123 a obory 0119/0120 již existovaly, pouze ověřeny.
 - [x] Skutečné granty/RLS a poradce; ROLLBACK 150 žáků, kontakty, PIN, potvrzení 4h, A/B, replay/zrušení, demo/anon. Testovací tabulky po návratu 0; obory 6 a role 24 beze změny. 45 unit + 18 Deno, check a automatický build OK.
