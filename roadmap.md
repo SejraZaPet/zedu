@@ -1,11 +1,11 @@
 ## Pokračování 6. 12. 2026 – portál, role, A/B/C/E
-- [ ] 1: Klíč ověřen pouze názvem; přesun serveru, skutečný HTTP/PIN/browser test a úklid vlastních testovacích řádků.
-- [ ] 2: Znovu ověřit opravu 0127: třídní nepřiřazuje; OV vlastní obor, vedení/admin školy, demo/anon.
+- [ ] 1: Klíč ověřen pouze názvem; server přesunut (d42f63e9), explicitní veřejné verify_jwt=false. BLOKÁTOR: skutečný endpoint opakovaně 404; HTTP/PIN/žák/potvrzení neověřeno. Browser 1280/390 pouze bezpečné nedostupné hlášení, bez přetečení. Ruční deploy ani publikace se nespouštěly.
+- [x] 2: Oprava 0127 znovu ověřena skutečnou transakcí ROLLBACK: třídní obě přiřazení odmítnut/obory čte; OV vlastní OK/cizí odmítnut/nepřeřadí; vedení/admin OK, demo/anon odmítnut. QA třída/firma/pracoviště 0, obory 6/role 24. UI/manuály již sjednocené, bez další změny rolí.
 - [ ] 3A: Definice + rollback, test před aplikací; vrácení/opětovné odeslání.
 - [ ] 3B: Definice + rollback, test před aplikací; závazné potvrzení do fronty/žáka/PDF, soukromí třídního.
 - [ ] 3C: Definice + rollback, test před aplikací; přesun bez ztráty historie.
 - [ ] 3E: Definice + rollback, test před aplikací; efektivní obor napříč přístupy.
-- [ ] Závěrečné ověření a seznam commitů; zastavit pod 10 kreditů. Bez publikace a změny AGENTS.md.
+- [x] Hlášení `.lovable/plan/practice-continuation/result.md`; 45 unit + 10 Deno, Deno check a automatické sestavení OK. A/B/C/E NEZAHÁJENO kvůli neověřenému kroku 1. Průběžná spotřeba 3,60/zůstatek 54,48. Bez publikace, ručního deploy a změny AGENTS.md.
 
 # Roadmap
 
@@ -16,7 +16,7 @@
 - A/B/C/E stále čekají pořadí aktivace portálu; D definitivně zrušen.
 
 ## Schválené navazující změny A–E – 5. 12. 2026, 22:54 UTC
-- Pořadí výslovně až po dokončení předchozí aktivace. Aktuální blokátor: chybí PRACTICE_PORTAL_PEPPER; server portálu ještě není aktivován. Nežádat opakované schválení A–E.
+- Pořadí výslovně až po dokončení předchozí aktivace. Aktuální blokátor po 6. 12.: klíč existuje a server je v cílové složce, ale skutečný endpoint vrací 404; dokončení kroku 1 neověřené. Nežádat opakované schválení A–E.
 - [ ] A: vrácení týdne s důvodem, úpravy a nové odeslání, historie stavů, potvrzený týden uzamčený.
 - [ ] B: závazné potvrzení portálu do týdnů/hodnocení/fronty/žákovského čtení/PDF; třídní jen docházka.
 - [ ] C: přesun se zkrácením původního období a zachováním historie bez mazání.
@@ -28,7 +28,7 @@
 ## Aktivace nových objektů deníku – 5. 12. 2026
 - [x] Kontrola katalogu a SQL; aplikovány 0124/0125 a oprava pouze nové funkce 0126. Kontakty 0123 a obory 0119/0120 již existovaly, pouze ověřeny.
 - [x] Skutečné granty/RLS a poradce; ROLLBACK 150 žáků, kontakty, PIN, potvrzení 4h, A/B, replay/zrušení, demo/anon. Testovací tabulky po návratu 0; obory 6 a role 24 beze změny. 45 unit + 18 Deno, check a automatický build OK.
-- [ ] Aktivace serveru až po zadání PRACTICE_PORTAL_PEPPER Tynou; zabezpečený formulář není nabízen.
+- [ ] Server přesunut d42f63e9 po ověření přítomnosti klíče; skutečný endpoint 404, dokončení čeká ověřitelné automatické zpřístupnění. Ruční deploy nebyl volán.
 - [x] Report `.lovable/plan/practice-activation/result.md`, průběžné kredity 11,70 / zůstatek 69,25; bez publikace, AGENTS.md a propojení starých hodnocení.
 - [ ] practice_end_workplace_student neaktivována: obsahuje UPDATE původní practice_placements; dle posledního zákazu pouze vypsána.
 
