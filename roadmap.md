@@ -1,3 +1,9 @@
+## České řazení žáků – před A/B/C/E, 6. 12. 2026
+- [x] Jedna sdílená pomocná funkce pro „Příjmení Jméno“, české řazení a prázdná příjmení na konci; jednotkové testy zadaných příkladů.
+- [x] Nasazeno v celém deníku: obory, pracoviště a historie, turnusy, fronta, přehledy/PDF, portál i školní seznam. Bez SQL/RPC změn; QR list nadále bez jmen.
+- [x] Zmapováno 24 dalších seznamů; mimo deník žádná změna. Navazující bezpečná etapa čeká na rozhodnutí Tyny, inventura je v `.lovable/plan/student-name-sorting/result.md`.
+- [x] 155/155 logických testů, ESLint/diff check, automatické sestavení OK; browser 1280/390 pro přehled/PDF, frontu, obory/pracoviště a portál. České hlášení připraveno; samostatný commit, bez publikace a AGENTS.md.
+
 ## Pokračování 6. 12. 2026 – portál, role, A/B/C/E
 - [ ] 1: Klíč ověřen pouze názvem; server přesunut (d42f63e9), explicitní veřejné verify_jwt=false. BLOKÁTOR: skutečný endpoint opakovaně 404; HTTP/PIN/žák/potvrzení neověřeno. Browser 1280/390 pouze bezpečné nedostupné hlášení, bez přetečení. Ruční deploy ani publikace se nespouštěly.
 - [x] 2: Oprava 0127 znovu ověřena skutečnou transakcí ROLLBACK: třídní obě přiřazení odmítnut/obory čte; OV vlastní OK/cizí odmítnut/nepřeřadí; vedení/admin OK, demo/anon odmítnut. QA třída/firma/pracoviště 0, obory 6/role 24. UI/manuály již sjednocené, bez další změny rolí.

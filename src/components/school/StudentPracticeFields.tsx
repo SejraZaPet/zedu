@@ -10,8 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { practiceFieldLabel, parsePracticeAccess, emptyPracticeAccess, practiceAssignmentFields } from "@/lib/practice-permissions";
 import { effectiveStudentField, filterStudents, selectAllState, toggleAll, overwrittenCount } from "@/lib/student-practice-fields";
+import { compareStudents, normalizeStudentName } from "@/lib/student-name";
 
-type Row = { id: string; name: string };
+type Row = { id: string; name: string; first_name: string; last_name: string; email: string };
 
 export default function StudentPracticeFields({ classId, schoolId, fields }: { classId: string; schoolId: string; fields: string[] }) {
   const { user, role, viewAsRole } = useAuth();
@@ -43,7 +44,7 @@ export default function StudentPracticeFields({ classId, schoolId, fields }: { c
         supabase.from("student_practice_fields").select("student_id,field_key").eq("class_id", classId),
       ]);
       if (profiles.error || current.error) throw new Error("load");
-      setRows((profiles.data ?? []).map(p => ({ id: p.id, name: [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "Žák" })).sort((a, b) => a.name.localeCompare(b.name, "cs")));
+      setRows((profiles.data ?? []).map(p => normalizeStudentName({ id: p.id, first_name: p.first_name, last_name: p.last_name, email: p.email })).sort(compareStudents));
       setAssigned(Object.fromEntries((current.data ?? []).map(r => [r.student_id, r.field_key])));
     } catch { setError("Žáky a jejich obory se nepodařilo načíst. Zkuste to znovu."); }
     finally { setLoaded(true); }

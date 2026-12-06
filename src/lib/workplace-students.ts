@@ -1,6 +1,7 @@
 import { matchesSearch } from "./picker-search";
+import { compareStudents, normalizeStudentName, type StudentNameLike } from "./student-name";
 
-export interface WorkplaceStudent { student_id: string; class_id: string; class_name: string; name: string; field_key: string | null; period_to: string | null }
+export interface WorkplaceStudent extends StudentNameLike { student_id: string; class_id: string; class_name: string; name: string; field_key: string | null; period_to: string | null }
 export interface WorkplaceAssignment { id: string; student_id: string; class_id: string; workplace_id: string; valid_from: string; valid_to: string; ended_at: string | null }
 export interface WorkplaceOption { id: string; name: string; field_keys: string[] }
 export interface WorkplaceStudentData { students: WorkplaceStudent[]; placements: WorkplaceAssignment[]; workplaces: WorkplaceOption[] }
@@ -9,7 +10,7 @@ export const overlapsWorkplace = (a: WorkplaceAssignment, from: string, to: stri
 export function workplaceCandidates(data: WorkplaceStudentData, fields: string[], classes: string[], search: string, onlyUnassigned: boolean, from: string, to: string): WorkplaceStudent[] {
   // Ambiguous membership is not silently assigned to an arbitrary class.
   const matching = data.students.filter(s => !!s.field_key && fields.includes(s.field_key));
-  return matching.filter(s => matching.filter(r => r.student_id === s.student_id).length === 1 && (!classes.length || classes.includes(s.class_id)) && matchesSearch(search, s.name) && (!onlyUnassigned || !data.placements.some(a => a.student_id === s.student_id && overlapsWorkplace(a, from, to))));
+  return matching.filter(s => matching.filter(r => r.student_id === s.student_id).length === 1 && (!classes.length || classes.includes(s.class_id)) && matchesSearch(search, s.name) && (!onlyUnassigned || !data.placements.some(a => a.student_id === s.student_id && overlapsWorkplace(a, from, to)))).map(normalizeStudentName).sort(compareStudents);
 }
 export function schoolYearEnd(today: string): string {
   const year = Number(today.slice(0, 4));

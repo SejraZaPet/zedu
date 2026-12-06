@@ -30,7 +30,7 @@ async def main():
    await page.get_by_label('PIN z přístupového listu').fill(pin)
    await page.get_by_role('button',name='Přihlásit se PINem').click()
    await expect(page.get_by_role('heading',name='Žáci na pracovišti',exact=True)).to_be_visible()
-   await expect(page.get_by_role('heading',name='Testovací žák A',exact=True)).to_be_visible()
+   await expect(page.get_by_role('heading',name='A Testovací žák',exact=True)).to_be_visible()
    assert await page.get_by_text('Testovací žák B',exact=True).count()==0
    assert await page.get_by_text('Demo žák',exact=True).count()==0
    await page.screenshot(path=str(OUT/f'students-{width}.png'))

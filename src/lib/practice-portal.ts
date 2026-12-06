@@ -1,8 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { StudentNameLike } from './student-name';
 export const PORTAL_SESSION_KEY='bezli:practice-workplace-session:v1';
 export const PORTAL_IDLE_MS=30*60000;
 export const PORTAL_FAILURE='Přístup se nepodařilo ověřit. Zkontrolujte přístupový list nebo kontaktujte školu. Po opakovaných pokusech vyčkejte 10 minut.';
-export type PortalStudent={id:string;name:string;class_name:string;valid_from:string;valid_to:string};
+export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:string;valid_from:string;valid_to:string};
 export type PortalConfirmation={grade:number;evaluation:string;responsible_name:string;confirmed_hours:number;created_at:string};
 export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string}[];confirmation:PortalConfirmation|null};
 export type PortalResult={ok:boolean;session?:string;workplace_name?:string;students?:PortalStudent[];weeks?:PortalWeek[];confirmation?:PortalConfirmation;state?:string;token?:string;pin?:string;expires_at?:string};
