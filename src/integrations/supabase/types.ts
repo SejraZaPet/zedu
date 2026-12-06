@@ -11650,6 +11650,10 @@ export type Database = {
       }
       practice_employer_school: { Args: { p_school: string }; Returns: boolean }
       practice_employer_site: { Args: { p_site: string }; Returns: boolean }
+      practice_end_workplace_student: {
+        Args: { p_placement: string }
+        Returns: undefined
+      }
       practice_field_row_visible: {
         Args: {
           p_class: string
@@ -11666,6 +11670,15 @@ export type Database = {
       practice_is_lead_for_student: {
         Args: { p_class: string; p_student: string; p_user: string }
         Returns: boolean
+      }
+      practice_move_students: {
+        Args: {
+          p_from: string
+          p_students: string[]
+          p_to: string
+          p_workplace: string
+        }
+        Returns: Json
       }
       practice_portal_command: {
         Args: { p_action: string; p_data: Json }

@@ -1,3 +1,10 @@
+## NEJVYŠŠÍ PRIORITA: ukončení, přesun a období pracoviště – 6. 12. 2026
+- [x] Ověřena chybějící ostrá RPC; původní validátor/čtečka, nové definice a rollback SQL jsou v `.lovable/plan/practice-placement-actions/`.
+- [x] Aktivovány `practice_end_workplace_student` a atomické `practice_move_students` v 0133/0134; pouze zkrácení/ukončení aktivního placementu, historie a identity zachovány. OV jen obor pracoviště, vedení/admin; třídní/demo/anon odmítnuti.
+- [x] Přidány „Přesunout jinam“ a „Změnit období“, capabilities z DB a srozumitelná chyba bez technického textu.
+- [x] Skutečné vrácené transakce: ukončení, přesun 1/50, změna období, překryv, cizí obor, třídní/demo/anon a zákaz změn identity/prodloužení. 16/16 testů, typy, lint, build a browser 1280/390 prošly.
+- [x] Placement `794a47e3-c4e2-4791-b666-43552ff7608c` ani jiná data Tyny nezměněna; řádek už byl před migrací ukončen. UPDATE na Č3.A je pouze textový návrh. Bez publikace, deploye a AGENTS.md.
+
 ## PRIORITA: české řazení všech 24 seznamů, členové třídy a škola žáka – 6. 12. 2026
 - [x] Použito sdílené `student-name.ts` na všech 24 inventarizovaných místech; žebříčky, náhodné skupiny, časové fronty, pořadí pokusů a schémata CSV zachovány.
 - [x] ClassMembersDialog: české klientské řazení a „Příjmení Jméno“ v Členech/Přidat, hledání bez diakritiky, kompletní stránkování kandidátů a skutečný žák mimo školu v nabídce.
@@ -29,7 +36,7 @@
 - [x] 2: Oprava 0127 znovu ověřena skutečnou transakcí ROLLBACK: třídní obě přiřazení odmítnut/obory čte; OV vlastní OK/cizí odmítnut/nepřeřadí; vedení/admin OK, demo/anon odmítnut. QA třída/firma/pracoviště 0, obory 6/role 24. UI/manuály již sjednocené, bez další změny rolí.
 - [ ] 3A: Definice + rollback, test před aplikací; vrácení/opětovné odeslání.
 - [ ] 3B: Definice + rollback, test před aplikací; závazné potvrzení do fronty/žáka/PDF, soukromí třídního.
-- [ ] 3C: Definice + rollback, test před aplikací; přesun bez ztráty historie.
+- [x] 3C: Definice + rollback, vrácené testy; přesun bez ztráty historie aktivován 0133/0134.
 - [ ] 3E: Definice + rollback, test před aplikací; efektivní obor napříč přístupy.
 - [x] Hlášení `.lovable/plan/practice-continuation/result.md`; 45 unit + 10 Deno, Deno check a automatické sestavení OK. A/B/C/E NEZAHÁJENO kvůli neověřenému kroku 1. Průběžná spotřeba 3,60/zůstatek 54,48. Bez publikace, ručního deploy a změny AGENTS.md.
 
@@ -59,7 +66,7 @@
 - Pořadí výslovně až po dokončení předchozí aktivace. Aktuální blokátor po 6. 12.: klíč existuje a server je v cílové složce, ale skutečný endpoint vrací 404; dokončení kroku 1 neověřené. Nežádat opakované schválení A–E.
 - [ ] A: vrácení týdne s důvodem, úpravy a nové odeslání, historie stavů, potvrzený týden uzamčený.
 - [ ] B: závazné potvrzení portálu do týdnů/hodnocení/fronty/žákovského čtení/PDF; třídní jen docházka.
-- [ ] C: přesun se zkrácením původního období a zachováním historie bez mazání.
+- [x] C: přesun se zkrácením původního období a zachováním historie bez mazání aktivován 0133/0134.
 - [x] D ZRUŠEN Tynou 23:03 UTC: třídní nepřiřazuje nic; žádné rozšiřování původních pravidel pro třídního.
 - [ ] E: Vedoucí OV pouze vlastní efektivní obory ve frontě/hodnocení/přehledech/docházce/PDF; nepřiřazené žáky víceoborových tříd vedení/admin; třídní obor bez hodnocení.
 - Před každým zásahem uložit původní/novou definici a rollback do .lovable/plan, skutečné transakční testy před aplikací. Zachovat demo/anon ochrany a skutečné řádky. Bez publikace a AGENTS.md; mimo tento rozsah existující objekty neměnit.
@@ -70,14 +77,14 @@
 - [x] Skutečné granty/RLS a poradce; ROLLBACK 150 žáků, kontakty, PIN, potvrzení 4h, A/B, replay/zrušení, demo/anon. Testovací tabulky po návratu 0; obory 6 a role 24 beze změny. 45 unit + 18 Deno, check a automatický build OK.
 - [ ] Server přesunut d42f63e9 po ověření přítomnosti klíče; skutečný endpoint 404, dokončení čeká ověřitelné automatické zpřístupnění. Ruční deploy nebyl volán.
 - [x] Report `.lovable/plan/practice-activation/result.md`, průběžné kredity 11,70 / zůstatek 69,25; bez publikace, AGENTS.md a propojení starých hodnocení.
-- [ ] practice_end_workplace_student neaktivována: obsahuje UPDATE původní practice_placements; dle posledního zákazu pouze vypsána.
+- [x] practice_end_workplace_student aktivována se schváleným zkrácením/ukončením původní practice_placements v 0133; bez mazání a změn existujících dat.
 
 ## Hromadné přiřazování u pracoviště – 5. 12. 2026
 - [x] Nové čtecí a hromadné funkce jen jako návrh a místní ROLLBACK; původní objekty beze změny.
 - [x] Přidat žáky u pracoviště, obor/třída/jméno/bez pracoviště, období, počty a historie; odkaz místo starého formuláře. Bez aktivovaných RPC je ovládání bezpečně vypnuté.
 - [x] 72 unit/regresních testů, místní SQL ROLLBACK (150 žáků, atomické selhání, obor/škola, role, 501 odmítnuto, demo/anon, expirace modulu, ukončení/historie a prokázaný blok přesunu), browser 1280/390 se simulovanými zápisy, lint nových souborů a automatické sestavení OK. Report připraven, commit na konci.
 - [x] Čtecí a hromadné přiřazovací RPC aktivovány 0125; ukončovací RPC neaktivována kvůli UPDATE původní tabulky (viz aktivace výše).
-- [ ] Přesun se zkrácením původního valid_to blokuje existující practice_rotation_validate a čtečky ukončených řádků; vyžaduje schválení změn existujících objektů. Funkce konflikt bezpečně odmítá.
+- [x] Schválený přesun zkracuje původní valid_to v 0133/0134 a čtečka ukončené řádky zobrazuje; konflikt, identity a historie zůstávají chráněné.
 - [x] Vstup třídního do přiřazování zrušen opravou zadání 23:03 UTC; třídní jen docházka a obor, bez hodnocení.
 
 ## Izolace náhledu školního admina – 5. 12. 2026

@@ -4,8 +4,11 @@ import { compareStudents, normalizeStudentName, type StudentNameLike } from "./s
 export interface WorkplaceStudent extends StudentNameLike { student_id: string; class_id: string; class_name: string; name: string; field_key: string | null; period_to: string | null }
 export interface WorkplaceAssignment { id: string; student_id: string; class_id: string; workplace_id: string; valid_from: string; valid_to: string; ended_at: string | null; class_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null }
 export interface WorkplaceOption { id: string; name: string; field_keys: string[] }
-export interface WorkplaceStudentData { students: WorkplaceStudent[]; placements: WorkplaceAssignment[]; workplaces: WorkplaceOption[] }
+export interface WorkplaceActionCapabilities { end: boolean; move: boolean }
+export interface WorkplaceStudentData { students: WorkplaceStudent[]; placements: WorkplaceAssignment[]; workplaces: WorkplaceOption[]; capabilities?: WorkplaceActionCapabilities }
 export const emptyWorkplaceData = (): WorkplaceStudentData => ({ students: [], placements: [], workplaces: [] });
+export const workplaceActionCapabilities = (data?: WorkplaceStudentData): WorkplaceActionCapabilities => ({ end: data?.capabilities?.end === true, move: data?.capabilities?.move === true });
+export const workplaceActionError = () => "Akci se nepodařilo provést, zkuste to znovu.";
 export const overlapsWorkplace = (a: WorkplaceAssignment, from: string, to: string) => !a.ended_at && a.valid_from <= to && a.valid_to >= from;
 export function workplaceCandidates(data: WorkplaceStudentData, fields: string[], classes: string[], search: string, onlyUnassigned: boolean, from: string, to: string): WorkplaceStudent[] {
   // Apply the teacher's class choice before deduplicating students in several classes.
@@ -30,4 +33,8 @@ export function defaultWorkplaceEnd(today: string, students: WorkplaceStudent[])
 }
 export function workplaceConflicts(data: WorkplaceStudentData, selected: string[], from: string, to: string): WorkplaceAssignment[] {
   return data.placements.filter(a => selected.includes(a.student_id) && overlapsWorkplace(a, from, to));
+}
+export function workplaceMoveTargets(data: WorkplaceStudentData, student: WorkplaceStudent, currentWorkplaceId: string, assignableFields: string[]): WorkplaceOption[] {
+  if (!student.field_key || !assignableFields.includes(student.field_key)) return [];
+  return data.workplaces.filter(w => w.id !== currentWorkplaceId && w.field_keys.includes(student.field_key as string));
 }
