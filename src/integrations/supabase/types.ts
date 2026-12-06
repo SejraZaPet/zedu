@@ -11575,6 +11575,17 @@ export type Database = {
         }
         Returns: number
       }
+      practice_assign_students_to_workplace_classes: {
+        Args: {
+          p_classes: string[]
+          p_from: string
+          p_move?: boolean
+          p_students: string[]
+          p_to: string
+          p_workplace: string
+        }
+        Returns: number
+      }
       practice_attachment_read: { Args: { p_entry: string }; Returns: boolean }
       practice_attachment_register: {
         Args: {

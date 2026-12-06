@@ -35,6 +35,13 @@
 
 # Roadmap
 
+## Přednost 6. 12. 2026: správná třída placementu, viditelnost a žákovský deník
+
+- [x] Původní funkce členství při výběru vyžadovala, ale UI výběr třídy nepředávalo a chyběla závěrečná kontrola; nová funkce/UI zapisuje jen ověřenou členskou třídu se shodným oborem. Historický INSERT Č2.A bez auditu nejde zpětně prokázat.
+- [x] Aktuální i historické placementy se zobrazí bez podmínky shody třídy a s varováním; řádek 794a47e3… zůstal beze změny, UPDATE na Č3.A je pouze textový návrh.
+- [x] Správa třídy vysvětluje obor+období a tlačítko přesune fokus na nastavení; žákovská dlaždice zůstává podle původních pravidel.
+- [x] Reálný DB rollback prošel: odmítnutí Č2.A, zápis Č3.A, dlaždice po období, viditelný původní placement; po návratu 0 dočasných řádků. 15/15 testů, lint, typy, build a browser 1280/390 OK. Hlášení `.lovable/plan/practice-placement-membership/result.md`.
+
 ## Korekce 6. 12. 2026: technický účet náhledu a běžní testovací žáci
 
 - [x] Technický účet `f5e87e00-4b0f-4ebc-9346-f2186d9101fe` nepoužívat jako žáka; připraven bez aktivace návrh opravy čtyř nových funkcí, která obnoví vyloučení `is_preview_student`.

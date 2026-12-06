@@ -918,6 +918,20 @@
       "when": 1796538657188,
       "tag": "0130_allow_requested_preview_student_in_practice_rosters",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1796541547238,
+      "tag": "0131_practice_placement_membership_and_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1796541581571,
+      "tag": "0132_practice_workplace_data_demo_guard_fix",
+      "breakpoints": true
     }
   ]
 }

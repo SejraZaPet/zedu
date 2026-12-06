@@ -12,7 +12,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ArrowRightLeft, UserPlus, UserMinus } from "lucide-react";
 import { practiceToday, dateRangeValid, practiceFieldLabel, parsePracticeAccess, emptyPracticeAccess, practiceAssignmentFields } from "@/lib/practice-permissions";
 import { selectAllState, toggleAll } from "@/lib/student-practice-fields";
-import { defaultWorkplaceEnd, schoolYearEnd, workplaceCandidates, workplaceConflicts, overlapsWorkplace, type WorkplaceStudentData } from "@/lib/workplace-students";
+import { defaultWorkplaceEnd, schoolYearEnd, workplaceCandidates, workplaceConflicts, overlapsWorkplace, placementClassMismatch, type WorkplaceStudentData } from "@/lib/workplace-students";
 import { compareStudents, formatStudentName, normalizeStudentName } from "@/lib/student-name";
 
 // New RPCs are kept outside generated types until their approved activation.
@@ -41,8 +41,8 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
   const matching = useMemo(() => data?.students.filter(s => !!s.field_key && assignableFields.includes(s.field_key)) ?? [], [data, assignableFields]);
   const visible = data ? workplaceCandidates(data, assignableFields, classes, search, onlyFree, from, to) : [];
   const studentFor = (assignment: WorkplaceStudentData["placements"][number]) => {
-    const student = data?.students.find(s => s.student_id === assignment.student_id && s.class_id === assignment.class_id);
-    return student ? normalizeStudentName(student) : { student_id: assignment.student_id, first_name: "", last_name: "", name: "Dřívější žák" };
+    const student = data?.students.find(s => s.student_id === assignment.student_id);
+    return student ? normalizeStudentName(student) : normalizeStudentName({ student_id: assignment.student_id, first_name: assignment.first_name ?? "", last_name: assignment.last_name ?? "", email: assignment.email, name: "Dřívější žák" });
   };
   const byStudent = (a: WorkplaceStudentData["placements"][number], b: WorkplaceStudentData["placements"][number]) => compareStudents(studentFor(a), studentFor(b)) || a.valid_from.localeCompare(b.valid_from) || a.id.localeCompare(b.id);
   const current = data?.placements.filter(a => a.workplace_id === workplaceId && overlapsWorkplace(a, practiceToday(), practiceToday())).sort(byStudent) ?? [];
@@ -58,9 +58,11 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
     if (!canAssign) return;
     if (!dateRangeValid(from, to) || !selected.size || selected.size > 500) { setError("Vyberte žáky a platné období (nejvýše 500 žáků)."); return; }
     if (conflicts.length) { setMoveWarning(true); return; }
+    const chosen = data ? workplaceCandidates(data, assignableFields, classes, "", false, from, to).filter(s => selected.has(s.student_id)) : [];
+    if (chosen.length !== selected.size) { setError("Obnovte výběr třídy. U každého žáka musí být ověřena třída, kde je členem."); return; }
     setBusy(true); setError("");
     try {
-      const r = await rpc("practice_assign_students_to_workplace", { p_workplace: workplaceId, p_students: [...selected], p_from: from, p_to: to, p_move: false });
+      const r = await rpc("practice_assign_students_to_workplace_classes", { p_workplace: workplaceId, p_students: chosen.map(s => s.student_id), p_classes: chosen.map(s => s.class_id), p_from: from, p_to: to, p_move: false });
       if (r.error) throw new Error(r.error.message);
       await query.refetch(); setNotice(`Přidáno žáků: ${r.data}.`); setOpen(false); setSelected(new Set());
     } catch (e) { setError(e instanceof Error ? e.message : "Přiřazení se nepodařilo uložit."); } finally { setBusy(false); }
@@ -74,10 +76,10 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
   return <section className="space-y-3 border-t border-border pt-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">Aktuálně zde: {query.isPending ? "…" : query.isError ? "—" : current.length} žáků</span>{canAssign && <Button variant="outline" size="sm" disabled={archived || !data || busy} onClick={() => enter()}><UserPlus className="mr-2 h-4 w-4" />Přidat žáky</Button>}</div>
     {query.isError && <p className="text-sm text-muted-foreground">Hromadné přiřazování zatím není aktivované.</p>}{notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}{error && !open && <p role="alert" className="text-destructive">{error}</p>}
-    {current.map(a => <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"><div><strong className="text-sm">{formatStudentName(studentFor(a))}</strong><p className="text-xs text-muted-foreground">{a.valid_from} – {a.valid_to}</p></div>{canAssign && <div className="flex gap-2"><Button size="sm" variant="ghost" onClick={() => setMoveWarning(true)}><ArrowRightLeft className="mr-1 h-4 w-4" />Přesunout jinam</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => setEnding(a.id)}><UserMinus className="mr-1 h-4 w-4" />Ukončit</Button></div>}</div>)}
+    {current.map(a => <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"><div><strong className="text-sm">{formatStudentName(studentFor(a))}</strong><p className="text-xs text-muted-foreground">{a.valid_from} – {a.valid_to}{a.class_name ? ` · ${a.class_name}` : ""}</p>{data && placementClassMismatch(data, a) && <p role="alert" className="text-xs text-destructive">Žák není členem třídy.</p>}</div>{canAssign && <div className="flex gap-2"><Button size="sm" variant="ghost" onClick={() => setMoveWarning(true)}><ArrowRightLeft className="mr-1 h-4 w-4" />Přesunout jinam</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => setEnding(a.id)}><UserMinus className="mr-1 h-4 w-4" />Ukončit</Button></div>}</div>)}
     {canAssign && data && !archived && classOptions.map(([id, name]) => { const count = workplaceCandidates(data, assignableFields, [id], "", true, practiceToday(), practiceToday()).length; return count > 0 ? <Button key={id} variant="link" size="sm" onClick={() => enter(id)}>{name}: bez pracoviště {count}</Button> : null; })}
     {data && !current.length && <p className="text-sm text-muted-foreground">Pracoviště je nyní bez žáků.</p>}
-    <details><summary className="cursor-pointer text-sm">Historie přiřazení ({history.length})</summary>{history.map(a => <p key={a.id} className="py-1 text-sm">{formatStudentName(studentFor(a))} · {a.valid_from} – {a.valid_to}{a.ended_at ? " · Ukončeno" : " · Plánováno"}</p>)}</details>
+    <details><summary className="cursor-pointer text-sm">Historie přiřazení ({history.length})</summary>{history.map(a => <div key={a.id} className="py-1 text-sm"><p>{formatStudentName(studentFor(a))} · {a.valid_from} – {a.valid_to}{a.ended_at ? " · Ukončeno" : " · Plánováno"}</p>{data && placementClassMismatch(data, a) && <p role="alert" className="text-xs text-destructive">Žák není členem třídy{a.class_name ? ` ${a.class_name}` : ""}.</p>}</div>)}</details>
     <Dialog open={canAssign && open} onOpenChange={value => { if (!busy) setOpen(value); }}><DialogContent className="flex max-h-[92dvh] flex-col gap-3 overflow-hidden sm:max-w-2xl"><DialogHeader><DialogTitle>Přidat žáky</DialogTitle><DialogDescription>{data?.workplaces.find(w => w.id === workplaceId)?.name} · {fields.map(practiceFieldLabel).join(", ")}</DialogDescription></DialogHeader>
       <div className="min-h-0 space-y-4 overflow-y-auto pr-1"><div className="grid grid-cols-2 gap-3"><div><Label htmlFor={`from-${workplaceId}`}>Od</Label><Input id={`from-${workplaceId}`} type="date" value={from} onChange={e => setFrom(e.target.value)} /></div><div><Label htmlFor={`to-${workplaceId}`}>Do</Label><Input id={`to-${workplaceId}`} type="date" value={to} onChange={e => setTo(e.target.value)} /></div></div><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => setTo(defaultWorkplaceEnd(from, matching.filter(s => !classes.length || classes.includes(s.class_id))))}>Do konce období praxe</Button><Button size="sm" variant="outline" onClick={() => setTo(schoolYearEnd(from))}>Do konce školního roku</Button></div>
       <fieldset className="flex flex-wrap gap-3"><legend className="mb-2 text-sm font-medium">Třídy</legend>{classOptions.map(([id, name]) => <Label key={id} className="flex items-center gap-2"><Checkbox checked={classes.includes(id)} onCheckedChange={v => { const next = v === true ? [...classes, id] : classes.filter(c => c !== id); setClasses(next); setTo(defaultWorkplaceEnd(from, matching.filter(s => !next.length || next.includes(s.class_id)))); }} />{name}</Label>)}</fieldset>
