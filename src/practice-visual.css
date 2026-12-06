@@ -69,7 +69,16 @@
 .practice-table-wrap tbody tr:last-child td { border-bottom: 0; }
 .practice-day-row { border: 1px solid var(--practice-border); border-radius: 14px; background: var(--practice-card); padding: 14px; }
 .practice-day-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+.practice-day-row--outside { background: var(--practice-entry); }
 .practice-entry-text { margin-top: 10px; border-radius: 10px; background: var(--practice-entry); padding: 10px 12px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.practice-day-row--outside .practice-entry-text { background: var(--practice-card); }
+.practice-pending-photo { position: relative; width: 76px; height: 76px; }
+.practice-pending-photo > img { width: 100%; height: 100%; border: 1px solid var(--practice-border); border-radius: 10px; object-fit: cover; }
+.practice-pending-photo > button { position: absolute; top: -12px; right: -12px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border: 1px solid var(--practice-border); border-radius: 999px; padding: 0; }
+.practice-pending-photo > button > svg { width: 16px; height: 16px; }
+.practice-attachment-thumb { width: 76px; height: 76px; overflow: hidden; border-radius: 10px; padding: 0; }
+.practice-attachment-thumb > img { width: 100%; height: 100%; object-fit: cover; }
+.practice-week-total { min-width: 0; margin: auto 0; color: var(--practice-muted); }
 .practice-attendance-grid { display: block; }
 .practice-attendance-cards { display: none; }
 .practice-attendance-cell { width: 40px; min-width: 40px; height: 40px; min-height: 40px; border: 1px solid var(--practice-input); border-radius: 10px; padding: 0; font-weight: 700; }

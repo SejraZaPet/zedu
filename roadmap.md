@@ -1,3 +1,8 @@
+## Upřesnění D: zápis přímo v týdnu – 6. 12. 2026
+- [x] Odstraněn horní formulář; všechny plánované dny, přímá úprava, fotky po uložení dne přes stávající službu a původní validace/zámek/odeslání. Uložené dny mimo aktuální turnus zůstávají viditelné.
+- [x] Hero/režim/období z dostupných dat, čipy týdnů, součty, read-only týden, zelené potvrzení a mobilní sticky odeslání 390 px; plán hodin se bez dostupného údaje nezobrazuje.
+- [x] 287/287 regresních testů, lint/diff check a automatické sestavení OK. Browser s dočasně schváleným testovacím žákem a lokálně zachycenými odpověďmi: zápis dne, dialog, read-only/potvrzení, 1280/390 bez přetečení/chyb; žádné ostré zápisy. Skutečná služba fotek neověřena (je řízena stávajícím příznakem dostupnosti). Bez deploye/publikace, DB/RLS/RPC/dat a AGENTS.md.
+
 ## Vizuální balíček Digitálního deníku – 6. 12. 2026
 - [x] B: učitelský deník a docházka – karty, stavy, tabulka/mobilní mřížka, zachovat práva a exporty; commit 1d6c934a.
 - [x] C: zaměstnavatelé – karty pracovišť, stavové záložky a mobilní akce; zachovat stávající správu; commit e534e90b.
