@@ -3,7 +3,7 @@ import type { StudentNameLike } from './student-name';
 export const PORTAL_SESSION_KEY='bezli:practice-workplace-session:v1';
 export const PORTAL_IDLE_MS=30*60000;
 export const PORTAL_FAILURE='Přístup se nepodařilo ověřit. Zkontrolujte přístupový list nebo kontaktujte školu. Po opakovaných pokusech vyčkejte 10 minut.';
-export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:string;valid_from:string;valid_to:string};
+export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:string;valid_from:string;valid_to:string;rezim_rotace?:'liche'|'sude'|'kazdy'|null;pocet_cekajicich_tydnu?:number};
 export type PortalConfirmation={grade:number|null;not_graded:boolean;evaluation:string;responsible_name:string;confirmed_hours:number;created_at:string};
 export type InvalidPortalConfirmation=PortalConfirmation&{invalidated_at:string};
 export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string;absent:boolean}[];confirmation:PortalConfirmation|null;invalid_confirmation?:InvalidPortalConfirmation|null;return_reason?:string|null;return_source?:'school'|'workplace'|null;return_resubmitted_at?:string|null};
