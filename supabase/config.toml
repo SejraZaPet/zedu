@@ -120,3 +120,6 @@ verify_jwt = false
 
 [functions.migrate-slide-images]
 verify_jwt = true
+
+[functions.practice-workplace-portal]
+verify_jwt = false

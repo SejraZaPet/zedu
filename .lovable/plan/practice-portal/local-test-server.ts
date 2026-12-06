@@ -1,5 +1,5 @@
 import pg from 'npm:pg@8.16.3';
-import {createHandler} from './server/handler.ts';
+import {createHandler} from '../../../supabase/functions/practice-workplace-portal/handler.ts';
 const client=new pg.Client({host:'127.0.0.1',port:55439,user:'nobody',database:'postgres',ssl:false});await client.connect();await client.query('BEGIN');
 await client.query(await Deno.readTextFile(new URL('./test-fixtures.sql',import.meta.url)));
 await client.query(await Deno.readTextFile(new URL('./schema.sql',import.meta.url)));

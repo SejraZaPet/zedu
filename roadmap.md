@@ -1,3 +1,12 @@
+## Pokračování 6. 12. 2026 – portál, role, A/B/C/E
+- [ ] 1: Klíč ověřen pouze názvem; přesun serveru, skutečný HTTP/PIN/browser test a úklid vlastních testovacích řádků.
+- [ ] 2: Znovu ověřit opravu 0127: třídní nepřiřazuje; OV vlastní obor, vedení/admin školy, demo/anon.
+- [ ] 3A: Definice + rollback, test před aplikací; vrácení/opětovné odeslání.
+- [ ] 3B: Definice + rollback, test před aplikací; závazné potvrzení do fronty/žáka/PDF, soukromí třídního.
+- [ ] 3C: Definice + rollback, test před aplikací; přesun bez ztráty historie.
+- [ ] 3E: Definice + rollback, test před aplikací; efektivní obor napříč přístupy.
+- [ ] Závěrečné ověření a seznam commitů; zastavit pod 10 kreditů. Bez publikace a změny AGENTS.md.
+
 # Roadmap
 
 ## Přednostní oprava práv přiřazování – 5. 12. 2026, 23:03 UTC

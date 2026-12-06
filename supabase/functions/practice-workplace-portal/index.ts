@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createHandler } from './handler.ts';
-// Saved outside supabase/functions intentionally: NO deployment in this step.
+// Public PIN/session operations; school operations validate the caller JWT in code.
 const url=Deno.env.get('SUPABASE_URL');
 const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const anonKey=Deno.env.get('SUPABASE_ANON_KEY');
