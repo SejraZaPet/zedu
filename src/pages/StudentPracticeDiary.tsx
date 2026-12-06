@@ -14,7 +14,7 @@ import { practiceFieldLabel, practiceToday } from "@/lib/practice-permissions";
 import { generateRotationDays, isoWeekStart } from "@/lib/practice-rotations";
 import { diaryEditable, diaryHours, diaryOverlap, DIARY_STATUS } from "@/lib/practice-diary";
 import { latestPracticeReview, reviewOverdue, type PracticeReview } from "@/lib/practice-reviews";
-import { defaultDiaryMinor, defaultDiaryTimes, diarySubmissionCounts, diarySubmissionWarning, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
+import { defaultDiaryTimes, diarySubmissionCounts, diarySubmissionWarning, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
 import { PracticeWeekReviews } from "@/components/practice/PracticeWeekReviews";
 import { practiceAttachmentsAvailable, uploadPracticeAttachments } from "@/lib/practice-attachments";
 import PracticeDayEditor, { type Entry, type SaveDiaryDay } from "@/components/practice/PracticeDayEditor";
@@ -113,7 +113,7 @@ export default function StudentPracticeDiary() {
   const plannedCount = generatedDays.filter(day => day.planned).length;
   const recordedCount = new Set(shownEntries.map(entry => entry.work_date)).size;
   const shownHours = sumDiaryHours(shownEntries);
-  const defaults = { ...defaultDiaryTimes(entries), minor: defaultDiaryMinor(entries) };
+  const defaults = defaultDiaryTimes(entries);
   const editable = !!selected && (!shownWeek || diaryEditable(shownWeek.status));
   const activePlacement = selected ? placements.find(placement => placement.class_id === selected.class_id && placement.valid_from <= today && placement.valid_to >= today) : undefined;
   const activePreset = selected ? presets.filter(preset => preset.class_id === selected.class_id && !preset.ended_at && preset.valid_from <= today && preset.valid_to >= today && (preset.student_id === null || preset.student_id === user?.id)).sort((a, b) => Number(b.student_id === user?.id) - Number(a.student_id === user?.id))[0] : undefined;
@@ -144,7 +144,7 @@ export default function StudentPracticeDiary() {
       week = read.data; setWeeks(current => [read.data, ...current]);
     }
     if (!diaryEditable(week.status)) throw new Error("Týden už je zamčený.");
-    const values = { work_date: input.workDate, time_from: input.from, time_to: input.to, description: input.description.trim(), minor_declared: input.minor };
+    const values = { work_date: input.workDate, time_from: input.from, time_to: input.to, description: input.description.trim(), minor_declared: false };
     const result = input.entry
       ? await supabase.from("practice_diary_entries").update(values).eq("id", input.entry.id).eq("student_id", user.id).select("id")
       : await supabase.from("practice_diary_entries").insert({ ...values, week_id: week.id, student_id: user.id }).select("id");

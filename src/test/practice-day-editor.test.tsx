@@ -32,7 +32,7 @@ describe("editor dne žáka", () => {
     mocks.order.mockResolvedValue({ data: [attachment("a"), attachment("b")], error: null });
     mocks.invoke.mockResolvedValue({ data: { url: "data:image/jpeg;base64,", error: null } });
     const onSave = vi.fn<SaveDiaryDay>().mockResolvedValue(false);
-    const { container } = render(<PracticeDayEditor date={entry.work_date} entry={entry} entries={[entry]} editable busy={false} photosAvailable defaults={{ from: "07:00", to: "15:00", minor: false }} onSave={onSave} />);
+    const { container } = render(<PracticeDayEditor date={entry.work_date} entry={entry} entries={[entry]} editable busy={false} photosAvailable defaults={{ from: "07:00", to: "15:00" }} onSave={onSave} />);
     const photoButton = await screen.findByRole("button", { name: "+ Fotka (max. 3)" });
     await waitFor(() => expect(photoButton).not.toBeDisabled());
     const input = container.querySelector<HTMLInputElement>('input[type="file"]');
@@ -45,10 +45,11 @@ describe("editor dne žáka", () => {
     expect(onSave.mock.calls[0][0].photos).toHaveLength(1);
   });
 
-  it("nový den převezme nezletilost a změnu textu označí jako neuloženou", async () => {
+  it("věk ani osmihodinové upozornění nezobrazí a změnu textu označí jako neuloženou", async () => {
     const onDirty = vi.fn();
-    render(<PracticeDayEditor date="2026-12-01" entry={null} entries={[entry]} editable busy={false} photosAvailable={false} defaults={{ from: "07:00", to: "15:00", minor: true }} onSave={vi.fn<SaveDiaryDay>()} onDirtyChange={onDirty} />);
-    expect(screen.getByLabelText("Je mi méně než 18 let")).toBeChecked();
+    render(<PracticeDayEditor date="2026-12-01" entry={null} entries={[entry]} editable busy={false} photosAvailable={false} defaults={{ from: "07:00", to: "15:00" }} onSave={vi.fn<SaveDiaryDay>()} onDirtyChange={onDirty} />);
+    expect(screen.queryByLabelText("Je mi méně než 18 let")).toBeNull();
+    expect(screen.queryByText(/přesahuješ 8 hodin/)).toBeNull();
     await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(false));
     fireEvent.change(screen.getByLabelText("Co jsi dnes dělal(a)?"), { target: { value: "Neuložený text" } });
     await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(true));

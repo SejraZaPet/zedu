@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultDiaryMinor, defaultDiaryTimes, diaryEditorDirty, diarySubmissionCounts, diarySubmissionWarning, practicePresetLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours, validateDiaryPhotoSelection } from "./student-diary-ui";
+import { defaultDiaryTimes, diaryEditorDirty, diarySubmissionCounts, diarySubmissionWarning, practicePresetLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours, validateDiaryPhotoSelection } from "./student-diary-ui";
 
 const entry = { time_from: "07:30:00", time_to: "14:30:00", created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z" };
 
@@ -7,16 +7,9 @@ describe("žákovský deník – čisté UI funkce", () => {
   it("nový den použije čas naposledy vytvořeného zápisu", () => {
     expect(defaultDiaryTimes([entry, { ...entry, time_from: "08:00:00", time_to: "15:30:00", created_at: "2026-12-02T08:00:00Z" }])).toEqual({ from: "08:00", to: "15:30" });
   });
-  it("bez historie použije 07:00–15:00 a nezaškrtnutý věk", () => {
-    expect(defaultDiaryTimes([])).toEqual({ from: "07:00", to: "15:00" });
-    expect(defaultDiaryMinor([])).toBe(false);
-  });
-  it("nový den převezme minor_declared z posledního uloženého zápisu", () => {
-    expect(defaultDiaryMinor([{ ...entry, minor_declared: false }, { ...entry, minor_declared: true, created_at: "2026-12-02T08:00:00Z" }])).toBe(true);
-    expect(defaultDiaryMinor([{ ...entry, minor_declared: true }, { ...entry, minor_declared: false, created_at: "2026-12-02T08:00:00Z" }])).toBe(false);
-  });
-  it("neuloženo vznikne až po změne textu, času, věku nebo přidání fotky", () => {
-    const saved = { from: "07:00", to: "15:00", description: "Uloženo", minor: true };
+  it("bez historie použije 07:00–15:00", () => expect(defaultDiaryTimes([])).toEqual({ from: "07:00", to: "15:00" }));
+  it("neuloženo vznikne až po změne textu, času nebo přidání fotky", () => {
+    const saved = { from: "07:00", to: "15:00", description: "Uloženo" };
     expect(diaryEditorDirty({ ...saved, pendingPhotos: 0 }, saved)).toBe(false);
     expect(diaryEditorDirty({ ...saved, description: "Změna", pendingPhotos: 0 }, saved)).toBe(true);
     expect(diaryEditorDirty({ ...saved, pendingPhotos: 1 }, saved)).toBe(true);

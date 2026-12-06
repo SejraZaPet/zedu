@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Save, X } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { diaryDayHours, diaryHours, minorHoursWarning } from "@/lib/practice-diary";
+import { diaryDayHours, diaryHours } from "@/lib/practice-diary";
 import { diaryEditorDirty, validateDiaryPhotoSelection } from "@/lib/student-diary-ui";
 import PracticeAttachments from "./PracticeAttachments";
 
@@ -18,7 +17,6 @@ export type SaveDiaryDay = (input: {
   from: string;
   to: string;
   description: string;
-  minor: boolean;
   photos: File[];
   existingCount: number;
   onPhotoUploaded: (file: File) => void;
@@ -41,7 +39,7 @@ export default function PracticeDayEditor({
   editable: boolean;
   busy: boolean;
   photosAvailable: boolean;
-  defaults: { from: string; to: string; minor: boolean };
+  defaults: { from: string; to: string };
   onSave: SaveDiaryDay;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -49,12 +47,10 @@ export default function PracticeDayEditor({
     from: entry?.time_from.slice(0, 5) ?? defaults.from,
     to: entry?.time_to.slice(0, 5) ?? defaults.to,
     description: entry?.description ?? "",
-    minor: entry?.minor_declared ?? defaults.minor,
   };
   const [from, setFrom] = useState(savedValues.from);
   const [to, setTo] = useState(savedValues.to);
   const [description, setDescription] = useState(savedValues.description);
-  const [minor, setMinor] = useState(savedValues.minor);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [existingCount, setExistingCount] = useState<number | null>(entry ? null : 0);
   const [photoError, setPhotoError] = useState("");
@@ -62,7 +58,7 @@ export default function PracticeDayEditor({
   const input = useRef<HTMLInputElement>(null);
   const photosRef = useRef<PendingPhoto[]>([]);
   const dirtyCallback = useRef(onDirtyChange);
-  const dirty = editable && diaryEditorDirty({ from, to, description, minor, pendingPhotos: photos.length }, savedValues);
+  const dirty = editable && diaryEditorDirty({ from, to, description, pendingPhotos: photos.length }, savedValues);
   useEffect(() => { photosRef.current = photos; }, [photos]);
   useEffect(() => { dirtyCallback.current = onDirtyChange; }, [onDirtyChange]);
   useEffect(() => { dirtyCallback.current?.(dirty); }, [dirty]);
@@ -94,7 +90,7 @@ export default function PracticeDayEditor({
   };
   const save = async () => {
     setSaved(false); setPhotoError("");
-    const ok = await onSave({ entry, workDate: date, from, to, description, minor, photos: photos.map(photo => photo.file), existingCount: existingCount ?? 0, onPhotoUploaded: removePhoto });
+    const ok = await onSave({ entry, workDate: date, from, to, description, photos: photos.map(photo => photo.file), existingCount: existingCount ?? 0, onPhotoUploaded: removePhoto });
     if (ok) setSaved(true);
   };
   const key = entry?.id ?? date;
@@ -116,8 +112,6 @@ export default function PracticeDayEditor({
     </div>
     <p className="text-sm"><strong>{hours.toLocaleString("cs-CZ")} h</strong>{entries.some(item => item.work_date === date && item.id !== entry?.id) ? ` · celkem v tomto dni ${total.toLocaleString("cs-CZ")} h` : ""}</p>
     <div><Label htmlFor={`description-${key}`}>Co jsi dnes dělal(a)?</Label><Textarea id={`description-${key}`} value={description} disabled={busy} onChange={event => { setDescription(event.target.value); setSaved(false); }} placeholder="Co jsi dnes dělal(a)? Napiš pár vět…" maxLength={10000} rows={4} /></div>
-    <Label htmlFor={`minor-${key}`} className="flex min-h-11 w-fit items-center gap-2 text-sm font-normal"><Checkbox id={`minor-${key}`} checked={minor} disabled={busy} onCheckedChange={value => { setMinor(value === true); setSaved(false); }} />Je mi méně než 18 let</Label>
-    {minorHoursWarning(minor, total) && <p role="alert" className="text-sm text-destructive">V tomto dni přesahuješ 8 hodin. Ověř rozsah s Vedoucím OV; jde o orientační upozornění.</p>}
     {photosAvailable && <div className="space-y-3">
       <input ref={input} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; addPhotos(files); }} />
       <Button className="practice-button-outline" variant="outline" disabled={busy || existingCount === null || photoCount >= 3} onClick={() => input.current?.click()}><Camera />+ Fotka (max. 3)</Button>

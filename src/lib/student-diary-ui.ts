@@ -3,7 +3,6 @@ import type { RotationDay, RotationPreset } from "./practice-rotations";
 export interface DiaryDefaultEntry {
   time_from: string;
   time_to: string;
-  minor_declared?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -19,15 +18,11 @@ export function defaultDiaryTimes(entries: readonly DiaryDefaultEntry[]) {
     : { from: "07:00", to: "15:00" };
 }
 
-export function defaultDiaryMinor(entries: readonly DiaryDefaultEntry[]) {
-  return latestDiaryEntry(entries)?.minor_declared ?? false;
-}
-
 export function diaryEditorDirty(
-  current: { from: string; to: string; description: string; minor: boolean; pendingPhotos: number },
-  saved: { from: string; to: string; description: string; minor: boolean },
+  current: { from: string; to: string; description: string; pendingPhotos: number },
+  saved: { from: string; to: string; description: string },
 ) {
-  return current.pendingPhotos > 0 || current.from !== saved.from || current.to !== saved.to || current.description !== saved.description || current.minor !== saved.minor;
+  return current.pendingPhotos > 0 || current.from !== saved.from || current.to !== saved.to || current.description !== saved.description;
 }
 
 export function diarySubmissionCounts(recorded: number, planned: number) {
