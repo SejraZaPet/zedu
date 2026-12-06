@@ -1093,6 +1093,13 @@
       "when": 1796564928165,
       "tag": "0155_fix_practice_attendance_preview_column",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1796566333820,
+      "tag": "0156_practice_portal_email_code",
+      "breakpoints": true
     }
   ]
 }

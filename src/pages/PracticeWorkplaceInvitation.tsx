@@ -20,6 +20,11 @@ export default function PracticeWorkplaceInvitation() {
   const [session,setSession] = useState(()=>{try{return readPortalSession(sessionStorage);}catch{return null;}});
   const [pin,setPin] = useState('');
   const [consent,setConsent] = useState(false);
+  const [otpStep,setOtpStep] = useState<null|'email'|'send'|'code'>(null);
+  const [otpEmail,setOtpEmail] = useState('');
+  const [otpName,setOtpName] = useState('');
+  const [otpCode,setOtpCode] = useState('');
+  const [otpMasked,setOtpMasked] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
@@ -38,7 +43,7 @@ export default function PracticeWorkplaceInvitation() {
   const lastActivity = useRef(Date.now());
   const sessionRef = useRef(session); sessionRef.current=session;
   const replaceSession = (value:string|null)=>{sessionRef.current=value;setSession(value);savePortalSession(value);lastActivity.current=Date.now();};
-  const clear = ()=>{replaceSession(null);setStudents([]);setStudent(null);setWeeks([]);setWeek(null);setName('');setGrade('');setEvaluation('');setHoursAccepted(false);setPin('');setWorkplace('');};
+  const clear = ()=>{replaceSession(null);setStudents([]);setStudent(null);setWeeks([]);setWeek(null);setName('');setGrade('');setEvaluation('');setHoursAccepted(false);setPin('');setWorkplace('');setOtpStep(null);setOtpCode('');};
   const update = (r:PortalResult)=>{if(r.session)replaceSession(r.session);if(r.workplace_name)setWorkplace(r.workplace_name);};
   const act = async(fn:()=>Promise<void>)=>{if(busy)return;setBusy(true);setError('');setNotice('');try{await fn();}catch(e){if(e instanceof PortalAccessError&&e.expired)clear();setError(e instanceof Error?e.message:'Operace se nezdařila.');}finally{setBusy(false);}};
   const loadStudents = async(current:string)=>{const r=await portalRequest({action:'students',session:current});update(r);setStudents((r.students??[]).map(normalizeStudentName).sort(compareStudents));};
@@ -59,13 +64,28 @@ export default function PracticeWorkplaceInvitation() {
   const chooseStudent = (s:PortalStudent)=>void act(async()=>{const current=sessionRef.current;if(!current)return;const r=await portalRequest({action:'weeks',session:current,studentId:s.id});update(r);setStudent(s);setWeeks(r.weeks??[]);setWeek(null);});
   const chooseWeek = (w:PortalWeek)=>{setWeek(w);setName('');setGrade('');setEvaluation('');setHoursAccepted(false);setReturnOpen(false);setReturnReason('');setReturnName('');setNotice('');setError('');};
   const logout = ()=>void act(async()=>{const current=sessionRef.current;try{if(current)await portalRequest({action:'logout',session:current});}finally{clear();setNotice('Jste odhlášeni. Pro další přihlášení otevřete přístupový list.');}});
+  const sendCode = (withEmail:boolean)=>void act(async()=>{const r=await portalRequest({action:'otp_send',token,pin,termsAccepted:true,privacyAcknowledged:true,...(withEmail?{email:otpEmail.trim(),responsibleName:otpName.trim()}:{})});setOtpMasked(r.emailMasked??'');setOtpCode('');setOtpStep('code');setNotice('Kód jsme odeslali. Platí 10 minut.');});
+  const verifyCode = ()=>void act(async()=>{const r=await portalRequest({action:'otp_verify',token,pin,code:otpCode});if(!r.session)throw new Error('Přístup se nepodařilo ověřit.');update(r);if(r.responsible_name){setName(r.responsible_name);setReturnName(r.responsible_name);}setPin('');setOtpStep(null);setOtpCode('');await loadStudents(r.session);});
+  const renderOtp = ()=>otpStep==='email'?<form className="space-y-4" onSubmit={e=>{e.preventDefault();sendCode(true);}}>
+    <p className="text-sm text-muted-foreground">Při prvním přihlášení ověříme e-mail odpovědné osoby. Na něj budeme posílat přihlašovací kódy.</p>
+    <div className="space-y-2"><Label htmlFor="otp-name">Jméno a příjmení odpovědné osoby</Label><Input id="otp-name" className="h-12 text-base" autoComplete="name" required minLength={2} maxLength={120} value={otpName} onChange={e=>setOtpName(e.target.value)}/></div>
+    <div className="space-y-2"><Label htmlFor="otp-email">E-mail odpovědné osoby</Label><Input id="otp-email" className="h-12 text-base" type="email" inputMode="email" autoComplete="email" required maxLength={254} value={otpEmail} onChange={e=>setOtpEmail(e.target.value)}/></div>
+    <p className="text-xs leading-5 text-muted-foreground">Jméno a e-mail zpracovává škola pro přihlášení pracoviště a u potvrzení, hodnocení a vrácení týdnů žáka. Změnu e-mailu provádí škola.</p>
+    <Button className="practice-button min-h-12 w-full" type="submit" disabled={busy||otpName.trim().length<2||!otpEmail.includes('@')}>{busy?'Odesílám…':'Poslat kód na e-mail'}</Button>
+  </form>:otpStep==='send'?<div className="space-y-4"><p>Pro dokončení přihlášení pošleme 6místný kód na e-mail uložený u pracoviště.</p><Button className="practice-button min-h-12 w-full" disabled={busy} onClick={()=>sendCode(false)}>{busy?'Odesílám…':'Poslat kód na e-mail'}</Button></div>
+  :<form className="space-y-4" onSubmit={e=>{e.preventDefault();verifyCode();}}>
+    <div className="space-y-2"><Label htmlFor="otp-code">Kód z e-mailu{otpMasked?` (${otpMasked})`:''}</Label><Input id="otp-code" className="h-14 text-center text-2xl tracking-[.4em]" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,'').slice(0,6))}/></div>
+    <p className="text-xs text-muted-foreground">Kód platí 10 minut. Po pěti chybných pokusech je přístup na 10 minut zamčen.</p>
+    <Button className="practice-button min-h-12 w-full" type="submit" disabled={busy||otpCode.length!==6}>{busy?'Ověřuji…':'Přihlásit se'}</Button>
+    <Button type="button" variant="outline" className="min-h-12 w-full" disabled={busy} onClick={()=>sendCode(!!otpEmail)}>Poslat nový kód</Button>
+  </form>;
   const appendPin = (digit:string)=>setPin(value=>(value+digit).slice(0,8));
   return <div className="practice-visual min-h-dvh bg-background text-foreground">
     <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-5"><Link to="/" className="font-heading text-2xl font-bold">Bezli</Link><span className="flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck/>Digitální deník · pracoviště</span></div></header>
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-5">
       <div className="practice-toolbar"><div><p className="practice-eyebrow">Digitální deník praxe</p><h1 className="practice-title">{session?workplace||'Pracoviště':'Přístup pracoviště'}</h1></div>{session&&<Button className="practice-button-outline" variant="outline" disabled={busy} onClick={logout}><LogOut/>Odhlásit se</Button>}</div>
       {error&&<p role="alert" className="break-words text-destructive">{error}</p>}{notice&&<p role="status" className="text-muted-foreground">{notice}</p>}
-      {!session?<section className="practice-card practice-login-card space-y-5"><div className="text-center"><p className="practice-eyebrow">Bezpečný přístup</p><h2 className="practice-section-title">Přihlášení pracoviště</h2></div>{token?<form className="space-y-5" onSubmit={e=>{e.preventDefault();void act(async()=>{const r=await portalRequest({action:'login',token,pin,termsAccepted:consent,privacyAcknowledged:consent});if(!r.session)throw new Error('Přístup se nepodařilo ověřit.');update(r);setPin('');await loadStudents(r.session);});}}>
+      {!session?<section className="practice-card practice-login-card space-y-5"><div className="text-center"><p className="practice-eyebrow">Bezpečný přístup</p><h2 className="practice-section-title">Přihlášení pracoviště</h2></div>{token&&otpStep?renderOtp():token?<form className="space-y-5" onSubmit={e=>{e.preventDefault();void act(async()=>{const r=await portalRequest({action:'login',token,pin,termsAccepted:consent,privacyAcknowledged:consent});if(r.otpRequired){setOtpStep(r.emailKnown?'send':'email');return;}if(!r.session)throw new Error('Přístup se nepodařilo ověřit.');update(r);setPin('');await loadStudents(r.session);});}}>
         <div className="space-y-3"><Label htmlFor="workplace-pin">PIN z přístupového listu</Label><div className="practice-pin-dots" aria-hidden="true">{Array.from({length:8},(_,index)=><span key={index} className={`practice-pin-dot ${index<pin.length?'practice-pin-dot--filled':''}`}/>)}</div><Input id="workplace-pin" className="text-center text-lg tracking-[.5em]" type="password" inputMode="numeric" autoComplete="off" maxLength={8} pattern="[0-9]{8}" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,''))}/></div>
         <div className="practice-keypad" aria-label="Číselná klávesnice">{[1,2,3,4,5,6,7,8,9].map(n=><button type="button" key={n} onClick={()=>appendPin(String(n))}>{n}</button>)}<span aria-hidden="true"/><button type="button" onClick={()=>appendPin('0')}>0</button><button type="button" aria-label="Smazat poslední číslici" onClick={()=>setPin(value=>value.slice(0,-1))}>←</button></div>
         <div className="flex items-start gap-3"><Checkbox id="workplace-consent" checked={consent} onCheckedChange={v=>setConsent(v===true)}/><Label htmlFor="workplace-consent" className="text-sm leading-6">Souhlasím s <Link to="/podminky" target="_blank" rel="noreferrer" className="underline">podmínkami</Link> a beru na vědomí <Link to="/gdpr" target="_blank" rel="noreferrer" className="underline">informace o zpracování osobních údajů</Link>.</Label></div>

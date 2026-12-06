@@ -6,15 +6,20 @@ export const MAX_ATTEMPTS = 5;
 const uuid = z.string().uuid();
 const login = z.object({ action:z.literal('login'), token:z.string().regex(/^[a-f0-9]{64}$/), pin:z.string().regex(/^\d{8}$/), termsAccepted:z.literal(true), privacyAcknowledged:z.literal(true) }).strict();
 const session = z.string().min(100).max(300);
+const tokenField = z.string().regex(/^[a-f0-9]{64}$/), pinField = z.string().regex(/^\d{8}$/);
+export const OTP_MS = 10 * 60000;
+export function randomCode() { const limit=Math.floor(2**32/1000000)*1000000; let n=limit; while(n>=limit)n=crypto.getRandomValues(new Uint32Array(1))[0]; return String(n%1000000).padStart(6,'0'); }
 export const RequestSchema = z.discriminatedUnion('action', [
  login,
+ z.object({action:z.literal('otp_send'),token:tokenField,pin:pinField,email:z.string().trim().toLowerCase().email().max(254).optional(),responsibleName:z.string().trim().min(2).max(120).optional(),termsAccepted:z.literal(true),privacyAcknowledged:z.literal(true)}).strict(),
+ z.object({action:z.literal('otp_verify'),token:tokenField,pin:pinField,code:z.string().regex(/^\d{6}$/)}).strict(),
  z.object({action:z.literal('open'),token:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
  z.object({action:z.literal('students'),session}).strict(),
  z.object({action:z.literal('weeks'),session,studentId:uuid}).strict(),
  z.object({action:z.literal('logout'),session}).strict(),
  z.object({action:z.literal('confirm'),session,weekId:uuid,grade:z.number().int().min(1).max(5).nullable(),notGraded:z.boolean(),evaluation:z.string().trim().max(10000),responsibleName:z.string().trim().min(2).max(120),confirmedHours:z.number().positive().max(168)}).strict().superRefine((value,ctx)=>{if(value.notGraded?value.grade!==null:value.grade===null)ctx.addIssue({code:'custom',message:'Vyberte právě známku 1–5 nebo N.'});}),
  z.object({action:z.literal('return'),session,weekId:uuid,reason:z.string().trim().min(1).max(2000),responsibleName:z.string().trim().min(2).max(120)}).strict(),
- ...(['generate','revoke','status'] as const).map(action=>z.object({action:z.literal(action),workplaceId:uuid}).strict()),
+ ...(['generate','revoke','status','require_email_on','require_email_off','reset_email'] as const).map(action=>z.object({action:z.literal(action),workplaceId:uuid}).strict()),
 ]);
 export type PortalRequest = z.infer<typeof RequestSchema>;
 const encoder = new TextEncoder();

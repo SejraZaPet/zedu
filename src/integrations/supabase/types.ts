@@ -5601,9 +5601,13 @@ export type Database = {
           consent_version: string | null
           created_at: string
           created_by: string
+          email: string | null
+          email_verified_at: string | null
           expires_at: string
           id: string
           pin_hash: string
+          require_email: boolean
+          responsible_name: string | null
           revoked_at: string | null
           token_hash: string
           workplace_id: string
@@ -5614,9 +5618,13 @@ export type Database = {
           consent_version?: string | null
           created_at?: string
           created_by: string
+          email?: string | null
+          email_verified_at?: string | null
           expires_at?: string
           id?: string
           pin_hash: string
+          require_email?: boolean
+          responsible_name?: string | null
           revoked_at?: string | null
           token_hash: string
           workplace_id: string
@@ -5626,9 +5634,13 @@ export type Database = {
           consent_version?: string | null
           created_at?: string
           created_by?: string
+          email?: string | null
+          email_verified_at?: string | null
           expires_at?: string
           id?: string
           pin_hash?: string
+          require_email?: boolean
+          responsible_name?: string | null
           revoked_at?: string | null
           token_hash?: string
           workplace_id?: string
@@ -5760,6 +5772,51 @@ export type Database = {
             columns: ["week_id"]
             isOneToOne: false
             referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_portal_otp_codes: {
+        Row: {
+          access_id: string
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          failures: number
+          id: string
+          responsible_name: string | null
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_id: string
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          failures?: number
+          id?: string
+          responsible_name?: string | null
+          used_at?: string | null
+        }
+        Update: {
+          access_id?: string
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          failures?: number
+          id?: string
+          responsible_name?: string | null
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_portal_otp_codes_access_id_fkey"
+            columns: ["access_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_access"
             referencedColumns: ["id"]
           },
         ]
@@ -11958,6 +12015,10 @@ export type Database = {
         Returns: Json
       }
       practice_portal_command: {
+        Args: { p_action: string; p_data: Json }
+        Returns: Json
+      }
+      practice_portal_command_core: {
         Args: { p_action: string; p_data: Json }
         Returns: Json
       }

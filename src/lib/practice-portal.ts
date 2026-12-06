@@ -7,7 +7,7 @@ export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:st
 export type PortalConfirmation={grade:number|null;not_graded:boolean;evaluation:string;responsible_name:string;confirmed_hours:number;created_at:string};
 export type InvalidPortalConfirmation=PortalConfirmation&{invalidated_at:string};
 export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string;absent:boolean}[];confirmation:PortalConfirmation|null;invalid_confirmation?:InvalidPortalConfirmation|null;return_reason?:string|null;return_source?:'school'|'workplace'|null;return_resubmitted_at?:string|null};
-export type PortalResult={ok:boolean;session?:string;workplace_name?:string;students?:PortalStudent[];weeks?:PortalWeek[];confirmation?:PortalConfirmation;state?:string;token?:string;pin?:string;expires_at?:string;returned?:boolean};
+export type PortalResult={ok:boolean;session?:string;workplace_name?:string;students?:PortalStudent[];weeks?:PortalWeek[];confirmation?:PortalConfirmation;state?:string;token?:string;pin?:string;expires_at?:string;returned?:boolean;otpRequired?:boolean;emailKnown?:boolean;emailMasked?:string;responsible_name?:string;require_email?:boolean;email_verified?:boolean;email_masked?:string|null};
 export class PortalAccessError extends Error { constructor(message:string, public expired:boolean){super(message);} }
 export function invitationToken(hash:string) {return /^#[a-f0-9]{64}$/.test(hash)?hash.slice(1):null;}
 export function accessLink(origin:string,token:string) {if(!/^[a-f0-9]{64}$/.test(token))throw new Error('Neplatný odkaz.');return `${new URL(origin).origin}/praxe/pozvanka#${token}`;}
