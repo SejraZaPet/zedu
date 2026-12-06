@@ -10,7 +10,7 @@
 // matching what would otherwise be sent to a new window for printing.
 
 // html2pdf.js has no bundled types — we only need the functional surface.
-// @ts-ignore
+// @ts-expect-error html2pdf.js has no bundled declaration file.
 import html2pdf from "html2pdf.js";
 
 export interface DownloadHtmlAsPdfOptions {
@@ -47,8 +47,8 @@ export async function downloadHtmlAsPdf(opts: DownloadHtmlAsPdfOptions): Promise
   iframe.style.position = "fixed";
   iframe.style.left = "-10000px";
   iframe.style.top = "0";
-  iframe.style.width = "210mm";
-  iframe.style.height = "297mm";
+  iframe.style.width = orientation === "landscape" ? "297mm" : "210mm";
+  iframe.style.height = orientation === "landscape" ? "210mm" : "297mm";
   iframe.style.border = "0";
   iframe.setAttribute("aria-hidden", "true");
   document.body.appendChild(iframe);
@@ -65,15 +65,25 @@ export async function downloadHtmlAsPdf(opts: DownloadHtmlAsPdfOptions): Promise
       if (doc.readyState === "complete") return resolve();
       iframe.addEventListener("load", () => resolve(), { once: true });
     });
-    if ((doc as any).fonts?.ready) {
+    if (doc.fonts?.ready) {
       try {
-        await (doc as any).fonts.ready;
+        await doc.fonts.ready;
       } catch {
         /* ignore */
       }
     }
 
     const target = doc.body;
+    // html2pdf moves a clone into the parent document, outside the iframe head.
+    // Preserve resolved print styles there (including borders and page breaks).
+    const frameWindow = iframe.contentWindow;
+    if (!frameWindow) throw new Error("Nepodařilo se načíst tiskové styly.");
+    for (const element of [target, ...Array.from(target.querySelectorAll<HTMLElement>("*"))]) {
+      const computed = frameWindow.getComputedStyle(element);
+      for (const property of Array.from(computed)) {
+        element.style.setProperty(property, computed.getPropertyValue(property));
+      }
+    }
     await html2pdf()
       .set({
         margin: marginMm,

@@ -1,3 +1,8 @@
+## Doplnění balíčku 1 – PDF a tisk, 6. 12. 2026
+- [x] Docházka: od–do, A4 na šířku, legenda, součty, hlavička, stránky, pouze autorizovaná data; skutečné PDF Č3.A má 6 stran, otevřeno.
+- [x] Zaměstnavatelé: seznam pracovišť oboru, kontakty/stav/počty bez jmen žáků; skutečné PDF 1 strana, otevřeno.
+- [x] Otevřena skutečná PDF a náhledy 1280/390, 77/77 testů, build OK; bez deploy/publikace/AGENTS.md a zápisů dat. Hlášení pdf-result.md, commit před závěrem.
+
 ## Balíček 1 – učitelský deník, schváleno 6. 12. 2026
 - [x] Etapa 1: přepínač tříd/počty, záložky podle práv, omezený třídní přehled, zaměstnavatelé na samostatné stránce a dlaždice; 45/45 testů, browser 1280/390, build OK. Důvod spolupráce a bezpečné trvalé mazání čekají na schválení návrhu v cooperation-proposal.md.
 - [x] Etapa 2: aktivovány pouze nové objekty docházky (0135–0137), mřížka/týden/P-N-O/read-back, školní izolace; 105/105 testů, skutečné DB rollbacky (OV, třídní, kombinace, bez práv, demo/anon, svátky, parita, individuální vyloučení, zachování nastavení), browser 1280/390 se zablokovaným zápisem, 0 trvalých řádků docházky, build OK.

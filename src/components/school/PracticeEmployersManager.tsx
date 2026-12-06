@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, RefreshCw, Save, Archive, Pencil } from "lucide-react";
+import { Plus, RefreshCw, Save, Archive, Pencil, Download, Printer } from "lucide-react";
 import { PRACTICE_FIELDS, practiceFieldLabel, practiceToday, dateRangeValid } from "@/lib/practice-permissions";
 import { readFormDraft, writeFormDraft, clearFormDraft } from "@/lib/form-draft";
 import { agreementState, previewEmployerImport, employerDraftErrors, employerPage, loadEmployerPages, type EmployerPreview, type EmployerImportRow } from "@/lib/practice-employers";
@@ -19,6 +19,9 @@ import EmployerContactsPanel from './EmployerContactsPanel';
 import { blankPracticeContact, practiceContactSchema, contactLinks, EMPLOYER_CSV_TEMPLATE, companyConnectionSchema, invitationEmail, type EmployerContact, type PracticeContactDetail } from '@/lib/practice-contacts';
 import WorkplaceStudents from "@/components/school/WorkplaceStudents";
 import PracticeWorkplaceAccess from "@/components/practice/PracticeWorkplaceAccess";
+import PracticePrintPreview from "@/components/practice/PracticePrintPreview";
+import { workplacesPrintHtml, workplaceStudentCounts } from "@/lib/practice-reports";
+import type { WorkplaceStudentData } from "@/lib/workplace-students";
 
 type Company = Tables<"practice_companies">;
 type Workplace = Tables<"practice_workplaces">;
@@ -40,6 +43,9 @@ export default function PracticeEmployersManager({ schoolId }: { schoolId?: stri
   const [error,setError] = useState(""); const [notice,setNotice] = useState("");
   const [search,setSearch] = useState(""); const [cooperation,setCooperation] = useState("active");
   const [page,setPage] = useState(1);
+  const [exportField,setExportField] = useState("");
+  const [exporting,setExporting] = useState(false);
+  const [printPreview,setPrintPreview] = useState("");
   const [dialog,setDialog] = useState(false); const [editing,setEditing] = useState<Workplace | null>(null);
   const [draft,setDraft] = useState(blank); const [companyId,setCompanyId] = useState("");
   const [detail,setDetail] = useState("");
@@ -115,6 +121,24 @@ export default function PracticeEmployersManager({ schoolId }: { schoolId?: stri
   const activeSite = sites.find(s=>s.id===detail); const activeCompany = companies.find(c=>c.id===activeSite?.company_id);
   const filtered = sites.filter(s=> { const c=companies.find(c=>c.id===s.company_id); return (cooperation === "all" || (cooperation === "inactive" ? !!(s.archived_at || c?.archived_at) : !s.archived_at && !c?.archived_at)) && `${s.name} ${s.address} ${c?.name}`.toLocaleLowerCase("cs").includes(search.toLocaleLowerCase("cs")); });
   const visible=employerPage(filtered,page);
+  const exportWorkplaces = async (pdf:boolean) => {
+    if (!access || !exportField || (!access.all_fields && !access.field_keys.includes(exportField))) return;
+    setExporting(true); setError(""); setNotice("");
+    try {
+      const permission = await supabase.rpc("my_practice_employer_schools");
+      const current = permission.data?.find(s=>s.school_id===selectedSchool);
+      if(permission.error || !current || (!current.all_fields&&!current.field_keys.includes(exportField))) throw new Error("Export pro tento obor není dostupný.");
+      const result = await supabase.rpc("practice_workplace_student_data",{p_school:selectedSchool});
+      if(result.error) throw new Error("Počty žáků se nepodařilo načíst. Zkuste to znovu.");
+      const data = result.data as unknown as WorkplaceStudentData;
+      const allowed = new Set(data.students.filter(s=>s.field_key===exportField).map(s=>s.student_id));
+      const counts = workplaceStudentCounts(data.placements,practiceToday(),allowed);
+      const rows = filtered.filter(s=>s.field_keys.includes(exportField)).map(s=>({name:s.name,contacts:[...contactDetails.filter(c=>c.workplace_id===s.id&&!c.ended_at),...dualContacts.filter(c=>(c.workplace_id===s.id||c.company_id===s.company_id)&&!c.ended_at)].map(c=>[c.name,c.role,c.phone,c.email].filter(Boolean).join(" · ")),cooperating:!s.archived_at&&!companies.find(c=>c.id===s.company_id)?.archived_at,students:counts.get(s.id)??0}));
+      const html = workplacesPrintHtml(rows,practiceFieldLabel(exportField),{school:current.school_name,generated:new Date().toLocaleString("cs-CZ",{timeZone:"Europe/Prague"})});
+      setPrintPreview(html);
+      if(pdf){const {downloadHtmlAsPdf}=await import("@/lib/html-to-pdf");await downloadHtmlAsPdf({html,filename:`Bezli-pracoviste-${exportField}.pdf`,orientation:"landscape",marginMm:10});setNotice("PDF pracovišť bylo připraveno ke stažení.");}
+    }catch(e){setError(message(e));}finally{setExporting(false);}
+  };
   const openDetail = (s:Workplace,trigger:HTMLButtonElement) => { detailTrigger.current=trigger; setDetail(s.id); const c=companies.find(c=>c.id===s.company_id); setDraft({...blank(),company_name:c?.name??"",registration_number:c?.registration_number??"",company_address:c?.address??""}); };
   return <section id="zamestnavatele" className="space-y-6 py-4 min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">Zaměstnavatelé</h2><Button variant="outline" disabled={loading||busy} onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Obnovit</Button></div>
@@ -123,6 +147,7 @@ export default function PracticeEmployersManager({ schoolId }: { schoolId?: stri
       {!schoolId&&<SearchableSelect label="Škola zaměstnavatelů" value={selectedSchool} onValueChange={setChosen} options={schools.map(s=>({value:s.school_id,label:s.school_name}))}/>}
       <div className="flex flex-wrap gap-3 items-center"><Input aria-label="Hledat zaměstnavatele" className="sm:max-w-sm" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Hledat firmu nebo pracoviště"/><SearchableSelect label="Spolupráce" value={cooperation} onValueChange={setCooperation} options={[{value:"active",label:"Spolupracujeme"},{value:"inactive",label:"Nespolupracujeme"},{value:"all",label:"Všechny stavy"}]} /><Button disabled={busy} onClick={()=>{setError("");setEditing(null);setDraft(blank());setCompanyId("");setDialog(true);}}><Plus className="mr-2 h-4 w-4"/>Přidat pracoviště</Button></div>
       {!filtered.length&&<p className="text-muted-foreground">Zatím žádná odpovídající pracoviště.</p>}
+      <div className="flex flex-wrap items-end gap-3"><SearchableSelect label="Obor exportu" value={exportField} onValueChange={setExportField} disabled={exporting} options={PRACTICE_FIELDS.filter(f=>access.all_fields||access.field_keys.includes(f.value)).map(f=>({value:f.value,label:f.label}))}/><Button variant="outline" disabled={loading||busy||exporting||!exportField} onClick={()=>void exportWorkplaces(true)}><Download className="mr-2 h-4 w-4"/>Export PDF</Button><Button variant="outline" disabled={loading||busy||exporting||!exportField} onClick={()=>void exportWorkplaces(false)}><Printer className="mr-2 h-4 w-4"/>Tisk</Button>{exporting&&<p role="status">Připravuji seznam…</p>}</div>
       <div className="divide-y divide-border">{visible.rows.map(s=> { const c=companies.find(c=>c.id===s.company_id);const siteContacts=[...contactDetails.filter(c=>c.workplace_id===s.id&&!c.ended_at),...dualContacts.filter(c=>(c.workplace_id===s.id||c.company_id===s.company_id)&&!c.ended_at)];const state=agreementState(agreements.filter(a=>a.workplace_id===s.id),practiceToday());return <div key={s.id} className="py-4 space-y-2 break-words"><div className="flex flex-wrap justify-between gap-3"><div><p className="text-sm text-muted-foreground">{c?.name??"Firma"} {c?.registration_number&&`· IČO ${c.registration_number}`}</p><h3 className="font-semibold break-all">{s.name}</h3>{siteContacts.map(c=>{const links=contactLinks(c);return <div className="text-sm flex flex-wrap gap-x-3" key={c.id}><span>{"kind" in c&&c.kind==="corporate"?"Firemní spojení":c.name||"Kontakt"}{c.role&&` · ${c.role}`}{c.is_primary&&" · Hlavní"}</span>{links.tel&&<a className="text-primary underline break-all" href={links.tel}>{c.phone}</a>}{links.mailto&&<a className="text-primary underline break-all" href={links.mailto}>{c.email}</a>}</div>;})}<p className="text-sm">{s.address||"Adresa není vyplněna"}</p></div><Button variant="outline" onClick={e=>openDetail(s,e.currentTarget)}>Detail a historie</Button></div><div className="flex flex-wrap gap-2">{s.field_keys.map(f=><Badge key={f} variant="outline">{practiceFieldLabel(f)}</Badge>)}<Badge variant={state==="signed"?"secondary":"destructive"}>{state==="signed"?"Dohoda podepsána":state==="expired"?"Dohoda vypršela":"Dohoda chybí"}</Badge><Badge variant="outline">{s.archived_at || c?.archived_at ? `Nespolupracujeme · ${new Date(s.archived_at ?? c?.archived_at ?? "").toLocaleDateString("cs-CZ")}` : "Spolupracujeme"}</Badge></div><WorkplaceStudents schoolId={selectedSchool} workplaceId={s.id} fields={s.field_keys} archived={!!s.archived_at||!!c?.archived_at}/></div>;})}</div>
       {visible.pages>1&&<nav aria-label="Stránky zaměstnavatelů" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={visible.current===1} onClick={()=>setPage(visible.current-1)}>Předchozí</Button><span role="status">Strana {visible.current} z {visible.pages} · {filtered.length} pracovišť</span><Button variant="outline" disabled={visible.current===visible.pages} onClick={()=>setPage(visible.current+1)}>Další</Button></nav>}
       <details className="border-t border-border pt-5"><summary className="cursor-pointer font-semibold">Import CSV</summary><div className="mt-4 space-y-3"><p className="text-sm text-muted-foreground">Sloupce: Firma;IČO;Adresa firmy;Pracoviště;Adresa;Obory;Firemní telefon;Firemní e-mail;Kontakt jméno;Kontakt telefon;Kontakt e-mail;Kontakt funkce. Více oborů oddělte |. Nejvýše 200 řádků.</p><Button variant="outline" onClick={()=>{const url=URL.createObjectURL(new Blob([EMPLOYER_CSV_TEMPLATE],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='bezli-zamestnavatele-sablona.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>Stáhnout šablonu CSV</Button><Button variant="ghost" onClick={()=>{setCsv('');setPreview([]);clearFormDraft(csvKey);}}>Zrušit import</Button><Input aria-label="Soubor CSV" type="file" accept=".csv,.tsv,text/csv" onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;setPreview([]);if(file.size>1_000_000){setError("Soubor je příliš velký (nejvýše 1 MB).");return;}setCsv(await file.text());}}/><Textarea aria-label="CSV tabulka" value={csv} onChange={e=>{setCsv(e.target.value);setPreview([]);}} rows={5}/><Button variant="outline" onClick={makePreview} disabled={busy}>Zobrazit náhled</Button>{preview.length>0&&<><div className="max-h-80 overflow-y-auto divide-y divide-border">{preview.map(p=><div key={p.line} className="py-2 text-sm"><strong>{p.line}. {p.row.company_name} → {p.row.name}</strong><p>{p.row.field_keys.map(practiceFieldLabel).join(", ")}</p><p>{p.row.company_phone} {p.row.company_email} · {p.row.contact_name} {p.row.contact_phone} {p.row.contact_email}</p>{p.errors.map(e=><p key={e} className="text-destructive">{e}</p>)}</div>)}</div><Button disabled={busy||preview.some(p=>p.errors.length>0)} onClick={()=>void mutate(async()=>{const r=await supabase.rpc("import_employer_contacts",{p_school:selectedSchool,p_rows:preview.map(p=>p.row) as unknown as Json});check(r.error);setPreview([]);setCsv("");},"Import byl uložen. Pozvánky nebyly odeslány.")}>Potvrdit import ({preview.length})</Button></>}</div></details>
@@ -141,5 +166,6 @@ export default function PracticeEmployersManager({ schoolId }: { schoolId?: stri
         {error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status" className="text-sm text-muted-foreground">{notice}</p>}
       </div>}</DialogContent></Dialog>
     </>}
+    <PracticePrintPreview html={printPreview} onClose={()=>setPrintPreview("")}/>
   </section>;
 }
