@@ -10,6 +10,13 @@ beforeEach(() => {
   mock.insert.mockReturnValue(builder); builder.select.mockReturnValue(builder); builder.eq.mockReturnValue(builder); mock.from.mockReturnValue(builder);
 });
 describe("potvrzení uložení období Č3.A", () => {
+  it("odešle Tynino období 30. 11. 2026–31. 5. 2027 a poznámku pro Č3.A", async () => {
+    const expected = { ...input, valid_to: "2027-05-31", note: "Praxe Č3.A" };
+    mock.responses = [{ data: { ...expected, id: "period" }, error: null }, { data: { ...expected, id: "period" }, error: null }];
+    await expect(savePracticePeriod(expected)).resolves.toBeUndefined();
+    expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({ class_id: "ea31ecae-be78-457d-9376-62a5723b4b75", valid_from: "2026-11-30", valid_to: "2027-05-31", note: "Praxe Č3.A" }));
+    expect(mock.insert).toHaveBeenCalledTimes(1);
+  });
   it("potvrdí až přesná data přečtená po uložení", async () => {
     mock.responses = [{ data: row, error: null }, { data: row, error: null }];
     await expect(savePracticePeriod(input)).resolves.toBeUndefined();

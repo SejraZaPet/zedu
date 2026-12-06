@@ -1,3 +1,10 @@
+## NEJVYŠŠÍ PRIORITA: diagnostika zmizelého nastavení – 6. 12. 2026, 08:43 UTC
+- [x] Čtení ostré DB: prázdná období/přepsání/výjimky, čtyři zachované předvolby; přesun a ukončení zapisují pouze placementy, spouštěče nemění jiné nastavení.
+- [x] Audit historie 0124–0134 a testů: žádné doložené provedené mazání těchto čtyř tabulek; některé původní SQL záznamy jsou zkrácené, nelze zaručit kompletní historii ani připsat konkrétního původce. Statistiky zahrnují vrácené operace.
+- [x] Hlášení a textový INSERT v `.lovable/plan/practice-settings-audit/`; 58/58 testů, lint/diff check a automatické sestavení OK. Skutečný browser 1280/390 odešle správné květnové hodnoty do zablokovaného požadavku a ukáže chybu; 0 skutečných zápisů. Stav 0/0/0/4 i oba presety Č3.A na konci beze změny. Žádné nové transakční testy proti DB.
+- [ ] Obnova historických hodnot čeká na existující zálohu/export či úplný původní záznam; nic neobnovovat automaticky.
+- Bez publikace/deploye, změn dat, DB/RLS nebo AGENTS.md; pouze diagnostické podklady a regresní testy.
+
 ## NEJVYŠŠÍ PRIORITA: období praxe a dlaždice – 6. 12. 2026, 08:28 UTC
 - [x] Ověřeno 0 období, aktivní modul/obory a žádné přepsání žáka; zápis administrátorky v rollbacku projde a aktivuje Č3.A. Historický neúspěšný požadavek není dostupný. UI potvrzuje přesný read-back a chyby, odlišuje turnus od období. INSERT pouze navržen.
 - [x] Žák: stejně velké Učím se / Deník praxe vedle sebe; stávající aktivace zachována. Skutečný admin view-as user 1280/390 bez přetečení, aktivní dlaždice také jednotkově testována.
