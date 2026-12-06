@@ -40,6 +40,7 @@ export function createHandler(deps:Dependencies) {
    const data:Record<string,unknown>={session_id:session.id,nonce_hash:await digest(deps.pepper,'session-nonce',session.nonce)};
    if(body.action==='weeks')data.student_id=body.studentId;
    if(body.action==='confirm')Object.assign(data,{week_id:body.weekId,grade:body.grade,not_graded:body.notGraded,evaluation:body.evaluation,responsible_name:body.responsibleName,confirmed_hours:body.confirmedHours});
+   if(body.action==='return')Object.assign(data,{week_id:body.weekId,reason:body.reason,responsible_name:body.responsibleName});
    const result=await deps.command(body.action,data);if(!result.ok)return reply({error:generic},401);
    return reply(body.action==='logout'?{ok:true}:{...result,session:await signSession(deps.pepper,session.id,session.nonce,now)});
   } catch {return reply({error:generic},400);} // Never log bodies, tokens, PINs or personal data.

@@ -1,0 +1,10 @@
+DO $portal$
+DECLARE definition text;old_select text := $fragment$SELECT dw.id,dw.week_start,dw.status,(SELECT jsonb_build_object$fragment$;new_select text := $fragment$SELECT dw.id,dw.week_start,dw.status,(SELECT ret.reason FROM public.practice_week_returns ret WHERE ret.week_id=dw.id ORDER BY ret.returned_at DESC LIMIT 1) AS return_reason,(SELECT ret.returned_source FROM public.practice_week_returns ret WHERE ret.week_id=dw.id ORDER BY ret.returned_at DESC LIMIT 1) AS return_source,(SELECT ret.resubmitted_at FROM public.practice_week_returns ret WHERE ret.week_id=dw.id ORDER BY ret.returned_at DESC LIMIT 1) AS return_resubmitted_at,(SELECT jsonb_build_object$fragment$;old_confirmation text := $fragment$FROM public.practice_portal_confirmations cf WHERE cf.week_id=dw.id AND cf.invalidated_at IS NULL) AS confirmation,$fragment$;new_confirmation text := $fragment$FROM public.practice_portal_confirmations cf WHERE cf.week_id=dw.id AND cf.invalidated_at IS NULL) AS confirmation,(SELECT jsonb_build_object('grade',cf.grade,'not_graded',cf.not_graded,'evaluation',cf.evaluation,'responsible_name',cf.responsible_name,'confirmed_hours',cf.confirmed_hours,'created_at',cf.created_at,'invalidated_at',cf.invalidated_at) FROM public.practice_portal_confirmations cf WHERE cf.week_id=dw.id AND cf.invalidated_at IS NOT NULL ORDER BY cf.invalidated_at DESC LIMIT 1) AS invalid_confirmation,$fragment$;
+BEGIN
+ SELECT pg_get_functiondef('public.practice_portal_command(text,jsonb)'::regprocedure) INTO definition;
+ IF (length(definition)-length(replace(definition,old_select,'')))<>length(old_select) THEN RAISE EXCEPTION 'Neočekávaná projekce portálových týdnů';END IF;
+ IF (length(definition)-length(replace(definition,old_confirmation,'')))<>length(old_confirmation) THEN RAISE EXCEPTION 'Neočekávaná projekce portálového hodnocení';END IF;
+ definition:=replace(replace(definition,old_select,new_select),old_confirmation,new_confirmation);
+ EXECUTE definition;
+END $portal$;
+NOTIFY pgrst,'reload schema';

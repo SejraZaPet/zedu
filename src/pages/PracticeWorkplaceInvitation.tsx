@@ -6,13 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle } from '@/components/ui/dialog';
 import { invitationToken, portalRequest, readPortalSession, savePortalSession, totalWeekHours, PORTAL_IDLE_MS, PortalAccessError, type PortalStudent, type PortalWeek, type PortalResult } from '@/lib/practice-portal';
 import { compareStudents, formatStudentName, normalizeStudentName } from '@/lib/student-name';
 import { PracticePill, PracticeStat, type PracticeTone } from '@/components/practice/PracticeVisual';
 import { practiceGradeLabel } from '@/lib/practice-reviews';
 
 const date = (v:string) => new Date(`${v}T12:00:00`).toLocaleDateString('cs-CZ');
-const weekState = (week:PortalWeek):{label:string;tone:PracticeTone} => week.confirmation ? {label:'Potvrzeno',tone:'ok'} : week.status==='submitted' ? {label:'Čeká',tone:'wait'} : week.status==='returned' ? {label:'Vráceno',tone:'back'} : {label:'Rozpracováno',tone:'off'};
+const weekState = (week:PortalWeek):{label:string;tone:PracticeTone} => week.confirmation ? {label:'Potvrzeno',tone:'ok'} : week.status==='submitted' ? {label:'Čeká',tone:'wait'} : week.status==='draft'&&week.return_reason&&!week.return_resubmitted_at ? {label:'Vráceno',tone:'back'} : {label:'Rozpracováno',tone:'off'};
 
 export default function PracticeWorkplaceInvitation() {
   const [token] = useState(()=>invitationToken(window.location.hash));
@@ -31,6 +32,9 @@ export default function PracticeWorkplaceInvitation() {
   const [grade,setGrade] = useState('');
   const [evaluation,setEvaluation] = useState('');
   const [hoursAccepted,setHoursAccepted] = useState(false);
+  const [returnOpen,setReturnOpen] = useState(false);
+  const [returnReason,setReturnReason] = useState('');
+  const [returnName,setReturnName] = useState('');
   const lastActivity = useRef(Date.now());
   const sessionRef = useRef(session); sessionRef.current=session;
   const replaceSession = (value:string|null)=>{sessionRef.current=value;setSession(value);savePortalSession(value);lastActivity.current=Date.now();};
@@ -53,7 +57,7 @@ export default function PracticeWorkplaceInvitation() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
   const chooseStudent = (s:PortalStudent)=>void act(async()=>{const current=sessionRef.current;if(!current)return;const r=await portalRequest({action:'weeks',session:current,studentId:s.id});update(r);setStudent(s);setWeeks(r.weeks??[]);setWeek(null);});
-  const chooseWeek = (w:PortalWeek)=>{setWeek(w);setName('');setGrade('');setEvaluation('');setHoursAccepted(false);setNotice('');setError('');};
+  const chooseWeek = (w:PortalWeek)=>{setWeek(w);setName('');setGrade('');setEvaluation('');setHoursAccepted(false);setReturnOpen(false);setReturnReason('');setReturnName('');setNotice('');setError('');};
   const logout = ()=>void act(async()=>{const current=sessionRef.current;try{if(current)await portalRequest({action:'logout',session:current});}finally{clear();setNotice('Jste odhlášeni. Pro další přihlášení otevřete přístupový list.');}});
   const appendPin = (digit:string)=>setPin(value=>(value+digit).slice(0,8));
   return <div className="practice-visual min-h-dvh bg-background text-foreground">
@@ -71,6 +75,8 @@ export default function PracticeWorkplaceInvitation() {
         <section className="space-y-5"><Button variant="ghost" onClick={()=>{if(week)setWeek(null);else setStudent(null);}} disabled={busy}><ArrowLeft/>{week?'Týdny žáka':'Žáci pracoviště'}</Button><div className="practice-hero"><p className="practice-eyebrow">{student.class_name}</p><h2 className="practice-title">{formatStudentName(student)}</h2></div>
           {!week?<div className="space-y-3">{!weeks.length&&<p className="practice-card text-muted-foreground">Žák zatím nemá zapsané týdny.</p>}{weeks.map(w=>{const state=weekState(w);return <article key={w.id} className="practice-card practice-toolbar"><div><h3 className="font-heading text-lg font-bold">Týden od {date(w.week_start)}</h3><p className="text-sm text-muted-foreground">{totalWeekHours(w).toLocaleString('cs-CZ')} h · {w.entries.length} zápisů</p></div><div className="practice-actions"><PracticePill tone={state.tone}>{state.label}</PracticePill><Button className="practice-button-outline" variant="outline" onClick={()=>chooseWeek(w)}>Detail týdne</Button></div></article>;})}</div>:
           <><div className="practice-stats grid-cols-3"><PracticeStat label="Odpracováno" tone="ok" value={`${totalWeekHours(week).toLocaleString('cs-CZ')} h`}/><PracticeStat label="Plán" value="—"/><PracticeStat label="Nepřítomnost" value={new Set(week.entries.filter(e=>e.absent).map(e=>e.work_date)).size}/></div><section className="space-y-3"><h3 className="practice-section-title">Týden od {date(week.week_start)}</h3>{week.entries.map(e=><article key={e.id} className="practice-day-row"><div className="practice-day-head"><span>{date(e.work_date)}</span><span>{e.absent?'Žák nebyl na praxi':`${e.time_from.slice(0,5)} – ${e.time_to.slice(0,5)} · ${e.hours.toLocaleString('cs-CZ')} h`}</span></div><p className="practice-entry-text">{e.absent?(e.description?`Důvod: ${e.description}`:'Bez uvedeného důvodu.'):(e.description||'Bez popisu')}</p></article>)}</section>
+            {week.return_reason&&week.status==='draft'&&!week.return_resubmitted_at&&<div className="practice-return-banner"><strong>Vráceno k doplnění · {week.return_source==='school'?'škola':'pracoviště'}</strong><p>{week.return_reason}</p></div>}
+            {week.invalid_confirmation&&<details className="practice-invalid-review"><summary className="min-h-11 cursor-pointer content-center">Původní hodnocení · neplatné po vrácení</summary><p>Známka: {practiceGradeLabel(week.invalid_confirmation)}</p><p>{week.invalid_confirmation.evaluation||'Bez slovního hodnocení'}</p><p>Původně potvrdil/a: {week.invalid_confirmation.responsible_name}</p></details>}
             {week.confirmation?<section className="practice-confirmation space-y-2"><h4 className="flex items-center gap-2 font-semibold"><Check/>Potvrzeno · {week.confirmation.confirmed_hours.toLocaleString('cs-CZ')} h</h4><p>Známka: {practiceGradeLabel(week.confirmation)}</p>{week.confirmation.evaluation?<p className="whitespace-pre-wrap break-words">{week.confirmation.evaluation}</p>:<p className="text-sm">Bez slovního hodnocení</p>}<p className="text-sm">Potvrdil/a: {week.confirmation.responsible_name}</p></section>:week.status==='submitted'?<form className="practice-card space-y-5" onSubmit={e=>{e.preventDefault();void act(async()=>{const current=sessionRef.current;if(!current||!hoursAccepted)return;const r=await portalRequest({action:'confirm',session:current,weekId:week.id,grade:grade==='N'?null:Number(grade),notGraded:grade==='N',evaluation,responsibleName:name,confirmedHours:totalWeekHours(week)});update(r);if(!r.confirmation)throw new Error('Potvrzení nebylo uloženo.');const updated={...week,confirmation:r.confirmation};setWeek(updated);setWeeks(rows=>rows.map(w=>w.id===week.id?updated:w));setName('');setEvaluation('');setGrade('');setNotice('Hodiny a hodnocení byly potvrzeny.');});}}>
               <div><p className="practice-eyebrow">Povinné hodnocení</p><h4 className="practice-section-title">Hodnocení týdne</h4></div>
               <div className="space-y-2"><Label htmlFor="responsible-name">Jméno potvrzující osoby</Label><Input id="responsible-name" required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></div>
@@ -79,6 +85,8 @@ export default function PracticeWorkplaceInvitation() {
               <div className="flex items-start gap-3"><Checkbox id="confirmed-hours" checked={hoursAccepted} onCheckedChange={v=>setHoursAccepted(v===true)}/><Label htmlFor="confirmed-hours" className="leading-6">Potvrzuji uvedenou docházku v rozsahu {totalWeekHours(week).toLocaleString('cs-CZ')} hodin a závazné hodnocení.</Label></div>
               <div className="practice-sticky-actions"><Button className="practice-button w-full" type="submit" disabled={busy||!hoursAccepted||!grade||name.trim().length<2}><Check/>Potvrdit týden</Button></div>
             </form>:<p className="practice-card text-muted-foreground">Týden ještě nebyl odeslán k potvrzení.</p>}
+            {['submitted','confirmed'].includes(week.status)&&<Button className="practice-button-outline" variant="outline" disabled={busy} onClick={()=>setReturnOpen(true)}>Vrátit k doplnění</Button>}
+            <Dialog open={returnOpen} onOpenChange={value=>{if(!busy){setReturnOpen(value);if(!value){setReturnReason('');setReturnName('');}}}}><DialogContent><DialogHeader><DialogTitle>Vrátit týden žákovi?</DialogTitle><DialogDescription>Uveďte konkrétní důvod. Původní hodnocení se stane neplatným a po úpravě bude potřeba nové potvrzení.</DialogDescription></DialogHeader><div className="space-y-2"><Label htmlFor="return-responsible">Jméno odpovědné osoby *</Label><Input id="return-responsible" value={returnName} maxLength={120} disabled={busy} onChange={e=>setReturnName(e.target.value)}/></div><div className="space-y-2"><Label htmlFor="return-reason">Důvod vrácení *</Label><Textarea id="return-reason" rows={4} value={returnReason} maxLength={2000} disabled={busy} onChange={e=>setReturnReason(e.target.value)}/></div><DialogFooter><Button variant="outline" disabled={busy} onClick={()=>setReturnOpen(false)}>Zrušit</Button><Button variant="destructive" disabled={busy||!returnReason.trim()||returnName.trim().length<2} onClick={()=>void act(async()=>{const current=sessionRef.current;if(!current)return;const r=await portalRequest({action:'return',session:current,weekId:week.id,reason:returnReason.trim(),responsibleName:returnName.trim()});update(r);if(!r.returned)throw new Error('Týden se nepodařilo vrátit.');const updated:PortalWeek={...week,status:'draft',confirmation:null,invalid_confirmation:week.confirmation?{...week.confirmation,invalidated_at:new Date().toISOString()}:week.invalid_confirmation,return_reason:returnReason.trim(),return_source:'workplace',return_resubmitted_at:null};setWeek(updated);setWeeks(rows=>rows.map(w=>w.id===week.id?updated:w));setReturnOpen(false);setReturnReason('');setReturnName('');setNotice('Týden byl vrácen žákovi k doplnění.');})}>Vrátit s důvodem</Button></DialogFooter></DialogContent></Dialog>
           </>}
         </section>}
       </>}

@@ -2,8 +2,9 @@
 - [x] R1: migrace 0141; odvozená P/N z odeslaných/potvrzených týdnů, ruční záznam vítězí, hromadné potvrzení týdne/období přes stávající RPC; 24 testů a typy OK.
 - [x] R2: migrace 0142; známka 1–5/N, hodiny, odpracované dny a stavy přímo ve frontě, čtyři filtry a české řazení; 24 testů a typy OK.
 - [x] R3: migrace 0143–0144; historie kontrol školy, hromadné označení/vrácení, práva a limit 200; žák vidí stav bez jména; 26 testů a typy OK.
-- [ ] R4: povinný důvod vrácení školou i pracovištěm, neplatné staré hodnocení, zrušení kontroly, audit a opětovné odeslání; migrace/rollback/testy/commit.
-- [ ] Prohlížeč 1280/390, transakční DB testy s rollbackem, bez ostrých dat, publikace/deploye a úprav AGENTS.md; české hlášení s kredity.
+- [x] R4: migrace 0145–0147; povinný důvod školy i pracoviště, neplatné staré hodnocení, zrušení kontroly, audit a opětovné odeslání; rollback SQL, 28 Vitest + 11 Deno testů, typy a prohlížeč 1280/390.
+- [ ] Transakční DB test R1–R4 je připraven v `src/test/practice-stage-r-transaction.sql`, ale sandbox odmítl SET ROLE authenticated i EXECUTE RPC; není označen jako provedený.
+- [x] Ostrá data ověřena beze změny (zkušební týden submitted, platné hodnocení, 0 kontrol/vrácení); bez publikace/deploye a úprav AGENTS.md; české hlášení s kredity.
 
 ## Etapa H: dobrovolné slovní hodnocení a N – 6. 12 2026
 - [x] Nalezena všechna místa hodnocení, průměrů, čekajících stavů, exportů a přístupů; žádný jiný rozsah.

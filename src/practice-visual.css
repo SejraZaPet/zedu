@@ -114,6 +114,9 @@
 .practice-week { border: 1px solid var(--practice-border); border-radius: 18px; background: var(--practice-card); padding: 20px; }
 .practice-week--active { border: 2px solid var(--practice-violet); }
 .practice-confirmation { border-radius: 12px; background: var(--practice-ok-bg); padding: 14px; color: var(--practice-ok-text); }
+.practice-return-banner { border: 2px solid var(--practice-back-text); border-radius: 14px; background: var(--practice-back-bg); padding: 14px; color: var(--practice-back-text); overflow-wrap: anywhere; }
+.practice-return-banner p { margin-top: 8px; }
+.practice-invalid-review { border: 1px solid var(--practice-border); border-radius: 14px; background: var(--practice-entry); padding: 12px 14px; color: var(--practice-muted); }
 .practice-sticky-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .practice-check-toolbar { position: sticky; z-index: 20; bottom: 12px; align-items: center; border: 1px solid var(--practice-border); border-radius: 14px; background: var(--practice-card); padding: 12px; box-shadow: 0 8px 24px rgb(31 35 64 / .12); }
 .practice-check-toolbar > p { flex: 1 1 220px; margin: 0; }

@@ -40,7 +40,7 @@ export default function PracticeAttendance({ classId }: { classId: string }) {
     catch (e) { if (ticket === epoch.current) setError(e instanceof Error ? e.message : "Docházka se nenačetla."); }
     finally { if (ticket === epoch.current) setLoading(false); }
   }, [classId, week, to]);
-  useEffect(() => { void load(); return () => { epoch.current++; }; }, [load]);
+  useEffect(() => { void load(); }, [load]);
   const change = async (cell: AttendanceCell) => {
     if (busy || !cell.planned || !cell.can_write) return;
     const key = `${cell.student_id}:${cell.day}`, ticket = epoch.current, status = nextAttendanceStatus(cell.status);
@@ -64,7 +64,7 @@ export default function PracticeAttendance({ classId }: { classId: string }) {
   };
   const confirmBulk = async () => {
     if(!bulk)return;setBusy("bulk");setError("");setNotice("");let saved=0;
-    try{for(const cell of bulk.cells){await saveAttendance(cell,attendanceCellState(cell).status as "P"|"N");saved++;}setBulk(null);setNotice(`Potvrzeno ${saved} dnů docházky z deníku.`);await load();}
+    try{for(const cell of bulk.cells){await saveAttendance(cell,attendanceCellState(cell).status as "P"|"N");saved++;}setBulk(null);await load();setNotice(`Potvrzeno ${saved} dnů docházky z deníku.`);}
     catch(e){setError(`Potvrzeno ${saved} z ${bulk.cells.length} dnů. ${e instanceof Error?e.message:"Další den se nepodařilo uložit."} Obnovte přehled před dalším pokusem.`);setBulk(null);}
     finally{setBusy("");}
   };

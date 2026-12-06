@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { addDays, format, parseISO } from "date-fns";
 import { ArrowLeft, Lock, RefreshCw, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -13,7 +13,8 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { practiceFieldLabel, practiceToday } from "@/lib/practice-permissions";
 import { generateRotationDays, isoWeekStart } from "@/lib/practice-rotations";
 import { diaryEditable, diaryHours, diaryOverlap, DIARY_STATUS } from "@/lib/practice-diary";
-import { latestPracticeReview, reviewOverdue, type PracticeReview } from "@/lib/practice-reviews";
+import { latestPracticeReview, practiceGradeLabel, reviewOverdue, type PracticeReview } from "@/lib/practice-reviews";
+import { practiceReviewInvalidated } from "@/lib/practice-week-return";
 import { defaultDiaryTimes, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
 import { PracticeWeekReviews } from "@/components/practice/PracticeWeekReviews";
 import { practiceAttachmentsAvailable, uploadPracticeAttachments } from "@/lib/practice-attachments";
@@ -28,6 +29,7 @@ type Preset = Tables<"practice_rotation_presets">;
 type Exception = Tables<"practice_rotation_exceptions">;
 type Period = Pick<Tables<"class_practice_periods">, "class_id" | "valid_from" | "valid_to">;
 type DiaryClass = { class_id: string; school_id: string; class_name: string };
+type DiaryFeedback = Database["public"]["Functions"]["my_practice_diary_feedback"]["Returns"][number];
 const dayLabel = (value: string) => new Date(`${value}T12:00Z`).toLocaleDateString("cs-CZ");
 const shortDayLabel = (value: string) => new Date(`${value}T12:00Z`).toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" });
 const endLabel = (value: string) => dayLabel(format(addDays(parseISO(value), 4), "yyyy-MM-dd"));
@@ -41,6 +43,7 @@ export default function StudentPracticeDiary() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [placements, setPlacements] = useState<Placement[]>([]);
   const [reviews, setReviews] = useState<PracticeReview[]>([]);
+  const [feedback, setFeedback] = useState<DiaryFeedback[]>([]);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [exceptions, setExceptions] = useState<Exception[]>([]);
   const [periods, setPeriods] = useState<Period[]>([]);
@@ -78,6 +81,9 @@ export default function StudentPracticeDiary() {
       const reviewResult = ids.length ? await supabase.from("practice_week_reviews").select("*").in("week_id", ids) : { data: [], error: null };
       if (reviewResult.error) throw new Error("Hodnocení se nepodařilo načíst. Zkus to znovu.");
       setReviews(reviewResult.data ?? []);
+      const feedbackResult = await supabase.rpc("my_practice_diary_feedback");
+      if (feedbackResult.error) throw new Error("Stav kontroly a vrácení se nepodařilo načíst. Zkus to znovu.");
+      setFeedback(feedbackResult.data ?? []);
       const classIds = classRows.map(item => item.class_id);
       if (classIds.length) {
         const optional = await Promise.all([
@@ -126,14 +132,8 @@ export default function StudentPracticeDiary() {
   const activePeriod = selected ? classPeriods.find(period => period.valid_from <= today && (!period.valid_to || period.valid_to >= today)) : undefined;
   const selectedFields = selected ? fields.filter(field => field.class_id === selected.class_id) : [];
   const shownWeekId = shownWeek?.id;
-  const [schoolChecked, setSchoolChecked] = useState(false);
-  useEffect(() => {
-    let ignore = false;
-    setSchoolChecked(false);
-    if (!shownWeekId) return;
-    void supabase.rpc("my_practice_week_checked", { p_week: shownWeekId }).then(result => { if (!ignore && !result.error) setSchoolChecked(result.data === true); });
-    return () => { ignore = true; };
-  }, [shownWeekId]);
+  const shownFeedback = feedback.find(item => item.week_id === shownWeekId);
+  const schoolChecked = shownFeedback?.checked === true;
 
   const selectedClassId = selected?.class_id;
   useEffect(() => {
@@ -191,14 +191,17 @@ export default function StudentPracticeDiary() {
   }, "Týden byl odeslán a zamčen.");
 
   const studentName = [user?.user_metadata?.first_name, user?.user_metadata?.last_name].filter(Boolean).join(" ");
-  const confirmed = weeks.filter(week => week.status === "confirmed" || !!latestPracticeReview(reviews, week.id)).length;
-  const waiting = weeks.filter(week => week.status === "submitted" && !latestPracticeReview(reviews, week.id)).length;
-  const returned = weeks.filter(week => week.status === "returned").length;
+  const feedbackFor = (week:Week) => feedback.find(item=>item.week_id===week.id);
+  const reviewFor = (week:Week) => {const returnedAt=feedbackFor(week)?.returned_at;return latestPracticeReview(reviews.filter(review=>!practiceReviewInvalidated(review.created_at,returnedAt)),week.id);};
+  const returnedOpen = (week:Week) => {const state=feedbackFor(week);return !!state?.returned_at&&!state.resubmitted_at;};
+  const confirmed = weeks.filter(week => week.status === "confirmed" || !!reviewFor(week) || !!feedbackFor(week)?.portal_confirmed_at).length;
+  const waiting = weeks.filter(week => week.status === "submitted" && !reviewFor(week) && !feedbackFor(week)?.portal_confirmed_at).length;
+  const returned = weeks.filter(returnedOpen).length;
   const allHours = sumDiaryHours(entries);
   const weekStatus = (week?: Week) => {
     if (!week) return { label: "Nezapsáno", tone: "off" as PracticeTone };
-    if (latestPracticeReview(reviews, week.id) || week.status === "confirmed") return { label: "Potvrzeno pracovištěm", tone: "ok" as PracticeTone };
-    if (week.status === "returned") return { label: "Vráceno k doplnění", tone: "back" as PracticeTone };
+    if (returnedOpen(week)) return { label: "Vráceno k doplnění", tone: "back" as PracticeTone };
+    if (reviewFor(week) || feedbackFor(week)?.portal_confirmed_at || week.status === "confirmed") return { label: "Potvrzeno pracovištěm", tone: "ok" as PracticeTone };
     if (week.status === "submitted") return { label: "Čeká na potvrzení", tone: "wait" as PracticeTone };
     return { label: `${DIARY_STATUS[week.status as keyof typeof DIARY_STATUS] ?? "Rozepsáno"} · ${recordedCount} z ${plannedCount || Math.max(recordedCount, 1)} dnů vyplněno`, tone: "off" as PracticeTone };
   };
@@ -218,9 +221,10 @@ export default function StudentPracticeDiary() {
         {classes.length > 1 && <div className="practice-card mb-5"><SearchableSelect label="Třída praxe" value={selected?.class_id ?? ""} onValueChange={value => { setChosen(value); setActiveWeekStart(todayWeek); }} options={classes.map(item => ({ value: item.class_id, label: item.class_name }))} /></div>}
         {!classes.length && !weeks.length ? <p className="practice-card text-muted-foreground">Teď nemáš aktivní praxi ani dostupné starší zápisy.</p> : <section className="space-y-5"><div><p className="practice-eyebrow">Moje praxe</p><h2 className="practice-section-title">Týdny praxe</h2></div>
           {weekStarts.length > 0 && <nav className="practice-class-scroll" aria-label="Vybrat týden">{weekStarts.map((start, index) => <Button key={start} variant="ghost" className="practice-class-chip" aria-pressed={start === shownWeekStart} onClick={() => setActiveWeekStart(start)}>Týden {weekStarts.length - index} · {dayLabel(start)}</Button>)}</nav>}
-          {visibleWeeks.some(week => week.status === "submitted" && reviewOverdue(week.submitted_at, !!latestPracticeReview(reviews, week.id))) && <p role="status" className="text-sm text-muted-foreground">Některé týdny čekají na hodnocení déle než 7 dnů. Obrať se na Vedoucího OV.</p>}
+          {visibleWeeks.some(week => week.status === "submitted" && reviewOverdue(week.submitted_at, !!reviewFor(week)||!!feedbackFor(week)?.portal_confirmed_at)) && <p role="status" className="text-sm text-muted-foreground">Některé týdny čekají na hodnocení déle než 7 dnů. Obrať se na Vedoucího OV.</p>}
           <article className={`practice-week space-y-5 ${shownWeekStart === todayWeek ? "practice-week--active" : ""}`}>
             <div className="practice-toolbar"><div><h3 className="font-heading text-xl font-bold">Týden {weekNumber} · {dayLabel(shownWeekStart)} – {endLabel(shownWeekStart)}</h3><p className="mt-1 text-sm text-muted-foreground"><strong>{shownHours.toLocaleString("cs-CZ")} h</strong>{plannedCount > 0 ? ` · ${recordedCount} z ${plannedCount} dnů vyplněno` : ` · ${recordedCount} zapsaných dnů`}</p></div><div className="flex flex-wrap gap-2"><PracticePill tone={shownStatus.tone}>{shownStatus.label}</PracticePill>{schoolChecked&&<PracticePill tone="ok">Zkontrolováno školou</PracticePill>}</div></div>
+            {shownWeek&&returnedOpen(shownWeek)&&<div role="alert" className="practice-return-banner"><strong>Týden byl vrácen k doplnění · {shownFeedback?.return_source==="workplace"?"pracoviště":"škola"}</strong><p>{shownFeedback?.return_reason}</p><p className="text-sm">Uprav jednotlivé dny a poté týden znovu odešli. Původní hodnocení už není platné.</p></div>}
             {!shownDays.length ? <div className="practice-day-row"><PracticePill>Mimo praxi</PracticePill><p className="mt-3 text-sm text-muted-foreground">V tomto týdnu podle dostupného rozvrhu nemáš praxi.</p></div> : <div className="space-y-4">{shownDays.map(day => {
               const dayEntries = shownEntries.filter(entry => entry.work_date === day.date).sort((a, b) => a.time_from.localeCompare(b.time_from));
               const dayHours = sumDiaryHours(dayEntries);
@@ -231,7 +235,8 @@ export default function StudentPracticeDiary() {
                 <div className="mt-4 space-y-5">{editorRows.map(entry => <PracticeDayEditor key={`${day.date}-${entry?.id ?? "new"}-${entry?.updated_at ?? "empty"}`} date={day.date} entry={entry} entries={entries} editable={editable} busy={busy} photosAvailable={practiceAttachmentsAvailable} defaults={defaults} workplaceContact={workplaceInfo?.contact_name && workplaceInfo.contact ? { name: workplaceInfo.contact_name, contact: workplaceInfo.contact } : undefined} onSave={saveDay} onDirtyChange={dirty => setEditorDirty(`${day.date}:${entry?.id ?? "new"}`, dirty)} />)}</div>
               </section>;
             })}</div>}
-            {shownWeek && !editable && <div className="space-y-3"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />Tento týden je zamčený.</p>{(shownWeek.status === "confirmed" || !!latestPracticeReview(reviews, shownWeek.id)) && <div className="practice-confirmation"><PracticeWeekReviews weekId={shownWeek.id} /></div>}</div>}
+            {shownWeek && !editable && <div className="space-y-3"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />Tento týden je zamčený.</p>{(shownWeek.status === "confirmed" || !!reviewFor(shownWeek) || !!shownFeedback?.portal_confirmed_at) && <div className="practice-confirmation"><PracticeWeekReviews weekId={shownWeek.id} invalidBefore={shownFeedback?.returned_at}/>{shownFeedback?.portal_confirmed_at&&<div className="mt-3 border-t border-border pt-3"><strong>Hodnocení z portálu: {practiceGradeLabel({grade:shownFeedback.portal_grade,not_graded:shownFeedback.portal_not_graded})}</strong><p>{shownFeedback.portal_evaluation||"Bez slovního hodnocení"}</p><p className="text-sm">Potvrdil/a: {shownFeedback.portal_responsible_name}</p></div>}</div>}</div>}
+            {shownFeedback?.invalid_at&&<details className="practice-invalid-review"><summary className="min-h-11 cursor-pointer content-center">Původní hodnocení · neplatné po vrácení</summary><div className="mt-2"><strong>{practiceGradeLabel({grade:shownFeedback.invalid_grade,not_graded:shownFeedback.invalid_not_graded})}</strong><p>{shownFeedback.invalid_evaluation||"Bez slovního hodnocení"}</p><p className="text-sm">Původně potvrdil/a: {shownFeedback.invalid_responsible_name}</p></div></details>}
             <div className={`practice-sticky-actions ${missingDays.length ? "practice-sticky-actions--incomplete" : ""}`}><p className="practice-week-total"><strong>{shownHours.toLocaleString("cs-CZ")} h</strong>{plannedCount > 0 ? ` · ${recordedCount} z ${plannedCount} dnů vyplněno` : " v tomto týdnu"}</p>{shownWeek && diaryEditable(shownWeek.status) && <><Button className="practice-button" disabled={busy || !shownEntries.length || missingDays.length > 0} onClick={() => setConfirm(shownWeek)}><Send />Odeslat týden pracovišti</Button>{missingDays.length > 0 && <p className="practice-missing-days w-full text-sm text-muted-foreground">Chybí vyplnit: {missingDays.map(day => shortDayLabel(day.date)).join(", ")}</p>}</>}</div>
           </article>
         </section>}

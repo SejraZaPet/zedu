@@ -5673,6 +5673,7 @@ export type Database = {
           evaluation: string
           grade: number | null
           id: string
+          invalidated_at: string | null
           not_graded: boolean
           responsible_name: string
           session_id: string
@@ -5686,6 +5687,7 @@ export type Database = {
           evaluation?: string
           grade?: number | null
           id?: string
+          invalidated_at?: string | null
           not_graded?: boolean
           responsible_name: string
           session_id: string
@@ -5698,6 +5700,7 @@ export type Database = {
           evaluation?: string
           grade?: number | null
           id?: string
+          invalidated_at?: string | null
           not_graded?: boolean
           responsible_name?: string
           session_id?: string
@@ -5721,7 +5724,7 @@ export type Database = {
           {
             foreignKeyName: "practice_portal_confirmations_week_id_fkey"
             columns: ["week_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "practice_diary_weeks"
             referencedColumns: ["id"]
           },
@@ -5966,6 +5969,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "practice_week_checks_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_week_returns: {
+        Row: {
+          id: string
+          reason: string
+          resubmitted_at: string | null
+          returned_at: string
+          returned_by: string | null
+          returned_by_name: string | null
+          returned_source: string
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          reason: string
+          resubmitted_at?: string | null
+          returned_at?: string
+          returned_by?: string | null
+          returned_by_name?: string | null
+          returned_source: string
+          week_id: string
+        }
+        Update: {
+          id?: string
+          reason?: string
+          resubmitted_at?: string | null
+          returned_at?: string
+          returned_by?: string | null
+          returned_by_name?: string | null
+          returned_source?: string
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_week_returns_week_id_fkey"
             columns: ["week_id"]
             isOneToOne: false
             referencedRelation: "practice_diary_weeks"
@@ -11614,6 +11659,27 @@ export type Database = {
           school_id: string
         }[]
       }
+      my_practice_diary_feedback: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          checked: boolean
+          invalid_at: string
+          invalid_evaluation: string
+          invalid_grade: number
+          invalid_not_graded: boolean
+          invalid_responsible_name: string
+          portal_confirmed_at: string
+          portal_evaluation: string
+          portal_grade: number
+          portal_not_graded: boolean
+          portal_responsible_name: string
+          resubmitted_at: string
+          return_reason: string
+          return_source: string
+          returned_at: string
+          week_id: string
+        }[]
+      }
       my_practice_employer_schools: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -11862,6 +11928,16 @@ export type Database = {
         Args: { p_action: string; p_data: Json }
         Returns: Json
       }
+      practice_return_week: {
+        Args: {
+          p_actor: string
+          p_actor_name?: string
+          p_reason: string
+          p_source: string
+          p_week: string
+        }
+        Returns: undefined
+      }
       practice_review_read: { Args: { p_week: string }; Returns: boolean }
       practice_review_write: { Args: { p_week: string }; Returns: boolean }
       practice_rotation_manage: { Args: { p_class: string }; Returns: boolean }
@@ -11872,6 +11948,10 @@ export type Database = {
           display_name: string
           student_id: string
         }[]
+      }
+      practice_school_return_week: {
+        Args: { p_reason: string; p_week: string }
+        Returns: undefined
       }
       practice_student_active: {
         Args: { _class_id: string; _day?: string; _student_id: string }

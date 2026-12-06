@@ -7,6 +7,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { CheckCheck, RefreshCw, Undo2 } from 'lucide-react';
 import { practiceFieldLabel } from '@/lib/practice-permissions';
 import { PracticeWeekReviews } from './PracticeWeekReviews';
+import PracticeReturnWeekButton from './PracticeReturnWeekButton';
 import PracticeAttachments from './PracticeAttachments';
 import type { Tables } from '@/integrations/supabase/types';
 import { compareStudents } from '@/lib/student-name';
@@ -32,6 +33,7 @@ export default function PracticeReviewQueue({ classes, fields }:{ classes:{id:st
   const [field,setField] = useState('all');
   const [status,setStatus] = useState<PracticeQueueFilter>('pending');
   const [open,setOpen] = useState('');
+  const [invalidBefore,setInvalidBefore] = useState<string|null>(null);
   const [selected,setSelected] = useState<Set<string>>(new Set());
   const [confirmChecks,setConfirmChecks] = useState(false);
   const [checkBusy,setCheckBusy] = useState(false);
@@ -49,9 +51,13 @@ export default function PracticeReviewQueue({ classes, fields }:{ classes:{id:st
   },[classes]);
   useEffect(()=>{void load();},[load]);
   const show = async(id:string)=>{
-    setOpen(id); setEntries([]);
-    const r = await supabase.from('practice_diary_entries').select('*').eq('week_id',id).order('work_date').order('time_from');
+    setOpen(id); setEntries([]);setInvalidBefore(null);
+    const [r,returns] = await Promise.all([
+      supabase.from('practice_diary_entries').select('*').eq('week_id',id).order('work_date').order('time_from'),
+      supabase.from('practice_week_returns').select('returned_at').eq('week_id',id).order('returned_at',{ascending:false}).limit(1),
+    ]);
     if(r.error) setError('Denní zápisy se nepodařilo načíst.'); else setEntries(r.data??[]);
+    if(!returns.error)setInvalidBefore(returns.data?.[0]?.returned_at??null);
   };
   const names = practiceRosterNameMap(students);
   const studentFor = (id:string) => students.find(s=>s.student_id===id)??{student_id:id};
@@ -71,6 +77,7 @@ export default function PracticeReviewQueue({ classes, fields }:{ classes:{id:st
     catch(e){setError(e instanceof Error?e.message:'Kontrolu se nepodařilo uložit.');}finally{setCheckBusy(false);}
   };
   const selectionBox = (row:PracticeQueueRow) => {const eligible=practiceQueueState(row)==='rated';const reason=practiceQueueState(row)==='waiting'?'Nemá hodnocení pracoviště':practiceQueueState(row)==='checked'?'Už je zkontrolováno':'Vrácený týden nelze zkontrolovat';return <label className="practice-check-box" title={eligible?'Vybrat týden':reason}><Checkbox className="h-5 w-5" aria-label={`Vybrat ${names[row.student_id]??'žáka'}, ${weekRange(row.week_start)}`} checked={selected.has(row.week_id)} disabled={!eligible||checkBusy} onCheckedChange={value=>toggle(row.week_id,value===true)}/></label>;};
+  const openRow = rows.find(row=>row.week_id===open);
 
   return <section className="practice-card space-y-5" aria-label="Kontrola deníků">
     <div className="practice-toolbar"><div><p className="practice-eyebrow">Kontrola praxe</p><h2 className="practice-section-title">Týdny žáků</h2></div><div className="practice-actions">{overdue>0&&<PracticePill tone="back" className="practice-overdue-pill">{overdueText(overdue)}</PracticePill>}<Button className="practice-button-outline" variant="outline" disabled={loading||checkBusy} onClick={()=>void load()}><RefreshCw/>Obnovit kontrolu</Button></div></div>
@@ -83,7 +90,7 @@ export default function PracticeReviewQueue({ classes, fields }:{ classes:{id:st
       <div className="practice-week-review-cards">{filtered.map(r=><article key={r.week_id} className="practice-week-review-card"><div className="practice-toolbar"><div className="flex items-center gap-2">{selectionBox(r)}<strong>{names[r.student_id]??'Žák'}</strong></div><PracticePill tone={stateTone(r)}>{stateLabel(r)}</PracticePill></div><p className="text-muted-foreground">{classes.find(c=>c.id===r.class_id)?.name} · {weekRange(r.week_start)}</p><p><strong>{gradeLabel(r)}</strong> · {details(r)}</p><Button className="practice-button-outline min-h-11 w-full" variant="outline" onClick={()=>void show(r.week_id)}>{open===r.week_id?'Obnovit týden':'Otevřít týden'}</Button></article>)}</div>
     </>}
     {(selected.size>0||lastChecked.length>0)&&<div className="practice-sticky-actions practice-check-toolbar"><p><strong>Vybráno: {selected.size}</strong>{lastChecked.length>0&&<><br/>Poslední akce: {lastChecked.length} zkontrolovaných</>}</p>{selected.size>0&&<Button className="practice-button" disabled={checkBusy} onClick={()=>setConfirmChecks(true)}><CheckCheck/>Označit vybrané jako zkontrolované ({selected.size})</Button>}{lastChecked.length>0&&selected.size===0&&<Button className="practice-button-outline" variant="outline" disabled={checkBusy} onClick={()=>void runChecks(lastChecked,false)}><Undo2/>Vrátit zpět</Button>}</div>}
-    {open&&<div className="space-y-4 rounded-[14px] border border-border p-4"><h3 className="font-heading text-lg font-bold">Denní zápisy</h3>{entries.map(e=><article key={e.id} className="practice-day-row"><div className="practice-day-head"><span>{weekDate(e.work_date)}</span><span>{e.absent?'Žák nebyl na praxi · 0 h':`${e.time_from.slice(0,5)} – ${e.time_to.slice(0,5)} · ${e.hours.toLocaleString('cs-CZ')} h`}</span></div><p className="practice-entry-text">{e.absent?(e.description||'Bez uvedeného důvodu.'):e.description}</p>{!e.absent&&<PracticeAttachments entryId={e.id}/>}</article>)}<PracticeWeekReviews weekId={open} editable onChanged={()=>void load()}/></div>}
+    {open&&<div className="space-y-4 rounded-[14px] border border-border p-4"><h3 className="font-heading text-lg font-bold">Denní zápisy</h3>{entries.map(e=><article key={e.id} className="practice-day-row"><div className="practice-day-head"><span>{weekDate(e.work_date)}</span><span>{e.absent?'Žák nebyl na praxi · 0 h':`${e.time_from.slice(0,5)} – ${e.time_to.slice(0,5)} · ${e.hours.toLocaleString('cs-CZ')} h`}</span></div><p className="practice-entry-text">{e.absent?(e.description||'Bez uvedeného důvodu.'):e.description}</p>{!e.absent&&<PracticeAttachments entryId={e.id}/>}</article>)}{openRow&&['submitted','confirmed'].includes(openRow.week_status)&&<PracticeReturnWeekButton weekId={open} onReturned={async()=>{setOpen('');await load();}}/>}<PracticeWeekReviews weekId={open} editable={!!openRow&&['submitted','confirmed'].includes(openRow.week_status)} invalidBefore={invalidBefore} onChanged={()=>void load()}/></div>}
     <Dialog open={confirmChecks} onOpenChange={value=>{if(!checkBusy)setConfirmChecks(value);}}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>Označit {selected.size} týdnů jako zkontrolované?</DialogTitle><DialogDescription>Známka ani text pracoviště se nezmění. Nehodnocené týdny se vyřadí.</DialogDescription></DialogHeader><ul className="space-y-2 text-sm">{selectedRows.map(row=><li key={row.week_id}><strong>{names[row.student_id]??'Žák'}</strong> · {weekRange(row.week_start)} · {gradeLabel(row)}</li>)}</ul><DialogFooter><Button variant="outline" disabled={checkBusy} onClick={()=>setConfirmChecks(false)}>Zrušit</Button><Button disabled={checkBusy} onClick={()=>void runChecks([...selected],true)}>{checkBusy?'Ukládám…':`Zkontrolováno (${selected.size})`}</Button></DialogFooter></DialogContent></Dialog>
   </section>;
 }
