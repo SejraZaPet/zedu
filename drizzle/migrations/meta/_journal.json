@@ -1086,6 +1086,13 @@
       "when": 1796564419857,
       "tag": "0154_practice_attachment_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1796564928165,
+      "tag": "0155_fix_practice_attendance_preview_column",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,3 @@
+-- Rollback 0155: obnovení rozbité verze se nedoporučuje (funkce by znovu selhávaly 42703).
+-- Pokud je nutné: v obou funkcích public.practice_attendance_grid(uuid,date,date) a public.practice_attendance_validate()
+-- nahraďte 'public.is_preview_student(p.id)' zpět za 'coalesce(p.is_preview_student,false)' stejným DO blokem jako v migraci 0155.
