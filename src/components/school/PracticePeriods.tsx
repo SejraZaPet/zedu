@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Plus, Save, Loader2 } from "lucide-react";
 import { dateRangeValid, periodActive, practiceToday } from "@/lib/practice-permissions";
 import { practiceError, practicePeriodSaveError, savePracticePeriod, type PracticePeriodRow } from "@/lib/practice-data";
+import PracticeHelp, { PRACTICE_HELP } from "./PracticeHelp";
 
 export default function PracticePeriods({ classId, schoolId, periods, editable, onChanged }: { classId: string; schoolId: string; periods: PracticePeriodRow[]; editable: boolean; onChanged: () => Promise<unknown> }) {
   const { user } = useAuth();
@@ -29,14 +30,14 @@ export default function PracticePeriods({ classId, schoolId, periods, editable, 
     } catch (e) { const message = practiceError(e); setError(message); toast.error(message); } finally { setBusy(false); }
   };
   return <div className="space-y-4">
-    <h3 className="font-heading text-base">Období praxe</h3>
+    <div className="flex items-center gap-1"><h3 className="font-heading text-base">Období praxe</h3><PracticeHelp label="Období praxe">{PRACTICE_HELP.period}</PracticeHelp></div>
     {saved && <p role="status" className="text-sm text-muted-foreground">Období praxe bylo uloženo.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!periods.length && <p className="text-sm text-muted-foreground">Žádné období praxe.</p>}
     <div className="space-y-3">{periods.map(p => <PeriodRow key={p.id} row={p} editable={editable} onChanged={onChanged} />)}</div>
     {editable && <div className="space-y-3 border-t border-border pt-4">
-      <div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor={`period-from-${classId}`}>Začátek praxe</Label><Input id={`period-from-${classId}`} type="date" value={from} onChange={e => setFrom(e.target.value)} disabled={busy} /></div><div><Label htmlFor={`period-to-${classId}`}>Konec praxe (nepovinné)</Label><Input id={`period-to-${classId}`} type="date" value={to} min={from} onChange={e => setTo(e.target.value)} disabled={busy} /></div></div>
-      <div><Label htmlFor={`period-note-${classId}`}>Poznámka</Label><Input id={`period-note-${classId}`} value={note} maxLength={1000} onChange={e => setNote(e.target.value)} disabled={busy} /></div>
+      <div className="grid gap-3 sm:grid-cols-2"><div className="min-w-0"><div className="flex items-center gap-1"><Label htmlFor={`period-from-${classId}`}>Začátek praxe</Label><PracticeHelp label="Začátek praxe">{PRACTICE_HELP.from}</PracticeHelp></div><Input id={`period-from-${classId}`} type="date" value={from} onChange={e => setFrom(e.target.value)} disabled={busy} /></div><div className="min-w-0"><div className="flex items-center gap-1"><Label htmlFor={`period-to-${classId}`}>Konec praxe (nepovinné)</Label><PracticeHelp label="Konec praxe">{PRACTICE_HELP.to}</PracticeHelp></div><Input id={`period-to-${classId}`} type="date" value={to} min={from} onChange={e => setTo(e.target.value)} disabled={busy} /></div></div>
+      <div><div className="flex items-center gap-1"><Label htmlFor={`period-note-${classId}`}>Poznámka</Label><PracticeHelp label="Poznámka">{PRACTICE_HELP.note}</PracticeHelp></div><Input id={`period-note-${classId}`} value={note} maxLength={1000} onChange={e => setNote(e.target.value)} disabled={busy} /></div>
       <Button type="button" size="sm" disabled={busy} onClick={() => void add()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}Přidat období</Button>
     </div>}
   </div>;

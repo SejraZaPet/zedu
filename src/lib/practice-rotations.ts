@@ -5,6 +5,9 @@ import { getCzPublicHolidays } from "./cz-public-holidays";
 export interface RotationPreset { class_id:string; student_id:string|null; valid_from:string; valid_to:string; weekdays:number[]; week_parity:string; fixed_block:boolean; ended_at:string|null }
 export interface RotationException {class_id:string;student_id:string|null;valid_from:string;valid_to:string;mode:string;ended_at:string|null;note:string}
 export interface RotationDay {date:string;week:string;week_start:string;planned:boolean;reason:string}
+export function conflictingRotationPresets<T extends RotationPreset>(presets: readonly T[], draft: RotationPreset): T[] {
+ return presets.filter(p => p.class_id === draft.class_id && p.student_id === draft.student_id && !p.ended_at && p.valid_from <= draft.valid_to && p.valid_to >= draft.valid_from);
+}
 export const isoWeekKey = (date:string) => { const d=parseISO(date); return `${getISOWeekYear(d)}-W${String(getISOWeek(d)).padStart(2,"0")}`; };
 export const isoWeekStart = (date:string) => format(startOfISOWeek(parseISO(date)),"yyyy-MM-dd");
 export function validateRotation(p:RotationPreset) {

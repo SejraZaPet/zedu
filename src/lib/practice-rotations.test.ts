@@ -1,8 +1,11 @@
 // @vitest-environment node
 import {it,expect} from "vitest";
-import {generateRotationDays,isoWeekKey,validateRotation,type RotationPreset} from "./practice-rotations";
+import {conflictingRotationPresets,generateRotationDays,isoWeekKey,validateRotation,type RotationPreset} from "./practice-rotations";
 const base:RotationPreset={class_id:"c",student_id:null,valid_from:"2026-12-01",valid_to:"2027-01-10",weekdays:[1,3],week_parity:"all",fixed_block:false,ended_at:null};
 const gen=(presets:RotationPreset[]=[base],extra:Partial<Parameters<typeof generateRotationDays>[0]>={})=>generateRotationDays({from:"2026-12-07",to:"2026-12-13",schoolId:"s",classId:"c",presets,...extra});
+it("překryv stejného cíle zahrnuje společný poslední den",()=>expect(conflictingRotationPresets([base],{...base,valid_from:"2027-01-10",valid_to:"2027-01-11"})).toEqual([base]));
+it("ukončený turnus ani jiný žák či třída nejsou konfliktní původní předvolbou",()=>expect(conflictingRotationPresets([{...base,ended_at:"2026-12-06"},{...base,student_id:"u"},{...base,class_id:"other"}],base)).toEqual([]));
+it("sousedící nepřekrývající se turnusy nemají konflikt",()=>expect(conflictingRotationPresets([base],{...base,valid_from:"2027-01-11",valid_to:"2027-01-12"})).toEqual([]));
 it("jeden i více dnů",()=>{expect(gen().filter(d=>d.planned).map(d=>d.date)).toEqual(["2026-12-07","2026-12-09"]);expect(gen([{...base,weekdays:[5]}]).filter(d=>d.planned).map(d=>d.date)).toEqual(["2026-12-11"]);});
 it("sudé a liché ISO týdny",()=>{expect(gen([{...base,week_parity:"even"}]).filter(d=>d.planned)).toHaveLength(2);expect(gen([{...base,week_parity:"odd"}]).filter(d=>d.planned)).toHaveLength(0);});
 it("ISO rok na hranici roku",()=>expect(isoWeekKey("2027-01-01")).toBe("2026-W53"));

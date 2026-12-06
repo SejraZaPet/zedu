@@ -15,6 +15,7 @@ import PracticeLeadTeacher from "./PracticeLeadTeacher";
 import StudentPracticeFields from "@/components/school/StudentPracticeFields";
 import PracticeClassFields from "./PracticeClassFields";
 import { groupClassFields } from "@/lib/practice-class-fields";
+import PracticeHelp, { PRACTICE_HELP } from "./PracticeHelp";
 type Teacher = { id: string; first_name: string | null; last_name: string | null; email: string | null };
 type ClassRow = { id: string; name: string; school_id: string | null };
 const teacherName = (t: Teacher) => [t.first_name, t.last_name].filter(Boolean).join(" ") || t.email || "Učitel";
@@ -66,6 +67,7 @@ export default function PracticePeopleManager({ schoolId, view = "all" }: { scho
   if (loading && !data.classes.length) return <p role="status" className="py-6 text-muted-foreground">Načítám lidi a práva…</p>;
   return <div className="space-y-8 py-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">{view === "classes" ? "Obory a třídní" : view === "leads" ? "Vedoucí OV" : view === "periods" ? "Období praxe" : "Lidé a práva"}</h2><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void load().catch(() => undefined)}><RefreshCw className="mr-2 h-4 w-4" />Obnovit</Button></div>
+    {view === "periods" && <p className="text-sm text-muted-foreground">Období zpřístupní žákům deník od–do; dny praxe a turnusy určují, kdy skutečně docházejí na praxi.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{saved && <p role="status" className="text-sm text-muted-foreground">{saved}</p>}
     {view !== "leads" && <section className="space-y-4" aria-labelledby="practice-class-title"><h3 id="practice-class-title" className="font-heading text-lg">{view === "periods" ? "Praxe tříd" : "Obory tříd"}</h3>
       {!data.classes.length ? <p className="text-sm text-muted-foreground">Škola nemá žádné třídy.</p> : <>
@@ -76,6 +78,7 @@ export default function PracticePeopleManager({ schoolId, view = "all" }: { scho
           {!!data.fields[selected]?.length && <PracticePeriods key={selected} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} editable={!busy && !loading} onChanged={load} />}
           {view === "periods" && !data.fields[selected]?.length && <p className="text-sm text-muted-foreground">Nejprve zvolte obor v části Obory a třídní.</p>}
           {view === "periods" && !!data.fields[selected]?.length && <PracticeRotationsManager key={`rotations-${selected}`} classId={selected} schoolId={schoolId} periods={data.periods.filter(p => p.class_id === selected)} />}
+          {view === "periods" && !!data.fields[selected]?.length && <div className="flex flex-wrap items-center gap-1 border-t border-border pt-4"><h3 className="font-heading text-base">Individuální nastavení žáka</h3><PracticeHelp label="Individuální nastavení žáka">{PRACTICE_HELP.override}</PracticeHelp><p className="w-full text-sm text-muted-foreground">Zařazení či vyloučení žáka z období zde zatím nelze nastavit. Individuální dny docházky nastavíte v části Dny praxe a turnusy → Pro koho.</p></div>}
         </div>}
       </>}
     </section>}

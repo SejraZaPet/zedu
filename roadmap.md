@@ -1,3 +1,9 @@
+## Vysvětlivky období praxe – 6. 12. 2026, 09:06 UTC
+- [x] Doplněno 13 českých vysvětlivek a úvodní věta; skutečně otevřeny klávesnicí/dotykem, Escape vrací zaměření.
+- [x] Překryv turnusu: vysvětlení a odkaz na přesnou původní předvolbu bez automatického zápisu; 3 nové testy překryvů.
+- [x] Skutečný školní náhled 1280/390: Č3.A 21 žáků, vybrán Žák Testovací; individuální turnus a denní výjimka připraveny, neuloženy. Odkaz překryvu zaměří ukončení; 0 skutečných zápisů/chyb/přetečení. 39/39 testů, lint 0 chyb (1 upozornění), sestavení OK; hlášení `.lovable/plan/practice-help/result.md`. Bez deploye/publikace, dat, DB/RLS a AGENTS.md.
+- [ ] Samostatný formulář zařazení/vyloučení žáka z období neexistuje; minimální řešení navrženo v hlášení, realizace čeká na navazující zadání. Skutečné uložení individuálních záznamů čeká na povolený zápis Tynou.
+
 ## NEJVYŠŠÍ PRIORITA: diagnostika zmizelého nastavení – 6. 12. 2026, 08:43 UTC
 - [x] Čtení ostré DB: prázdná období/přepsání/výjimky, čtyři zachované předvolby; přesun a ukončení zapisují pouze placementy, spouštěče nemění jiné nastavení.
 - [x] Audit historie 0124–0134 a testů: žádné doložené provedené mazání těchto čtyř tabulek; některé původní SQL záznamy jsou zkrácené, nelze zaručit kompletní historii ani připsat konkrétního původce. Statistiky zahrnují vrácené operace.
