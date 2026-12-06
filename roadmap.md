@@ -1,3 +1,11 @@
+## Etapa Ž2: opravy žákovyho deníku – 6. 12 2026
+- [x] Limit 3 fotek včetně uložených předán do stávajícího uploadu; tlačítko zákaz při naplnění a komponentní test 2 uložené + 1 nová.
+- [x] Výchozí minor_declared z posledního uloženého dne; stav neuloženo v editoru a pill dne, uložený den bez neuložené změny zůstává zapsáno.
+- [x] Dialog odeslání: počet X/Y, české upozornění na chybějící dny bez blokování a aktuální text potvrzení/vrácení pracovištěm.
+- [x] Mazání neexistuje v edge funkci ani RLS/storage; UI neimplementováno. Přesný návrh akce, vlastnictví, stavu, atomické RPC, soukromého objektu a auditu v `.lovable/plan/practice-student-stage-z2/delete-attachment-proposal.md`. Název pracoviště žák stávajícím RLS číst nesmí, UI beze změny.
+- [x] 196/196 Node testů + 6/6 komponentních testů, typy/lint/diff/build OK. Browser dočasný schválený žák s lokálně zachycenými odpověďmi 1280/390: minor, dirty pill, 1 z 5, varování 4 dny, nový text, bez přetečení/pageerror/ostrých zápisů; fotky v browseru nedostupné, limit ověřen komponentně. Bez deploye/publikace a AGENTS.md.
+- [ ] Odebrání uložené přílohy čeká na schválení minimálního backend návrhu; do té doby žádná změna backendu/RLS/storage.
+
 ## Etapa U: přestavba učitelské stránky – 6. 12 2026
 - [x] Kontrola týdnů jako výchozí záložka správce, docházka podle stávajících práv, nastavení pouze pro rights.manage; omezený třídní přehled beze změny práv. Čtecí docházka jen OV zůstává v Kontrole podle původní podmínky tabs.attendance.
 - [x] Mobilní karty týdnů, overdue pill, segmentované záložky, role/pills a sticky PDF třídy/tiskový náhled bez změny exportů. Karty s reálnými čekajícími řádky nebyly v dostupné třídě k zobrazení.

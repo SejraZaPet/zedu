@@ -14,7 +14,7 @@ import { practiceFieldLabel, practiceToday } from "@/lib/practice-permissions";
 import { generateRotationDays, isoWeekStart } from "@/lib/practice-rotations";
 import { diaryEditable, diaryHours, diaryOverlap, DIARY_STATUS } from "@/lib/practice-diary";
 import { latestPracticeReview, reviewOverdue, type PracticeReview } from "@/lib/practice-reviews";
-import { defaultDiaryTimes, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
+import { defaultDiaryMinor, defaultDiaryTimes, diarySubmissionCounts, diarySubmissionWarning, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
 import { PracticeWeekReviews } from "@/components/practice/PracticeWeekReviews";
 import { practiceAttachmentsAvailable, uploadPracticeAttachments } from "@/lib/practice-attachments";
 import PracticeDayEditor, { type Entry, type SaveDiaryDay } from "@/components/practice/PracticeDayEditor";
@@ -50,6 +50,10 @@ export default function StudentPracticeDiary() {
   const [scheduleWarning, setScheduleWarning] = useState("");
   const [activeWeekStart, setActiveWeekStart] = useState(() => isoWeekStart(practiceToday()));
   const [confirm, setConfirm] = useState<Week | null>(null);
+  const [dirtyEditors, setDirtyEditors] = useState<Record<string, boolean>>({});
+  const setEditorDirty = useCallback((key: string, dirty: boolean) => {
+    setDirtyEditors(current => current[key] === dirty ? current : { ...current, [key]: dirty });
+  }, []);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -109,7 +113,7 @@ export default function StudentPracticeDiary() {
   const plannedCount = generatedDays.filter(day => day.planned).length;
   const recordedCount = new Set(shownEntries.map(entry => entry.work_date)).size;
   const shownHours = sumDiaryHours(shownEntries);
-  const defaults = defaultDiaryTimes(entries);
+  const defaults = { ...defaultDiaryTimes(entries), minor: defaultDiaryMinor(entries) };
   const editable = !!selected && (!shownWeek || diaryEditable(shownWeek.status));
   const activePlacement = selected ? placements.find(placement => placement.class_id === selected.class_id && placement.valid_from <= today && placement.valid_to >= today) : undefined;
   const activePreset = selected ? presets.filter(preset => preset.class_id === selected.class_id && !preset.ended_at && preset.valid_from <= today && preset.valid_to >= today && (preset.student_id === null || preset.student_id === user?.id)).sort((a, b) => Number(b.student_id === user?.id) - Number(a.student_id === user?.id))[0] : undefined;
@@ -146,7 +150,7 @@ export default function StudentPracticeDiary() {
       : await supabase.from("practice_diary_entries").insert({ ...values, week_id: week.id, student_id: user.id }).select("id");
     if (result.error || result.data?.length !== 1) throw new Error(result.error?.message ?? "Zápis se nepodařilo uložit.");
     if (input.photos.length) {
-      try { await uploadPracticeAttachments(result.data[0].id, input.photos, { onUploaded: input.onPhotoUploaded }); }
+      try { await uploadPracticeAttachments(result.data[0].id, input.photos, { existingCount: input.existingCount, onUploaded: input.onPhotoUploaded }); }
       catch { await load(); throw new Error("Den byl uložen, ale všechny fotky se nenahrály. Ověř přílohy dne před opakováním."); }
     }
   }, `Den ${dayLabel(input.workDate)} byl uložen${input.photos.length ? " včetně zpracování fotek" : ""}.`);
@@ -172,6 +176,8 @@ export default function StudentPracticeDiary() {
   };
   const shownStatus = weekStatus(shownWeek);
   const weekNumber = Math.max(1, [...weekStarts].sort().indexOf(shownWeekStart) + 1);
+  const submission = diarySubmissionCounts(recordedCount, plannedCount);
+  const submissionWarning = diarySubmissionWarning(submission.missing);
 
   return <div className="practice-visual flex min-h-screen flex-col bg-background"><SiteHeader />
     <main className="container mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-28">
@@ -190,9 +196,11 @@ export default function StudentPracticeDiary() {
             {!shownDays.length ? <div className="practice-day-row"><PracticePill>Mimo praxi</PracticePill><p className="mt-3 text-sm text-muted-foreground">V tomto týdnu podle dostupného rozvrhu nemáš praxi.</p></div> : <div className="space-y-4">{shownDays.map(day => {
               const dayEntries = shownEntries.filter(entry => entry.work_date === day.date).sort((a, b) => a.time_from.localeCompare(b.time_from));
               const dayHours = sumDiaryHours(dayEntries);
+              const editorRows: (Entry | null)[] = dayEntries.length ? dayEntries : [null];
+              const dayDirty = editorRows.some(entry => dirtyEditors[`${day.date}:${entry?.id ?? "new"}`]);
               return <section key={day.date} className={`practice-day-row ${!day.planned ? "practice-day-row--outside" : ""}`} aria-label={shortDayLabel(day.date)}>
-                <div className="practice-day-head"><div className="flex flex-wrap items-center gap-2"><span>{shortDayLabel(day.date)}</span>{!day.planned && <PracticePill>Mimo aktuální turnus</PracticePill>}</div><div className="flex flex-wrap items-center gap-2"><span>{dayHours.toLocaleString("cs-CZ")} h</span><PracticePill tone={dayEntries.length ? "ok" : "off"}>{dayEntries.length ? "zapsáno" : "nezapsáno"}</PracticePill></div></div>
-                <div className="mt-4 space-y-5">{(dayEntries.length ? dayEntries : [null]).map(entry => <PracticeDayEditor key={`${day.date}-${entry?.id ?? "new"}-${entry?.updated_at ?? "empty"}`} date={day.date} entry={entry} entries={entries} editable={editable} busy={busy} photosAvailable={practiceAttachmentsAvailable} defaults={defaults} onSave={saveDay} />)}</div>
+                <div className="practice-day-head"><div className="flex flex-wrap items-center gap-2"><span>{shortDayLabel(day.date)}</span>{!day.planned && <PracticePill>Mimo aktuální turnus</PracticePill>}</div><div className="flex flex-wrap items-center gap-2"><span>{dayHours.toLocaleString("cs-CZ")} h</span><PracticePill tone={dayDirty ? "wait" : dayEntries.length ? "ok" : "off"}>{dayDirty ? "neuloženo" : dayEntries.length ? "zapsáno" : "nezapsáno"}</PracticePill></div></div>
+                <div className="mt-4 space-y-5">{editorRows.map(entry => <PracticeDayEditor key={`${day.date}-${entry?.id ?? "new"}-${entry?.updated_at ?? "empty"}`} date={day.date} entry={entry} entries={entries} editable={editable} busy={busy} photosAvailable={practiceAttachmentsAvailable} defaults={defaults} onSave={saveDay} onDirtyChange={dirty => setEditorDirty(`${day.date}:${entry?.id ?? "new"}`, dirty)} />)}</div>
               </section>;
             })}</div>}
             {shownWeek && !editable && <div className="space-y-3"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />Tento týden je zamčený.</p>{(shownWeek.status === "confirmed" || !!latestPracticeReview(reviews, shownWeek.id)) && <div className="practice-confirmation"><PracticeWeekReviews weekId={shownWeek.id} /></div>}</div>}
@@ -200,7 +208,7 @@ export default function StudentPracticeDiary() {
           </article>
         </section>}
       </>}
-      <AlertDialog open={!!confirm} onOpenChange={value => { if (!value && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Odeslat a zamknout týden?</AlertDialogTitle><AlertDialogDescription>Po odeslání už zápisy nezměníš. Potvrzení provozovnou zatím není dostupné.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Zrušit</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={event => { event.preventDefault(); if (confirm) void submit(confirm); }}>Odeslat týden</AlertDialogAction></AlertDialogFooter>{error && <p role="alert" className="text-destructive">{error}</p>}</AlertDialogContent></AlertDialog>
+      <AlertDialog open={!!confirm} onOpenChange={value => { if (!value && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Odeslat a zamknout týden?</AlertDialogTitle><AlertDialogDescription>Po odeslání už zápisy nezměníš. Pracoviště týden potvrdí, nebo ti ho vrátí k doplnění.</AlertDialogDescription></AlertDialogHeader><div className="space-y-3"><p className="text-sm font-bold">Zapsáno {submission.recorded} z {submission.planned} plánovaných dnů</p>{submissionWarning && <PracticePill tone="back" className="practice-submission-warning">{submissionWarning}</PracticePill>}</div><AlertDialogFooter><AlertDialogCancel disabled={busy}>Zrušit</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={event => { event.preventDefault(); if (confirm) void submit(confirm); }}>Odeslat týden</AlertDialogAction></AlertDialogFooter>{error && <p role="alert" className="text-destructive">{error}</p>}</AlertDialogContent></AlertDialog>
     </main><SiteFooter />
   </div>;
 }

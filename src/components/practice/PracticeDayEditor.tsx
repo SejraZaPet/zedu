@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { diaryDayHours, diaryHours, minorHoursWarning } from "@/lib/practice-diary";
-import { validateDiaryPhotoSelection } from "@/lib/student-diary-ui";
+import { diaryEditorDirty, validateDiaryPhotoSelection } from "@/lib/student-diary-ui";
 import PracticeAttachments from "./PracticeAttachments";
 
 export type Entry = Tables<"practice_diary_entries">;
@@ -20,6 +20,7 @@ export type SaveDiaryDay = (input: {
   description: string;
   minor: boolean;
   photos: File[];
+  existingCount: number;
   onPhotoUploaded: (file: File) => void;
 }) => Promise<boolean>;
 
@@ -32,6 +33,7 @@ export default function PracticeDayEditor({
   photosAvailable,
   defaults,
   onSave,
+  onDirtyChange,
 }: {
   date: string;
   entry: Entry | null;
@@ -39,20 +41,35 @@ export default function PracticeDayEditor({
   editable: boolean;
   busy: boolean;
   photosAvailable: boolean;
-  defaults: { from: string; to: string };
+  defaults: { from: string; to: string; minor: boolean };
   onSave: SaveDiaryDay;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const [from, setFrom] = useState(entry?.time_from.slice(0, 5) ?? defaults.from);
-  const [to, setTo] = useState(entry?.time_to.slice(0, 5) ?? defaults.to);
-  const [description, setDescription] = useState(entry?.description ?? "");
-  const [minor, setMinor] = useState(entry?.minor_declared ?? false);
+  const savedValues = {
+    from: entry?.time_from.slice(0, 5) ?? defaults.from,
+    to: entry?.time_to.slice(0, 5) ?? defaults.to,
+    description: entry?.description ?? "",
+    minor: entry?.minor_declared ?? defaults.minor,
+  };
+  const [from, setFrom] = useState(savedValues.from);
+  const [to, setTo] = useState(savedValues.to);
+  const [description, setDescription] = useState(savedValues.description);
+  const [minor, setMinor] = useState(savedValues.minor);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const [existingCount, setExistingCount] = useState<number | null>(entry ? null : 0);
   const [photoError, setPhotoError] = useState("");
   const [saved, setSaved] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const photosRef = useRef<PendingPhoto[]>([]);
+  const dirtyCallback = useRef(onDirtyChange);
+  const dirty = editable && diaryEditorDirty({ from, to, description, minor, pendingPhotos: photos.length }, savedValues);
   useEffect(() => { photosRef.current = photos; }, [photos]);
-  useEffect(() => () => { for (const photo of photosRef.current) URL.revokeObjectURL(photo.url); }, []);
+  useEffect(() => { dirtyCallback.current = onDirtyChange; }, [onDirtyChange]);
+  useEffect(() => { dirtyCallback.current?.(dirty); }, [dirty]);
+  useEffect(() => () => {
+    for (const photo of photosRef.current) URL.revokeObjectURL(photo.url);
+    dirtyCallback.current?.(false);
+  }, []);
 
   let hours = 0;
   let total = 0;
@@ -71,27 +88,28 @@ export default function PracticeDayEditor({
   const addPhotos = (files: File[]) => {
     setPhotoError(""); setSaved(false);
     try {
-      validateDiaryPhotoSelection(photos.length, files);
+      validateDiaryPhotoSelection((existingCount ?? 0) + photos.length, files);
       setPhotos(current => [...current, ...files.map(file => ({ file, url: URL.createObjectURL(file) }))]);
     } catch (error) { setPhotoError(error instanceof Error ? error.message : "Fotky se nepodařilo vybrat."); }
   };
   const save = async () => {
     setSaved(false); setPhotoError("");
-    const ok = await onSave({ entry, workDate: date, from, to, description, minor, photos: photos.map(photo => photo.file), onPhotoUploaded: removePhoto });
+    const ok = await onSave({ entry, workDate: date, from, to, description, minor, photos: photos.map(photo => photo.file), existingCount: existingCount ?? 0, onPhotoUploaded: removePhoto });
     if (ok) setSaved(true);
   };
   const key = entry?.id ?? date;
+  const photoCount = (existingCount ?? 0) + photos.length;
 
   if (!editable) return <div className="space-y-3">
     {entry ? <>
       <p className="text-sm font-bold">{entry.time_from.slice(0, 5)} – {entry.time_to.slice(0, 5)} · {(entry.hours ?? 0).toLocaleString("cs-CZ")} h</p>
       <p className="practice-entry-text">{entry.description || "Bez textového zápisu."}</p>
-      <PracticeAttachments entryId={entry.id} editable={false} thumbnails />
+      <PracticeAttachments entryId={entry.id} editable={false} thumbnails available={photosAvailable} />
     </> : <p className="text-sm text-muted-foreground">Den nebyl zapsán.</p>}
   </div>;
 
   return <div className="space-y-4">
-    {entry && <PracticeAttachments entryId={entry.id} editable={false} thumbnails />}
+    {entry && <PracticeAttachments entryId={entry.id} editable={false} thumbnails available={photosAvailable} onCountChange={setExistingCount} />}
     <div className="grid grid-cols-2 gap-3">
       <div><Label htmlFor={`from-${key}`}>Od</Label><Input className="min-h-12 text-base" id={`from-${key}`} type="time" value={from} disabled={busy} onChange={event => { setFrom(event.target.value); setSaved(false); }} /></div>
       <div><Label htmlFor={`to-${key}`}>Do</Label><Input className="min-h-12 text-base" id={`to-${key}`} type="time" value={to} disabled={busy} onChange={event => { setTo(event.target.value); setSaved(false); }} /></div>
@@ -102,10 +120,10 @@ export default function PracticeDayEditor({
     {minorHoursWarning(minor, total) && <p role="alert" className="text-sm text-destructive">V tomto dni přesahuješ 8 hodin. Ověř rozsah s Vedoucím OV; jde o orientační upozornění.</p>}
     {photosAvailable && <div className="space-y-3">
       <input ref={input} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; addPhotos(files); }} />
-      <Button className="practice-button-outline" variant="outline" disabled={busy || photos.length >= 3} onClick={() => input.current?.click()}><Camera />+ Fotka (max. 3)</Button>
+      <Button className="practice-button-outline" variant="outline" disabled={busy || existingCount === null || photoCount >= 3} onClick={() => input.current?.click()}><Camera />+ Fotka (max. 3)</Button>
       {photos.length > 0 && <div className="flex flex-wrap gap-3" aria-label="Vybrané fotky">{photos.map(photo => <div className="practice-pending-photo" key={photo.url}><img src={photo.url} alt={photo.file.name} /><Button type="button" variant="secondary" size="icon" aria-label={`Odebrat fotku ${photo.file.name}`} disabled={busy} onClick={() => removePhoto(photo.file)}><X /></Button></div>)}</div>}
       {photoError && <p role="alert" className="text-sm text-destructive">{photoError}</p>}
     </div>}
-    <div className="flex flex-wrap items-center gap-3"><Button className="practice-button" disabled={busy || hours <= 0} onClick={() => void save()}><Save />{busy ? "Ukládám…" : "Uložit den"}</Button>{saved && <p role="status" className="text-sm font-bold text-[var(--practice-ok-text)]">Den byl uložen{photos.length ? ", fotky se ještě nahrávají" : ""}.</p>}</div>
+    <div className="flex flex-wrap items-center gap-3"><Button className="practice-button" disabled={busy || hours <= 0} onClick={() => void save()}><Save />{busy ? "Ukládám…" : "Uložit den"}</Button>{dirty && <p className="text-sm text-muted-foreground">Neuložené změny</p>}{saved && !dirty && <p role="status" className="text-sm font-bold text-[var(--practice-ok-text)]">Den byl uložen.</p>}</div>
   </div>;
 }

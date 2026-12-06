@@ -8,7 +8,7 @@ import { practiceAttachmentsAvailable, uploadPracticeAttachments } from '@/lib/p
 
 type Attachment = Tables<'practice_diary_attachments'>;
 
-export default function PracticeAttachments({ entryId, editable = false, available = practiceAttachmentsAvailable, thumbnails = false }: { entryId: string; editable?: boolean; available?: boolean; thumbnails?: boolean }) {
+export default function PracticeAttachments({ entryId, editable = false, available = practiceAttachmentsAvailable, thumbnails = false, onCountChange }: { entryId: string; editable?: boolean; available?: boolean; thumbnails?: boolean; onCountChange?: (count: number | null) => void }) {
   const [rows, setRows] = useState<Attachment[]>([]);
   const [thumbnailUrls, setThumbnailUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
@@ -16,11 +16,12 @@ export default function PracticeAttachments({ entryId, editable = false, availab
   const input = useRef<HTMLInputElement>(null); const epoch = useRef(0);
   const load = useCallback(async () => {
     if (!available) return;
+    onCountChange?.(null);
     const ticket = ++epoch.current;
     const result = await supabase.from('practice_diary_attachments').select('*').eq('entry_id', entryId).order('created_at');
     if (ticket !== epoch.current) return;
     if (result.error) { setError('Přílohy se nepodařilo načíst.'); return; }
-    const nextRows = result.data ?? []; setRows(nextRows); setThumbnailUrls({});
+    const nextRows = result.data ?? []; setRows(nextRows); setThumbnailUrls({}); onCountChange?.(nextRows.length);
     if (thumbnails) {
       const images = nextRows.filter(row => row.mime_type.startsWith('image/'));
       const urls = await Promise.all(images.map(async row => {
@@ -29,7 +30,7 @@ export default function PracticeAttachments({ entryId, editable = false, availab
       }));
       if (ticket === epoch.current) setThumbnailUrls(Object.fromEntries(urls.filter(([, url]) => !!url)));
     }
-  }, [entryId, available, thumbnails]);
+  }, [entryId, available, thumbnails, onCountChange]);
   useEffect(() => { setRows([]); setError(''); void load(); const ticket = epoch.current; return () => { epoch.current = ticket + 1; }; }, [load]);
   const upload = async (files: File[]) => {
     if (!available || !editable || !files.length) return;
