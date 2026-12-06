@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { practiceToday } from "@/lib/practice-permissions";
 import { isoWeekStart } from "@/lib/practice-rotations";
 import { compareStudents, formatStudentName } from "@/lib/student-name";
-import { attendanceCellState, attendanceCounts, loadAttendanceGrid, loadAttendanceRange, nextAttendanceStatus, saveAttendance, type AttendanceCell, type AttendanceStatus } from "@/lib/practice-attendance";
+import { latestAttendanceWeek, attendanceCellState, attendanceCounts, loadAttendanceGrid, loadAttendanceRange, nextAttendanceStatus, saveAttendance, type AttendanceCell, type AttendanceStatus } from "@/lib/practice-attendance";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +42,17 @@ export default function PracticeAttendance({ classId }: { classId: string }) {
     finally { if (ticket === epoch.current) setLoading(false); }
   }, [classId, week, to]);
   useEffect(() => { void load(); }, [load]);
+  const [latestWeek, setLatestWeek] = useState<string | null>(null);
+  const jumped = useRef(false);
+  useEffect(() => {
+    let alive = true; jumped.current = false;
+    const today = practiceToday();
+    void loadAttendanceRange(classId, format(addDays(parseISO(today), -119), "yyyy-MM-dd"), today).then(rows => {
+      if (!alive) return; const latest = latestAttendanceWeek(rows); setLatestWeek(latest);
+      if (latest && !jumped.current) { jumped.current = true; setWeek(current => current === isoWeekStart(today) && latest < current ? latest : current); }
+    }).catch(() => { if (alive) setLatestWeek(null); });
+    return () => { alive = false; };
+  }, [classId]);
   const students = [...new Map(cells.map(cell => [cell.student_id, cell])).values()].sort(compareStudents);
   const byCell = new Map(cells.map(c => [`${c.student_id}:${c.day}`, c]));
   const counts = attendanceCounts(cells);
@@ -104,12 +115,12 @@ export default function PracticeAttendance({ classId }: { classId: string }) {
   };
   return <section className="practice-card min-w-0 space-y-5" aria-label="Docházka praxe">
     <div className="practice-toolbar"><div><p className="practice-eyebrow">Týdenní přehled</p><h2 className="practice-section-title">Docházka praxe</h2></div><Button className="practice-button-outline" variant="outline" disabled={loading || !!busy} onClick={() => void load()}><RefreshCw />Obnovit docházku</Button></div>
-    <div className="practice-actions"><Button className="practice-button-outline" variant="outline" size="icon" aria-label="Předchozí týden" title="Předchozí týden" disabled={!!busy} onClick={() => shift(-1)}><ChevronLeft /></Button><span className="min-w-44 text-center text-sm font-bold">{new Date(`${week}T12:00Z`).toLocaleDateString("cs-CZ")} – {new Date(`${to}T12:00Z`).toLocaleDateString("cs-CZ")}</span><Button className="practice-button-outline" variant="outline" size="icon" aria-label="Následující týden" title="Následující týden" disabled={!!busy} onClick={() => shift(1)}><ChevronRight /></Button><Button variant="ghost" disabled={!!busy} onClick={() => setWeek(isoWeekStart(practiceToday()))}>Tento týden</Button></div>
+    <div className="practice-actions"><Button className="practice-button-outline" variant="outline" size="icon" aria-label="Předchozí týden" title="Předchozí týden" disabled={!!busy} onClick={() => shift(-1)}><ChevronLeft /></Button><span className="min-w-44 text-center text-sm font-bold">{new Date(`${week}T12:00Z`).toLocaleDateString("cs-CZ")} – {new Date(`${to}T12:00Z`).toLocaleDateString("cs-CZ")}</span><Button className="practice-button-outline" variant="outline" size="icon" aria-label="Následující týden" title="Následující týden" disabled={!!busy} onClick={() => shift(1)}><ChevronRight /></Button><Button variant="ghost" className="min-h-11" disabled={!!busy} onClick={() => setWeek(isoWeekStart(practiceToday()))}>Tento týden</Button>{latestWeek && latestWeek !== week && <Button variant="outline" className="practice-button-outline min-h-11" disabled={!!busy} onClick={() => setWeek(latestWeek)}>Přejít na poslední týden se zápisem</Button>}</div>
     <div className="practice-stats"><PracticeStat label="P potvrzeno" tone="ok" value={counts.confirmed.P} /><PracticeStat label="N potvrzeno" tone="back" value={counts.confirmed.N} /><PracticeStat label="O potvrzeno" tone="wait" value={counts.confirmed.O} /><PracticeStat label="P čeká" value={counts.pending.P} /><PracticeStat label="N čeká" value={counts.pending.N} /></div>
     {cells.length > 0 && !cells.some(c => c.can_write) && <PracticePill>Pouze čtení</PracticePill>}
     <p className="practice-attendance-help">Docházka vychází z deníku potvrzeného pracovištěm. Čekající hodiny jsou pouze orientační a nezapočítávají se. Bez textů, hodnocení a příloh.{cells.some(c => c.can_write) ? " Vedoucí oboru, vedení a admin mohou opravit potvrzený den pouze s uvedením důvodu." : ""}</p>
     {error && <p role="alert" className="text-destructive">{error}</p>}{notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-    {loading ? <p role="status">Načítám docházku…</p> : !students.length ? <p className="text-muted-foreground">Pro tuto třídu nejsou dostupní žáci praxe.</p> : <>
+    {loading ? <p role="status">Načítám docházku…</p> : !students.length ? <p className="text-muted-foreground">V tomto týdnu nejsou ve třídě žáci s plánovanou praxí.{latestWeek && latestWeek !== week ? " Použijte tlačítko „Přejít na poslední týden se zápisem“." : ""}</p> : <>
       <div className="practice-table-wrap practice-attendance-grid"><Table className="min-w-[760px]"><TableHeader><TableRow><TableHead className="sticky left-0 z-10 min-w-44 bg-background">Žák</TableHead>{days.map(day => <TableHead key={day} className="min-w-[96px] text-center">{shortDay(day)}</TableHead>)}</TableRow></TableHeader><TableBody>{students.map(student => <TableRow key={student.student_id}><TableCell className="sticky left-0 z-10 max-w-52 whitespace-normal bg-background font-bold">{formatStudentName(student)}</TableCell>{days.map(day => <TableCell key={day} className="text-center">{renderCell(student, day)}</TableCell>)}</TableRow>)}</TableBody></Table></div>
       <div className="practice-attendance-cards">{students.map(student => <article className="practice-student-card" key={student.student_id}><h3 className="font-heading text-base font-bold">{formatStudentName(student)}</h3><div className="practice-student-days">{days.map(day => <div className="practice-student-day" key={day}><span>{shortDay(day)}</span>{renderCell(student, day)}</div>)}</div></article>)}</div>
       <div className="practice-attendance-legend" aria-label="Legenda docházky"><strong>Legenda:</strong>{([["P","P","potvrzeno P (přítomen)"],["N","N","potvrzeno N (nepřítomen)"],["P practice-attendance-cell--pending","P","čeká na potvrzení pracoviště (hodiny orientační)"],["P practice-attendance-cell--manual","P","ruční oprava školou"],["empty","–","bez praxe nebo bez zápisu"]] as const).map(([cls,letter,text])=><span key={text} className="practice-attendance-legend-item"><span aria-hidden="true" className={`practice-attendance-swatch practice-attendance-cell--${cls}`}>{letter}</span>{text}</span>)}<span className="practice-attendance-legend-item">O = omluvená oprava</span></div>

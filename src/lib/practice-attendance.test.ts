@@ -28,3 +28,10 @@ describe("docházka odvozená z potvrzení pracoviště", () => {
   it("zamítnutí opravy nezamění za úspěch a neopakuje jej", async () => { mock.rpc.mockResolvedValue({ data: null, error: { code: "42501" } }); await expect(saveAttendance(writable, "P", "Ověřeno")).rejects.toThrow(); expect(mock.rpc).toHaveBeenCalledTimes(1); });
   it("načte všechny stránky pro 150 a více žáků", async () => { const pages = [Array(500).fill(cell), Array(500).fill(cell), Array(50).fill(cell)]; mock.rpc.mockImplementation(() => ({ range: vi.fn(() => Promise.resolve({ data: pages.shift(), error: null })) })); expect(await loadAttendanceGrid("A", "2026-12-01", "2026-12-07")).toHaveLength(1050); expect(mock.rpc).toHaveBeenCalledTimes(3); });
 });
+
+import { latestAttendanceWeek as latestWeekForTest } from "./practice-attendance";
+it("výchozí týden = pondělí posledního týdne se zápisem", () => {
+  expect(latestWeekForTest([{ day: "2026-12-03", status: null, diary_status: "P" }, { day: "2026-12-10", status: null, diary_status: null }])).toBe("2026-11-30");
+  expect(latestWeekForTest([{ day: "2026-12-06", status: "N" }])).toBe("2026-11-30");
+  expect(latestWeekForTest([{ day: "2026-12-07", status: null }])).toBeNull();
+});

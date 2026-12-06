@@ -59,3 +59,12 @@ export async function saveAttendance(cell: AttendanceCell, status: AttendanceSta
   const read = await supabase.from("practice_attendance").select("id,class_id,student_id,day,status,correction_reason").eq("id", row.id).single();
   if (read.error || read.data?.class_id !== cell.class_id || read.data?.student_id !== cell.student_id || read.data?.day !== cell.day || read.data?.status !== status || read.data?.correction_reason !== trimmed) throw new Error(attendanceError(read.error));
 }
+
+/** Monday (YYYY-MM-DD) of the latest week that has any diary-derived or manual day; null when none. */
+export function latestAttendanceWeek(cells: readonly { day: string; status: string | null; diary_status?: string | null }[]): string | null {
+  let last: string | null = null;
+  for (const c of cells) if ((c.status || c.diary_status) && (!last || c.day > last)) last = c.day;
+  if (!last) return null;
+  const d = new Date(`${last}T12:00:00Z`); const shift = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - shift * 86400000).toISOString().slice(0, 10);
+}
