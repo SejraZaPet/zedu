@@ -35,6 +35,13 @@
 
 # Roadmap
 
+## Korekce 6. 12. 2026: technický účet náhledu a běžní testovací žáci
+
+- [x] Technický účet `f5e87e00-4b0f-4ebc-9346-f2186d9101fe` nepoužívat jako žáka; připraven bez aktivace návrh opravy čtyř nových funkcí, která obnoví vyloučení `is_preview_student`.
+- [x] Ve skutečné DB v rollbacku ověřeni Kryštof Žák a Jakub/Klára/Matěj po dočasném přidání do Č1.A: kandidáti Školní jídelny, roster i období dotazů ClassMembersDialog se zapnutým „mimo školu“. Po rollbacku 0 dočasných členství/oborů/historie.
+- [x] Řazení/formát jmen, výběr školy a zpětné potvrzení uložení beze změny; 22/22 testů, browser 1280/390, build OK, skutečné zápisy 0, samostatný commit.
+- [ ] Aktivace `restore-preview-student-exclusion.sql` čeká na samostatné schválení změny čtyř existujících funkcí; aktuální zákaz DB změn ji nedovoluje.
+
 ## Přednostní oprava práv přiřazování – 5. 12. 2026, 23:03 UTC
 - [x] Migrace 0127 omezila tři nové funkce na OV vlastního oboru/vedení/admin školy; třídní jen čte obor své třídy, spf_read beze změny.
 - [x] Přiřazovací ovládání skryté v obou obrazovkách, OV nabídka jen jeho obory; manuály sjednocené.
