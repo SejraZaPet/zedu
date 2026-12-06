@@ -37,7 +37,7 @@
 .practice-section-title { margin: 0; font-size: 22px; font-weight: 700; }
 .practice-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .practice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.practice-visual .practice-button, .practice-visual .practice-button-outline { min-height: 44px; border-radius: 12px; font-weight: 700; }
+.practice-visual .practice-button, .practice-visual .practice-button-outline { min-width: 44px; min-height: 44px; border-radius: 12px; font-weight: 700; }
 .practice-visual .practice-button { background: linear-gradient(135deg, var(--practice-violet), var(--practice-teal-contrast)); color: #FFFFFF; }
 .practice-visual .practice-button-outline { border: 2px solid var(--practice-violet); background: var(--practice-card); color: var(--practice-violet); }
 .practice-visual input, .practice-visual textarea, .practice-visual [data-slot="select-trigger"] { border-color: var(--practice-input); font-size: 14px; }
