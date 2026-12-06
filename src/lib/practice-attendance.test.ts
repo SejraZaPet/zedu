@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), responses: [] as unknown[] }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, from: mock.from } }));
-import { attendanceCounts, nextAttendanceStatus, saveAttendance, loadAttendanceGrid, type AttendanceCell } from "./practice-attendance";
-const cell: AttendanceCell = { school_id: "S", class_id: "A", student_id: "Z", day: "2026-12-01", first_name: "Testovací", last_name: "Žák", planned: true, status: null, can_write: true };
+import { attendanceCellState, attendanceCounts, diaryConfirmationCandidates, nextAttendanceStatus, saveAttendance, loadAttendanceGrid, type AttendanceCell } from "./practice-attendance";
+const cell: AttendanceCell = { school_id: "S", class_id: "A", student_id: "Z", day: "2026-12-01", first_name: "Testovací", last_name: "Žák", planned: true, status: null, can_write: true, diary_status: null, diary_from: null, diary_to: null, diary_hours: null, diary_absent: null };
+const diary = { ...cell, diary_status: "P", diary_from: "07:00:00", diary_to: "15:00:00", diary_hours: 8, diary_absent: false };
 beforeEach(() => { vi.clearAllMocks(); const builder = { select: vi.fn(), eq: vi.fn(), single: vi.fn(() => Promise.resolve(mock.responses.shift())) }; builder.select.mockReturnValue(builder); builder.eq.mockReturnValue(builder); mock.from.mockReturnValue(builder); });
 describe("docházka P/N/O", () => {
   it("klik přepíná nezapsáno → přítomen → nepřítomen → omluven → přítomen", () => expect([null,"P","N","O"].map(nextAttendanceStatus)).toEqual(["P","N","O","P"]));
-  it("dny bez praxe se nikdy nepočítají jako přítomné", () => expect(attendanceCounts([{ planned: false, status: "P" }, { planned: true, status: null }, { planned: true, status: "P" }, { planned: true, status: "N" }, { planned: true, status: "O" }])).toEqual({ P: 1, N: 1, O: 1 }));
+  it("ruční záznam vždy vítězí nad odvozeným deníkem", () => expect(attendanceCellState({ ...diary, status: "O" })).toMatchObject({ status: "O", source: "manual", from: null }));
+  it("odeslaný deník odvodí P a časy bez zápisu do ruční docházky", () => expect(attendanceCellState(diary)).toMatchObject({ status: "P", source: "diary", from: "07:00:00", to: "15:00:00", hours: 8 }));
+  it("nepřítomnost z dokončené etapy N odvodí N bez pracovních hodin", () => expect(attendanceCellState({ ...cell, diary_status: "N", diary_absent: true, diary_hours: 0 })).toMatchObject({ status: "N", source: "diary", hours: 0 }));
+  it("rozepsaný ani prázdný deník se neodvodí", () => expect(attendanceCellState(cell).source).toBe("none"));
+  it("počítadla oddělí potvrzené P/N/O od nepotvrzeného deníku", () => expect(attendanceCounts([{ ...cell, planned: false, status: "P" }, cell, { ...cell, status: "P" }, { ...cell, status: "N" }, { ...cell, status: "O" }, diary, { ...cell, diary_status: "N" }])).toEqual({ confirmed: { P: 1, N: 1, O: 1 }, diary: { P: 1, N: 1, O: 0 } }));
+  it("hromadně nabídne jen zapisovatelné odvozené dny bez ručního záznamu", () => expect(diaryConfirmationCandidates([diary, { ...diary, status: "N" }, { ...diary, can_write: false }, { ...diary, planned: false }, cell])).toEqual([diary]));
   it.each([{ ...cell, planned: false }, { ...cell, can_write: false }])("bez plánované praxe či práva nevytváří zápis", async c => { await expect(saveAttendance(c,"P")).rejects.toThrow(); expect(mock.rpc).not.toHaveBeenCalled(); });
   it("potvrdí až přesný uložený a přečtený stav", async () => { const row = { ...cell, id: "I", status: "P" }; mock.rpc.mockResolvedValue({ data: row, error: null }); mock.responses = [{ data: row, error: null }]; await expect(saveAttendance(cell,"P")).resolves.toBeUndefined(); expect(mock.rpc).toHaveBeenCalledWith("practice_attendance_save", { p_class: "A", p_student: "Z", p_day: "2026-12-01", p_status: "P" }); });
   it("odlišný read-back nepotvrzuje", async () => { mock.rpc.mockResolvedValue({ data: { ...cell, id: "I", status: "P" }, error: null }); mock.responses = [{ data: { ...cell, status: "N" }, error: null }]; await expect(saveAttendance(cell,"P")).rejects.toThrow(); });

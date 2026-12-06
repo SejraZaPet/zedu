@@ -11680,6 +11680,11 @@ export type Database = {
           can_write: boolean
           class_id: string
           day: string
+          diary_absent: boolean
+          diary_from: string
+          diary_hours: number
+          diary_status: string
+          diary_to: string
           first_name: string
           last_name: string
           planned: boolean

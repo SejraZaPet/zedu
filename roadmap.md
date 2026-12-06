@@ -1,3 +1,10 @@
+## Etapa R: docházka z deníku, kontrola a vracení týdnů – 6. 12. 2026
+- [x] R1: migrace 0141; odvozená P/N z odeslaných/potvrzených týdnů, ruční záznam vítězí, hromadné potvrzení týdne/období přes stávající RPC; 24 testů a typy OK.
+- [ ] R2: známka, hodiny, dny a stavy přímo ve frontě, čtyři filtry a české řazení; testy a commit.
+- [ ] R3: historie kontrol školy, hromadné označení/vrácení, práva a limit 200; žák vidí stav bez jména; migrace/rollback/testy/commit.
+- [ ] R4: povinný důvod vrácení školou i pracovištěm, neplatné staré hodnocení, zrušení kontroly, audit a opětovné odeslání; migrace/rollback/testy/commit.
+- [ ] Prohlížeč 1280/390, transakční DB testy s rollbackem, bez ostrých dat, publikace/deploye a úprav AGENTS.md; české hlášení s kredity.
+
 ## Etapa H: dobrovolné slovní hodnocení a N – 6. 12 2026
 - [x] Nalezena všechna místa hodnocení, průměrů, čekajících stavů, exportů a přístupů; žádný jiný rozsah.
 - [x] Migrace 0140 pro N a prázdný text, závaznost 1–5, důvod opravy, append-only a RLS beze změny; rollback a transakční testy připraveny.

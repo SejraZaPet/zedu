@@ -102,6 +102,8 @@
 .practice-attendance-cell--N { border-color: var(--practice-back-pill); background: var(--practice-back-pill); color: var(--practice-back-text); }
 .practice-attendance-cell--O { border-color: var(--practice-wait-pill); background: var(--practice-wait-pill); color: var(--practice-wait-text); }
 .practice-attendance-cell--empty { border-color: var(--practice-border); background: var(--practice-off); color: var(--practice-muted); cursor: default; }
+.practice-attendance-cell--diary { width: 64px; min-width: 52px; height: 64px; border-style: dashed; background: var(--practice-entry); color: var(--practice-violet); line-height: 1.15; }
+.practice-attendance-cell--diary small { display: block; font-size: 9px; font-weight: 700; }
 .practice-attendance-help { color: var(--practice-muted); line-height: 1.55; }
 .practice-student-card { border: 1px solid var(--practice-border); border-radius: 14px; background: var(--practice-card); padding: 14px; }
 .practice-student-days { display: grid; grid-template-columns: repeat(7, minmax(40px, 1fr)); gap: 7px; margin-top: 12px; }
@@ -146,6 +148,7 @@
   .practice-attendance-cards { display: grid; gap: 12px; }
   .practice-student-days { gap: 4px; }
   .practice-attendance-cell { width: 100%; min-width: 40px; }
+  .practice-attendance-cell--diary { min-width: 40px; padding-inline: 1px; }
   .practice-sticky-actions { position: sticky; z-index: 20; bottom: 0; margin: 8px -14px -14px; border-top: 1px solid var(--practice-border); background: var(--practice-card); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 20px rgb(31 35 64 / .08); }
   .practice-sticky-actions > * { flex: 1; }
   .practice-sticky-actions--incomplete > * { flex: 0 0 100%; }
