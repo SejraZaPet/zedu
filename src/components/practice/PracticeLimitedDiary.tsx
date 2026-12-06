@@ -1,27 +1,26 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { practiceToday } from "@/lib/practice-permissions";
 import { summarizeLimitedPractice } from "@/lib/practice-teacher";
-import { loadClassPracticeRoster, type NamedPracticeRosterRow } from "@/lib/practice-student-names";
+import type { AttendanceCell } from "@/lib/practice-attendance";
+import { loadLimitedPracticeDiary } from "@/lib/practice-limited-diary";
 import { compareStudents, formatStudentName } from "@/lib/student-name";
 
 export default function PracticeLimitedDiary({ classId }: { classId: string }) {
   const [from, setFrom] = useState(() => `${practiceToday().slice(0, 7)}-01`);
   const [to, setTo] = useState(practiceToday);
   const [rows, setRows] = useState<ReturnType<typeof summarizeLimitedPractice>>([]);
-  const [roster, setRoster] = useState<NamedPracticeRosterRow[]>([]);
+  const [roster, setRoster] = useState<AttendanceCell[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
     let cancelled = false; setLoading(true); setError(""); setRows([]); setRoster([]);
     void (async () => {
       try {
-        const [result, names] = await Promise.all([supabase.rpc("practice_diary_attendance", { p_class: classId, p_from: from, p_to: to }), loadClassPracticeRoster(classId)]);
-        if (result.error) throw new Error("Stavy týdnů a hodiny se nepodařilo načíst. Zkontrolujte období.");
-        if (!cancelled) { setRows(summarizeLimitedPractice(result.data ?? [])); setRoster(names); }
+        const result = await loadLimitedPracticeDiary(classId, from, to);
+        if (!cancelled) { setRows(result.rows); setRoster(result.roster); }
       } catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : "Přehled se nepodařilo načíst."); }
       finally { if (!cancelled) setLoading(false); }
     })();

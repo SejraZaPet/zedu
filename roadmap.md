@@ -1,7 +1,9 @@
 ## Balíček 1 – učitelský deník, schváleno 6. 12. 2026
 - [x] Etapa 1: přepínač tříd/počty, záložky podle práv, omezený třídní přehled, zaměstnavatelé na samostatné stránce a dlaždice; 45/45 testů, browser 1280/390, build OK. Důvod spolupráce a bezpečné trvalé mazání čekají na schválení návrhu v cooperation-proposal.md.
 - [x] Etapa 2: aktivovány pouze nové objekty docházky (0135–0137), mřížka/týden/P-N-O/read-back, školní izolace; 105/105 testů, skutečné DB rollbacky (OV, třídní, kombinace, bez práv, demo/anon, svátky, parita, individuální vyloučení, zachování nastavení), browser 1280/390 se zablokovaným zápisem, 0 trvalých řádků docházky, build OK.
-- [ ] Etapa 3: reálný prohlížeč 1280/390, rozlišení skutečných účtů a view-as, hlášení omezení a kreditů; commit.
+- [x] Etapa 3: reálný browser 1280/390 jako administrátorka view-as teacher/school_admin; klávesnice, navigace, obnova, 21 žáků Č3.A, žádné pageerror/přetečení; 117/117 regresních testů, build OK; čtyři skutečné učitelské identity ověřeny DB rollbackem, nikoli jejich browser relacemi. Hlášení připraveno.
+- [ ] Blokované ověření: samostatné browser relace jen OV / OV+třídní / jen třídní / bez práv vyžadují povolené přihlášení těchto účtů; nebyly nahrazeny admin view-as ani simulací.
+- [ ] Důvod spolupráce a bezpečné trvalé mazání: čeká na schválení minimálního rozšíření a serverové atomické kontroly historie; existující tabulky/RLS se nemění.
 - Omezení: nic nepublikovat/nedeployovat, AGENTS.md neměnit, žádné trvalé změny dat Tyny ani existujících tabulek/RLS. Návrh Claude vyžaduje přihlášení a není dostupný; rozvržení podle písemného zadání.
 
 ## Nejvyšší priorita: Přidat období – 6. 12. 2026, 09:12 UTC
