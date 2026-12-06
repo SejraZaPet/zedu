@@ -148,6 +148,7 @@
   .practice-attendance-cell { width: 100%; min-width: 40px; }
   .practice-sticky-actions { position: sticky; z-index: 20; bottom: 0; margin: 8px -14px -14px; border-top: 1px solid var(--practice-border); background: var(--practice-card); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 20px rgb(31 35 64 / .08); }
   .practice-sticky-actions > * { flex: 1; }
+  .practice-sticky-actions--incomplete > * { flex: 0 0 100%; }
   .practice-keypad { display: grid; }
   .practice-actions--mobile-full > * { flex: 1 1 100%; }
 }

@@ -18,13 +18,14 @@ export function pendingPracticeCounts(rows: readonly { class_id: string; reviewe
   for (const row of rows) if (!row.reviewed) counts[row.class_id] = (counts[row.class_id] ?? 0) + 1;
   return counts;
 }
-export function summarizeLimitedPractice(rows: readonly { student_id: string; work_date: string; hours: number; status: string }[]) {
-  const students = new Map<string, { student_id: string; hours: number; weeks: Map<string, string> }>();
+export function summarizeLimitedPractice(rows: readonly { student_id: string; work_date: string; hours: number; status: string; absent?: boolean }[]) {
+  const students = new Map<string, { student_id: string; hours: number; absences: Set<string>; weeks: Map<string, string> }>();
   for (const row of rows) {
-    const summary = students.get(row.student_id) ?? { student_id: row.student_id, hours: 0, weeks: new Map<string, string>() };
-    summary.hours += Number(row.hours);
+    const summary = students.get(row.student_id) ?? { student_id: row.student_id, hours: 0, absences: new Set<string>(), weeks: new Map<string, string>() };
+    if (row.absent) summary.absences.add(row.work_date);
+    else summary.hours += Number(row.hours);
     summary.weeks.set(isoWeekStart(row.work_date), row.status);
     students.set(row.student_id, summary);
   }
-  return [...students.values()];
+  return [...students.values()].map(row => ({ ...row, absences: row.absences.size }));
 }

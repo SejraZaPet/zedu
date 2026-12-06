@@ -3,6 +3,7 @@ import type { RotationDay, RotationPreset } from "./practice-rotations";
 export interface DiaryDefaultEntry {
   time_from: string;
   time_to: string;
+  absent?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -12,17 +13,17 @@ function latestDiaryEntry<T extends DiaryDefaultEntry>(entries: readonly T[]) {
 }
 
 export function defaultDiaryTimes(entries: readonly DiaryDefaultEntry[]) {
-  const latest = latestDiaryEntry(entries);
+  const latest = latestDiaryEntry(entries.filter(entry => !entry.absent));
   return latest
     ? { from: latest.time_from.slice(0, 5), to: latest.time_to.slice(0, 5) }
     : { from: "07:00", to: "15:00" };
 }
 
 export function diaryEditorDirty(
-  current: { from: string; to: string; description: string; pendingPhotos: number },
-  saved: { from: string; to: string; description: string },
+  current: { from: string; to: string; description: string; absent: boolean; pendingPhotos: number },
+  saved: { from: string; to: string; description: string; absent: boolean },
 ) {
-  return current.pendingPhotos > 0 || current.from !== saved.from || current.to !== saved.to || current.description !== saved.description;
+  return current.pendingPhotos > 0 || current.absent !== saved.absent || current.from !== saved.from || current.to !== saved.to || current.description !== saved.description;
 }
 
 export function diarySubmissionCounts(recorded: number, planned: number) {
@@ -30,10 +31,9 @@ export function diarySubmissionCounts(recorded: number, planned: number) {
   return { recorded, planned: total, missing: Math.max(0, total - recorded) };
 }
 
-export function diarySubmissionWarning(missing: number) {
-  if (missing <= 0) return "";
-  const days = missing === 1 ? "den" : missing < 5 ? "dny" : "dnů";
-  return `Chybí ${missing} ${days}. Po odeslání týden zamkne a už nic nedoplníš.`;
+export function missingPlannedDiaryDays(days: readonly Pick<RotationDay, "date" | "planned">[], entries: readonly { work_date: string }[]) {
+  const filled = new Set(entries.map(entry => entry.work_date));
+  return days.filter(day => day.planned && !filled.has(day.date));
 }
 
 export function studentDiaryWeekStarts(savedWeeks: readonly string[], currentWeek?: string) {
@@ -45,8 +45,8 @@ export function studentDiaryDays(days: readonly RotationDay[], entries: readonly
   return days.filter(day => day.planned || recorded.has(day.date));
 }
 
-export function sumDiaryHours(entries: readonly { hours: number | null }[]) {
-  return Math.round(entries.reduce((sum, entry) => sum + (entry.hours ?? 0), 0) * 100) / 100;
+export function sumDiaryHours(entries: readonly { hours: number | null; absent?: boolean }[]) {
+  return Math.round(entries.filter(entry => !entry.absent).reduce((sum, entry) => sum + (entry.hours ?? 0), 0) * 100) / 100;
 }
 
 export function validateDiaryPhotoSelection(currentCount: number, files: readonly Pick<File, "type" | "size">[]) {

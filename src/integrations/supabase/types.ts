@@ -5301,6 +5301,7 @@ export type Database = {
       }
       practice_diary_entries: {
         Row: {
+          absent: boolean
           created_at: string
           description: string
           hours: number | null
@@ -5315,6 +5316,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          absent?: boolean
           created_at?: string
           description?: string
           hours?: never
@@ -5328,6 +5330,7 @@ export type Database = {
           work_date: string
         }
         Update: {
+          absent?: boolean
           created_at?: string
           description?: string
           hours?: never
@@ -11729,6 +11732,7 @@ export type Database = {
       practice_diary_attendance: {
         Args: { p_class: string; p_from: string; p_to: string }
         Returns: {
+          absent: boolean
           hours: number
           status: string
           student_id: string

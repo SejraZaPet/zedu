@@ -1,3 +1,11 @@
+## Etapa N: povinné vyplnění každého plánovaného dne – 6. 12 2026
+- [x] Zdokumentována a použita minimální migrace absent se stráženým rollbackem; existující data, práva a ostatní kontroly zachovány.
+- [x] Databáze: nepřítomnost 0 h, zákaz koexistence, úplnost přes existující plánovací funkci, absent v RPC/portálu a potvrzení 0 h; povolené kontroly ověřeny rollbackem, 0 zbylých testovacích řádků.
+- [x] Žák: nepřítomnost s důvodem, přepnutí zpět, blokace při fotkách, kompletní dny v UI/serveru a seznam chybějících pod tlačítkem.
+- [x] Pracoviště, kontrola, omezený třídní přehled, výkazy/PDF oddělí nepřítomnost od práce; oficiální P/N/O beze změny.
+- [x] 55/55 testů, typy/lint/build a browser 1280/390 s prací+nepřítomností+neúplným týdnem; bez deploye/publikace a AGENTS.md.
+- [ ] Runtime servisního odeslání a potvrzení na skutečné DB čeká na testovací roli s UPDATE týdne/EXECUTE portálu; sandbox_exec to odmítá, definice a povolené kontroly ověřeny.
+
 ## Změna Ž2: odstranění věku z žákovyho UI – 6. 12 2026
 - [x] Odstraněn checkbox věku a upozornění nad 8 hodin pouze z UI; minor_declared a migrace/RLS zachovány, při ukládání false.
 - [x] Testy 86/86 souvisejících + 31/31 finálních, typy/lint/build OK; browser 1280/390 bez věkových textů, PATCH minor_declared=false, dirty/dialog/sticky zachovány, bez ostrých zápisů, deploye/publikace a AGENTS.md.

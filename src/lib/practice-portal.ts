@@ -5,7 +5,7 @@ export const PORTAL_IDLE_MS=30*60000;
 export const PORTAL_FAILURE='Přístup se nepodařilo ověřit. Zkontrolujte přístupový list nebo kontaktujte školu. Po opakovaných pokusech vyčkejte 10 minut.';
 export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:string;valid_from:string;valid_to:string};
 export type PortalConfirmation={grade:number;evaluation:string;responsible_name:string;confirmed_hours:number;created_at:string};
-export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string}[];confirmation:PortalConfirmation|null};
+export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string;absent:boolean}[];confirmation:PortalConfirmation|null};
 export type PortalResult={ok:boolean;session?:string;workplace_name?:string;students?:PortalStudent[];weeks?:PortalWeek[];confirmation?:PortalConfirmation;state?:string;token?:string;pin?:string;expires_at?:string};
 export class PortalAccessError extends Error { constructor(message:string, public expired:boolean){super(message);} }
 export function invitationToken(hash:string) {return /^#[a-f0-9]{64}$/.test(hash)?hash.slice(1):null;}
@@ -20,4 +20,4 @@ export async function portalRequest(body:Record<string,unknown>):Promise<PortalR
  if(!data||data.ok!==true)throw new Error(PORTAL_FAILURE);
  return data as PortalResult;
 }
-export function totalWeekHours(week:PortalWeek) {return Math.round(week.entries.reduce((n,e)=>n+Number(e.hours),0)*100)/100;}
+export function totalWeekHours(week:PortalWeek) {return Math.round(week.entries.filter(e=>!e.absent).reduce((n,e)=>n+Number(e.hours),0)*100)/100;}
