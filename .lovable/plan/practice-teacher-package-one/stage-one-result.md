@@ -1,0 +1,5 @@
+# Etapa 1
+Přepínač dostupných tříd s počtem čekajících týdnů za posledních 90 dnů, záložky podle práv, omezený třídní přehled pouze z existujícího attendance RPC (hodiny/stav týdnů). Kontrola, přehledy a export jsou omezeny na vybranou třídu. Správa zaměstnavatelů přesunuta na /ucitel/zamestnavatele; původní #zamestnavatele a ?tab=zamestnavatele přesměrovány. Přidána přístupově řízená dlaždice. Aktuální stav spolupráce a datum používají archivaci, obnova zachová stávající chování. Důvod a trvalé mazání čekají na schválení návrhu.
+
+Ověřeno 45/45 testů, ESLint bez chyb, automatické sestavení OK, reálné čtení administrátorky ve školním náhledu 1280/390, přepínač Č3.A, obě záložky, zaměstnavatelé a starý odkaz; žádné chyby stránky ani přetečení. Přímé zápisy blokovány před odesláním. Žádné změny DB/RLS/data/AGENTS.md ani publikace. Samostatné učitelské účty budou řešeny v etapě 3.
+Návrh Claude není veřejně čitelný (vyžaduje přihlášení); implementace podle písemného zadání, nikoli ověřené vizuální shody obrazovek 4A–5.

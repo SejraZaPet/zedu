@@ -28,6 +28,7 @@ import PodcastDetailPage from "./pages/PodcastDetailPage";
 import StudentDashboard from "./pages/StudentDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherPracticeDiary from "./pages/TeacherPracticeDiary";
+import TeacherPracticeEmployers from "./pages/TeacherPracticeEmployers";
 import StudentPracticeDiary from "./pages/StudentPracticeDiary";
 import PracticeWorkplaceInvitation from "./pages/PracticeWorkplaceInvitation";
 import TeacherClassroomTools from "./pages/TeacherClassroomTools";
@@ -150,6 +151,7 @@ const AppContent = () => {
             <Route path="/student" element={<ProtectedRoute><StudentDashboard /></ProtectedRoute>} />
             <Route path="/ucitel" element={<ProtectedRoute allowedRoles={["teacher", "lektor", "school_admin", "admin"]}><TeacherDashboard /></ProtectedRoute>} />
             <Route path="/ucitel/digitalni-denik" element={<ProtectedRoute allowedRoles={["teacher", "lektor", "school_admin", "admin"]}><TeacherPracticeDiary /></ProtectedRoute>} />
+            <Route path="/ucitel/zamestnavatele" element={<ProtectedRoute allowedRoles={["teacher", "lektor", "school_admin", "admin"]}><TeacherPracticeEmployers /></ProtectedRoute>} />
             <Route path="/student/digitalni-denik" element={<ProtectedRoute allowedRoles={["user"]}><StudentPracticeDiary /></ProtectedRoute>} />
             <Route path="/ucitel/nastroje" element={<ProtectedRoute allowedRoles={["teacher", "lektor", "school_admin", "admin"]}><TeacherClassroomTools /></ProtectedRoute>} />
             <Route path="/rodic" element={<ProtectedRoute><ParentDashboard /></ProtectedRoute>} />

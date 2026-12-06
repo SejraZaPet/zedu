@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import TeacherDashboardTile, { type TeacherTileTone } from "@/components/dashboard/TeacherDashboardTile";
 import PracticeDiaryTile from "@/components/dashboard/PracticeDiaryTile";
+import PracticeEmployersTile from "@/components/dashboard/PracticeEmployersTile";
 import { DashboardCompactTile } from "@/components/dashboard/DashboardTile";
 import { EMPTY_DASHBOARD_COUNTS, loadTeacherDashboardCounts } from "@/lib/teacher-dashboard-counts";
 import SiteHeader from "@/components/SiteHeader";
@@ -358,7 +359,7 @@ const TeacherDashboard = () => {
       <SortableContext items={order[group]} strategy={rectSortingStrategy}>
         <div className="dashboard-main-grid">
           {order[group].map((id) => renderTile(id, tone))}
-          {group === "classes" && <PracticeDiaryTile />}
+          {group === "classes" && <><PracticeDiaryTile /><PracticeEmployersTile /></>}
         </div>
       </SortableContext>
     </section>
