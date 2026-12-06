@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {it,expect} from 'vitest';import {enrichPracticeReportDays,summarizePracticeDays,validateReportRange,practiceReportBatches,practiceReportHtml,type PracticeReportDay} from './practice-reports';
-const row:PracticeReportDay={student_id:'a',work_date:'2026-12-04',time_from:'07:00',time_to:'15:00',hours:8,status:'submitted'};
+const row:PracticeReportDay={student_id:'a',work_date:'2026-12-04',time_from:'07:00',time_to:'15:00',hours:8,status:'submitted',confirmation_state:'confirmed'};
 it('sums hours and counts distinct days per student',()=>expect(summarizePracticeDays([row,{...row,hours:2},{...row,student_id:'b',hours:4}])).toEqual([{student_id:'a',hours:10,days:1,absences:0},{student_id:'b',hours:4,days:1,absences:0}]));
 it('nepřítomnost má samostatný počet a v PDF není odpracovaný den',()=>{const absent={...row,work_date:'2026-12-03',time_from:'00:00',time_to:'00:00',hours:0,absent:true,description:'Nemoc'};expect(summarizePracticeDays([row,absent])).toEqual([{student_id:'a',hours:8,days:1,absences:1}]);const html=practiceReportHtml('Docházka',[row,absent],{a:'Žák Test'},{from:'2026-12-01',to:'2026-12-31'});expect(html).toContain('Nepřítomen');expect(html).toContain('1 odpracovaných dnů · 1 nepřítomných dnů');expect(html).toContain('Nemoc');});
 it('limits export to 1000 rows in documents of 100',()=>{expect(practiceReportBatches(Array.from({length:201},()=>row)).map(b=>b.length)).toEqual([100,100,1]);expect(()=>practiceReportBatches(Array.from({length:1001},()=>row))).toThrow();});

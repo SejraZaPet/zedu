@@ -3,31 +3,31 @@ import type { Database } from "@/integrations/supabase/types";
 export type AttendanceCell = Database["public"]["Functions"]["practice_attendance_grid"]["Returns"][number];
 export type AttendanceStatus = "P" | "N" | "O";
 export type DiaryAttendanceStatus = "P" | "N";
+export type DiaryConfirmation = "confirmed" | "pending" | null;
 export const nextAttendanceStatus = (status: string | null): AttendanceStatus => status === "P" ? "N" : status === "N" ? "O" : "P";
 const manualStatus = (status: string | null): AttendanceStatus | null => status === "P" || status === "N" || status === "O" ? status : null;
 const diaryStatus = (status: string | null): DiaryAttendanceStatus | null => status === "P" || status === "N" ? status : null;
-export function attendanceCellState(cell: Pick<AttendanceCell, "planned" | "status" | "diary_status" | "diary_from" | "diary_to" | "diary_hours" | "diary_absent">) {
+const confirmation = (value: string | null): DiaryConfirmation => value === "confirmed" || value === "pending" ? value : null;
+export function attendanceCellState(cell: { planned: boolean; status: string | null; diary_status?: string | null; diary_from?: string | null; diary_to?: string | null; diary_hours?: number | null; diary_absent?: boolean | null; diary_confirmation?: string | null }) {
   const manual = manualStatus(cell.status);
-  if (cell.planned && manual) return { status: manual, source: "manual" as const, from: null, to: null, hours: null };
+  const confirmed = confirmation(cell.diary_confirmation);
+  if (cell.planned && manual) return { status: manual, source: "manual" as const, confirmation: confirmed, from: null, to: null, hours: null };
   const diary = diaryStatus(cell.diary_status);
-  if (cell.planned && !manual && diary) return { status: diary, source: "diary" as const, from: cell.diary_from, to: cell.diary_to, hours: cell.diary_hours };
-  return { status: null, source: "none" as const, from: null, to: null, hours: null };
+  if (cell.planned && !manual && diary && confirmed) return { status: diary, source: "diary" as const, confirmation: confirmed, from: cell.diary_from, to: cell.diary_to, hours: cell.diary_hours };
+  return { status: null, source: "none" as const, confirmation: null, from: null, to: null, hours: null };
 }
 export function attendanceCounts(cells: readonly AttendanceCell[]) {
-  const counts = { confirmed: { P: 0, N: 0, O: 0 }, diary: { P: 0, N: 0, O: 0 } };
+  const counts = { confirmed: { P: 0, N: 0, O: 0 }, pending: { P: 0, N: 0, O: 0 } };
   for (const cell of cells) {
     const state = attendanceCellState(cell);
-    if (state.status) counts[state.source === "manual" ? "confirmed" : "diary"][state.status]++;
+    if (state.status && state.confirmation) counts[state.confirmation][state.status]++;
   }
   return counts;
 }
-export function diaryConfirmationCandidates(cells: readonly AttendanceCell[]) {
-  return cells.filter(cell => cell.planned && cell.can_write && !manualStatus(cell.status) && diaryStatus(cell.diary_status));
-}
 export function attendanceError(error: { code?: string; message?: string } | null): string {
-  if (error?.code === "42501") return "Docházku se nepodařilo uložit. Zapisovat smí pouze třídní této třídy nebo vedení školy.";
-  if (error?.code === "23514") return "Docházku se nepodařilo uložit. Žák není ve třídě nebo v tento den nemá praxi. Obnovte přehled.";
-  return "Uložení docházky se nepodařilo potvrdit. Obnovte přehled před dalším pokusem.";
+  if (error?.code === "42501") return "Opravu docházky smí provést pouze vedoucí oboru, vedení nebo admin školy.";
+  if (error?.code === "23514") return "Opravu se nepodařilo uložit. Zkontrolujte plánovaný den a důvod v délce 3–500 znaků.";
+  return "Opravu docházky se nepodařilo potvrdit. Obnovte přehled před dalším pokusem.";
 }
 export async function loadAttendanceGrid(classId: string, from: string, to: string) {
   const rows: AttendanceCell[] = [];
@@ -48,12 +48,14 @@ export async function loadAttendanceRange(classId: string, from: string, to: str
   }
   return rows;
 }
-export async function saveAttendance(cell: AttendanceCell, status: AttendanceStatus): Promise<void> {
-  if (!cell.planned || !cell.can_write) throw new Error("Tento den nelze upravit.");
-  const result = await supabase.rpc("practice_attendance_save", { p_class: cell.class_id, p_student: cell.student_id, p_day: cell.day, p_status: status });
+export async function saveAttendance(cell: AttendanceCell, status: AttendanceStatus, reason: string): Promise<void> {
+  const trimmed = reason.trim();
+  if (!cell.planned || !cell.can_write || cell.diary_confirmation !== "confirmed") throw new Error("Opravit lze pouze den potvrzený pracovištěm.");
+  if (trimmed.length < 3 || trimmed.length > 500) throw new Error("Uveďte krátký důvod opravy (3–500 znaků).");
+  const result = await supabase.rpc("practice_attendance_save", { p_class: cell.class_id, p_student: cell.student_id, p_day: cell.day, p_status: status, p_reason: trimmed });
   if (result.error) throw new Error(attendanceError(result.error));
-  const row = result.data;
-  if (!row?.id || row.class_id !== cell.class_id || row.student_id !== cell.student_id || row.day !== cell.day || row.status !== status) throw new Error(attendanceError(null));
-  const read = await supabase.from("practice_attendance").select("id,class_id,student_id,day,status").eq("id", row.id).single();
-  if (read.error || read.data?.class_id !== cell.class_id || read.data?.student_id !== cell.student_id || read.data?.day !== cell.day || read.data?.status !== status) throw new Error(attendanceError(read.error));
+  const row = result.data?.[0];
+  if (!row?.id || row.class_id !== cell.class_id || row.student_id !== cell.student_id || row.day !== cell.day || row.status !== status || row.correction_reason !== trimmed) throw new Error(attendanceError(null));
+  const read = await supabase.from("practice_attendance").select("id,class_id,student_id,day,status,correction_reason").eq("id", row.id).single();
+  if (read.error || read.data?.class_id !== cell.class_id || read.data?.student_id !== cell.student_id || read.data?.day !== cell.day || read.data?.status !== status || read.data?.correction_reason !== trimmed) throw new Error(attendanceError(read.error));
 }

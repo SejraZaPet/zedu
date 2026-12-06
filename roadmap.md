@@ -1,5 +1,11 @@
+## Revize R1: automatická docházka po potvrzení pracovištěm – 6. 12. 2026
+- [x] Migrace 0148–0153: třídní pouze čte, potvrzené P/N a časy, odeslané čeká s orientačními hodinami, draft/prázdný den nic, součty jen potvrzené; opravy OV/vedení s důvodem a původní validace.
+- [x] UI bez hromadného ukládání a klikání pro třídního; součty, PDF a omezené přehledy nezahrnují čekající hodiny; 39 testů, typy, lint a rollback SQL.
+- [x] Prohlížeč OV i třídní 1280/390 bez chyb a overflow, bez ostrých dat, publikace/deploye a úprav AGENTS.md; české hlášení s kredity.
+- [ ] Transakční DB test je aktualizovaný, ale sandbox opět odmítl SET ROLE authenticated; transakce se vrátila a ostrá data jsou ověřena beze změny.
+
 ## Etapa R: docházka z deníku, kontrola a vracení týdnů – 6. 12. 2026
-- [x] R1: migrace 0141; odvozená P/N z odeslaných/potvrzených týdnů, ruční záznam vítězí, hromadné potvrzení týdne/období přes stávající RPC; 24 testů a typy OK.
+- [x] Původní R1 nahrazeno revizí výše; R2–R4 zůstávají beze změny.
 - [x] R2: migrace 0142; známka 1–5/N, hodiny, odpracované dny a stavy přímo ve frontě, čtyři filtry a české řazení; 24 testů a typy OK.
 - [x] R3: migrace 0143–0144; historie kontrol školy, hromadné označení/vrácení, práva a limit 200; žák vidí stav bez jména; 26 testů a typy OK.
 - [x] R4: migrace 0145–0147; povinný důvod školy i pracoviště, neplatné staré hodnocení, zrušení kontroly, audit a opětovné odeslání; rollback SQL, 28 Vitest + 11 Deno testů, typy a prohlížeč 1280/390.

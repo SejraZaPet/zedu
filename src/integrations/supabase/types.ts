@@ -5158,6 +5158,7 @@ export type Database = {
       practice_attendance: {
         Row: {
           class_id: string
+          correction_reason: string | null
           day: string
           id: string
           school_id: string
@@ -5169,6 +5170,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           class_id: string
+          correction_reason?: string | null
           day: string
           id?: string
           school_id: string
@@ -5179,6 +5181,7 @@ export type Database = {
         }
         Update: {
           class_id?: string
+          correction_reason?: string | null
           day?: string
           id?: string
           school_id?: string
@@ -11791,6 +11794,7 @@ export type Database = {
           class_id: string
           day: string
           diary_absent: boolean
+          diary_confirmation: string
           diary_from: string
           diary_hours: number
           diary_status: string
@@ -11816,25 +11820,18 @@ export type Database = {
         Args: {
           p_class: string
           p_day: string
+          p_reason: string
           p_status: string
           p_student: string
         }
         Returns: {
           class_id: string
+          correction_reason: string
           day: string
           id: string
-          school_id: string
-          set_at: string
-          set_by: string
           status: string
           student_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "practice_attendance"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+        }[]
       }
       practice_attendance_writable: {
         Args: { p_class: string }
@@ -11866,6 +11863,7 @@ export type Database = {
         Args: { p_class: string; p_from: string; p_to: string }
         Returns: {
           absent: boolean
+          confirmation_state: string
           hours: number
           status: string
           student_id: string

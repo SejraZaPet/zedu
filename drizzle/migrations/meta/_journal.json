@@ -1037,6 +1037,48 @@
       "when": 1796559449751,
       "tag": "0147_practice_portal_return_history",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796560296854,
+      "tag": "0148_practice_attendance_correction_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796560313960,
+      "tag": "0149_practice_diary_confirmation_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796560323917,
+      "tag": "0150_practice_attendance_grid_confirmation",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796560490226,
+      "tag": "0151_practice_attendance_correction_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796560513426,
+      "tag": "0152_practice_attendance_preserve_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796560785341,
+      "tag": "0153_practice_attendance_revoke_anon",
+      "breakpoints": true
     }
   ]
 }
