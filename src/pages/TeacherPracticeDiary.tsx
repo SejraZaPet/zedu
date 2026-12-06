@@ -11,6 +11,7 @@ import { practiceToday } from "@/lib/practice-permissions";
 import { loadPracticeReviewQueue } from "@/lib/practice-data";
 import { pendingPracticeCounts, practiceTeacherTabs, canManagePracticeEmployers } from "@/lib/practice-teacher";
 import PracticeLimitedDiary from "@/components/practice/PracticeLimitedDiary";
+import PracticeAttendance from "@/components/practice/PracticeAttendance";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { usePracticeAccess } from "@/hooks/usePracticeAccess";
 import { practiceFieldLabel, practiceRights } from "@/lib/practice-permissions";
@@ -90,9 +91,10 @@ export default function TeacherPracticeDiary() {
               {schoolId && <PracticeRotationsManager key={`rotations-${classId}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} />}
               {selectedClasses.length > 0 && <PracticeReviewQueue key={`queue-${classId}`} classes={selectedClasses} fields={selectedFields} />}
             </> : <PracticeLimitedDiary key={`limited-${classId}`} classId={classId} />}
+            {rights.manage && !tabs.attendance && <PracticeAttendance key={`read-attendance-${classId}`} classId={classId} />}
             {selectedClasses.length > 0 && <PracticeReports key={`reports-${classId}`} classes={selectedClasses} managedIds={access.managed_class_ids} />}
           </TabsContent>
-          {tabs.attendance && <TabsContent value="attendance"><PracticeLimitedDiary key={`attendance-${classId}`} classId={classId} /></TabsContent>}
+          {tabs.attendance && <TabsContent value="attendance"><PracticeAttendance key={`attendance-${classId}`} classId={classId} /></TabsContent>}
         </Tabs>
       </div>}
     </main><SiteFooter /></div>;

@@ -5155,6 +5155,62 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_attendance: {
+        Row: {
+          class_id: string
+          day: string
+          id: string
+          school_id: string
+          set_at: string
+          set_by: string
+          status: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          day: string
+          id?: string
+          school_id: string
+          set_at?: string
+          set_by: string
+          status: string
+          student_id: string
+        }
+        Update: {
+          class_id?: string
+          day?: string
+          id?: string
+          school_id?: string
+          set_at?: string
+          set_by?: string
+          status?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_attendance_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_attendance_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_attendance_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_companies: {
         Row: {
           address: string
@@ -11596,6 +11652,57 @@ export type Database = {
           p_size: number
         }
         Returns: string
+      }
+      practice_attendance_grid: {
+        Args: { p_class: string; p_from: string; p_to: string }
+        Returns: {
+          can_write: boolean
+          class_id: string
+          day: string
+          first_name: string
+          last_name: string
+          planned: boolean
+          school_id: string
+          status: string
+          student_id: string
+        }[]
+      }
+      practice_attendance_holiday: { Args: { p_day: string }; Returns: boolean }
+      practice_attendance_planned: {
+        Args: { p_class: string; p_day: string; p_student: string }
+        Returns: boolean
+      }
+      practice_attendance_readable: {
+        Args: { p_class: string; p_student: string }
+        Returns: boolean
+      }
+      practice_attendance_save: {
+        Args: {
+          p_class: string
+          p_day: string
+          p_status: string
+          p_student: string
+        }
+        Returns: {
+          class_id: string
+          day: string
+          id: string
+          school_id: string
+          set_at: string
+          set_by: string
+          status: string
+          student_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "practice_attendance"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      practice_attendance_writable: {
+        Args: { p_class: string }
+        Returns: boolean
       }
       practice_can_manage_class: {
         Args: { _class_id: string; _user_id: string }

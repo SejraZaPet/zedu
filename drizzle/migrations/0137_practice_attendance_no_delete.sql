@@ -1,0 +1,1 @@
+REVOKE DELETE,TRUNCATE,REFERENCES,TRIGGER ON public.practice_attendance FROM authenticated; REVOKE ALL ON public.practice_attendance FROM anon,PUBLIC; NOTIFY pgrst,'reload schema';

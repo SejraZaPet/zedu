@@ -946,6 +946,27 @@
       "when": 1796542866980,
       "tag": "0134_fix_practice_rotation_preset_validator_typo",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796549915278,
+      "tag": "0135_practice_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796549992933,
+      "tag": "0136_practice_attendance_preview_exclusion",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796550103425,
+      "tag": "0137_practice_attendance_no_delete",
+      "breakpoints": true
     }
   ]
 }

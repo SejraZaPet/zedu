@@ -25,7 +25,7 @@ describe("centrální izolace náhledu admina školy Žatec", () => {
     expect(filterSchoolPreviewRows(classes[1], { column: "school_id", ids: [zatec] })).toBeNull();
     expect(filterSchoolPreviewRows({ name: "Charbulova" }, { column: "school_id", ids: [zatec] })).toBeNull();
   });
-  it.each(["profiles", "school_staff_roles", "practice_workplaces", "practice_diary_weeks", "practice_workplace_invitations", "practice_employer_contacts"])("omezuje %s na Žatec", table => {
+  it.each(["practice_attendance", "profiles", "school_staff_roles", "practice_workplaces", "practice_diary_weeks", "practice_workplace_invitations", "practice_employer_contacts"])("omezuje %s na Žatec", table => {
     expect(schoolPreviewFilter(table, scope)).toEqual({ column: "school_id", ids: [zatec] });
   });
   it("nepřímé seznamy omezuje přes školní třídy, profily, týdny a dny", () => {

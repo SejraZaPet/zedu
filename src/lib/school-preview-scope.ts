@@ -10,7 +10,7 @@ export interface SchoolPreviewScope {
 const EMPTY_ID = "00000000-0000-0000-0000-000000000000";
 const schoolTables = new Set([
   "classes", "profiles", "class_practice_fields", "class_practice_periods",
-  "practice_companies", "practice_diary_weeks", "practice_employer_contacts",
+  "practice_attendance", "practice_companies", "practice_diary_weeks", "practice_employer_contacts",
   "practice_placements", "practice_rotation_exceptions", "practice_rotation_presets",
   "practice_workplace_agreements", "practice_workplace_contact_details",
   "practice_workplace_contacts", "practice_workplace_invitations", "practice_workplaces",
