@@ -5,6 +5,7 @@ import { emptyPracticeAccess } from "@/lib/practice-permissions";
 const mocks = vi.hoisted(() => ({ role: "teacher", state: { access: { managed_class_ids: ["A"], attendance_class_ids: [], leadership_school_ids: [], lead_field_keys: [], student_class_ids: [] }, periods: [{ class_id: "A", valid_from: "2020-01-01", valid_to: null }], loading: false, error: null as string | null, reload: vi.fn() } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ role: mocks.role }) }));
 vi.mock("@/hooks/usePracticeAccess", () => ({ usePracticeAccess: () => mocks.state }));
+vi.mock("@/lib/practice-data", () => ({ loadPracticeReviewQueue: vi.fn(async () => []) }));
 import PracticeDiaryTile from "@/components/dashboard/PracticeDiaryTile";
 afterEach(() => { cleanup(); mocks.role = "teacher"; mocks.state.access = { ...emptyPracticeAccess(), managed_class_ids: ["A"] }; mocks.state.loading = false; mocks.state.error = null; });
 describe("Digitální deník – viditelnost z oprávnění serveru", () => {

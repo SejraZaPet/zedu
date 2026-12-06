@@ -1,3 +1,12 @@
+## NEJVYŠŠÍ PRIORITA: období praxe a dlaždice – 6. 12. 2026, 08:28 UTC
+- [x] Ověřeno 0 období, aktivní modul/obory a žádné přepsání žáka; zápis administrátorky v rollbacku projde a aktivuje Č3.A. Historický neúspěšný požadavek není dostupný. UI potvrzuje přesný read-back a chyby, odlišuje turnus od období. INSERT pouze navržen.
+- [x] Žák: stejně velké Učím se / Deník praxe vedle sebe; stávající aktivace zachována. Skutečný admin view-as user 1280/390 bez přetečení, aktivní dlaždice také jednotkově testována.
+- [x] Kontrola deníku praxe a počet čekajících týdnů podle existujících práv; stejná stránkovaná 90denní fronta a menu, třídní bez managed tříd frontu nečte. Bez nových práv.
+- [x] 109/109 cílených/regresních testů, lint a automatické sestavení OK; skutečný browser 1280/390 (admin, školní náhled), DB rollback žák/třídní/OV/kombinovaný admin/bez práv. Po rollbacku 0 období a původní placement aktivní. Výsledek `.lovable/plan/practice-periods-dashboard/result.md`.
+- [ ] Historickou příčinu potvrdit pouze s původním požadavkem/odpovědí Tyny; dostupná telemetrie ho neobsahuje.
+- [ ] Úspěšné uložení UI + skutečný žák a čtyři samostatné učitelské browser relace: čeká na Tynino uložení období a povolené relace příslušných účtů; zákaz trvalých zápisů zachován.
+- Bez publikace/deploye, změn RLS, praxových dat a AGENTS.md; první přihlášení vyvolalo běžný automatický čas aktivity administrátorky, další browser běhy mají zápisy blokované. Jemná izolace žáků víceoborové třídy zůstává samostatná etapa E (bez zásahu do DB).
+
 ## NEJVYŠŠÍ PRIORITA: chybějící akce ve školním náhledu – 6. 12. 2026, 08:10 UTC
 - [x] Skutečný přihlášený browser reprodukoval: RPC capabilities true/true, canAssign true, archived false; školní filtr odstranil capabilities, tlačítka 0/0/0. Nejde o chybu DB ani archiv.
 - [x] Zachována pouze známá scalar metadata capabilities; školní/žákovské filtry beze změny. Nová verze query key nepoužije starou oříznutou cache.

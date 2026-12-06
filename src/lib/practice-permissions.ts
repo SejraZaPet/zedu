@@ -53,7 +53,8 @@ export function activePracticeClasses(access: PracticeAccess, periods: readonly 
   return [...new Set(periods.filter(p => periodActive(p, day) && practiceRights(access, p.class_id).attendance).map(p => p.class_id))];
 }
 export function showPracticeDiary(role: string | null, access: PracticeAccess, periods: readonly PracticePeriod[], day: string) {
-  return ["teacher", "lektor", "school_admin", "admin"].includes(role ?? "") && activePracticeClasses(access, periods, day).length > 0;
+  if (role === "user" || role === "rodic") return false;
+  return access.leadership_school_ids.length > 0 || access.lead_field_keys.length > 0 || activePracticeClasses(access, periods, day).length > 0;
 }
 export function moduleStatus(module: { enabled: boolean; active_from: string | null; active_to: string | null } | null, now = Date.now()): "disabled" | "scheduled" | "active" | "expired" {
   if (!module?.enabled) return "disabled";

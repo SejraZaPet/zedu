@@ -1,0 +1,16 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const mock = vi.hoisted(() => ({ rpc: vi.fn(), range: vi.fn(), replies: [] as unknown[] }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc } }));
+import { loadPracticeReviewQueue } from "./practice-data";
+beforeEach(() => { vi.clearAllMocks(); mock.replies = []; mock.rpc.mockReturnValue({ range: mock.range }); mock.range.mockImplementation(() => Promise.resolve(mock.replies.shift())); });
+it("počítadlo i fronta obsahují pouze oprávněné třídy, ne cizí týdny", async () => {
+  mock.replies = [{ error: null, data: [{ week_id: "1", class_id: "A", reviewed: false }, { week_id: "2", class_id: "A", reviewed: true }, { week_id: "3", class_id: "B", reviewed: false }] }];
+  const rows = await loadPracticeReviewQueue(["A"]);
+  expect(rows.map(row => row.week_id)).toEqual(["1", "2"]); expect(rows.filter(row => !row.reviewed).length).toBe(1);
+});
+it("třídní bez managed tříd nečte hodnocení ani počítadlo", async () => { expect(await loadPracticeReviewQueue([])).toEqual([]); expect(mock.rpc).not.toHaveBeenCalled(); });
+it("načte všechny stránky, ne pouze prvních 500 týdnů", async () => {
+  mock.replies = [{ error: null, data: Array.from({ length: 500 }, (_, i) => ({ class_id: "A", week_id: String(i) })) }, { error: null, data: [{ class_id: "A", week_id: "500" }] }];
+  expect(await loadPracticeReviewQueue(["A"])).toHaveLength(501); expect(mock.range).toHaveBeenNthCalledWith(2, 500, 999);
+});
+it("chybu fronty neinterpretuje jako žádné čekající týdny", async () => { mock.replies = [{ error: { code: "42501" }, data: null }]; await expect(loadPracticeReviewQueue(["A"])).rejects.toThrow(); });

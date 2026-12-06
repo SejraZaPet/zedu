@@ -23,6 +23,8 @@ import { useStaffPermissions } from "@/hooks/useStaffPermissions";
 import SchoolViewSwitcher from "@/components/school/SchoolViewSwitcher";
 import DemoRoleSwitch from "@/components/demo/DemoRoleSwitch";
 import RoleSwitchMenu from "@/components/RoleSwitchMenu";
+import { usePracticeAccess } from "@/hooks/usePracticeAccess";
+import { practiceToday, showPracticeDiary } from "@/lib/practice-permissions";
 
 interface NavItem {
   label: string;
@@ -119,6 +121,8 @@ const SiteHeader = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [studentMoreOpen, setStudentMoreOpen] = useState(false);
   const { isLoggedIn, role: userRole, roles, signOut, user } = useAuth();
+  const practice = usePracticeAccess();
+  const showPractice = !practice.loading && !practice.error && showPracticeDiary(userRole, practice.access, practice.periods, practiceToday());
   const { status: leagueStatus } = useMyLeague(user?.id, userRole === "user");
   const studentExtraItems: TeacherExtraNavItem[] = showLeagueMenu(leagueStatus)
     ? STUDENT_EXTRA_ITEMS.flatMap((i) => i.href === "/student/metody"
@@ -160,7 +164,7 @@ const SiteHeader = () => {
   const canAccessAdmin = userRole === "admin" || userRole === "teacher";
 
   // Skupina "Škola" (porady, školní agenda) patří jen učitelům pod licencí školy.
-  const teacherMenuGroups = TEACHER_MENU_GROUPS.filter(
+  const teacherMenuGroups = TEACHER_MENU_GROUPS.map<TeacherMenuGroup>(group => group.title === "Aktivity a výsledky" && showPractice ? { ...group, items: [...group.items, { label: "Kontrola deníku praxe", href: "/ucitel/digitalni-denik", icon: ClipboardList }] } : group).filter(
     (g) => g.title !== SCHOOL_ONLY_GROUP || hasSchool,
   );
   const teacherExtraItems: TeacherExtraNavItem[] = teacherMenuGroups.flatMap((g) => g.items);
@@ -339,6 +343,7 @@ const SiteHeader = () => {
                     </DropdownMenuItem>
                   )}
                   <RoleSwitchMenu variant="dropdown" />
+                  {showPractice && userRole !== "teacher" && userRole !== "lektor" && <DropdownMenuItem onClick={() => navigate("/ucitel/digitalni-denik")} className="gap-2 cursor-pointer"><ClipboardList size={16} />Kontrola deníku praxe</DropdownMenuItem>}
                   {(userRole === "teacher" || userRole === "lektor") && (
                     <>
                       {teacherMenuGroups.map((group) => (
@@ -496,6 +501,7 @@ const SiteHeader = () => {
                   );
                 })
               )}
+              {showPractice && userRole !== "teacher" && userRole !== "lektor" && <Button variant="ghost" className="justify-start gap-3" onClick={() => { setMenuOpen(false); navigate("/ucitel/digitalni-denik"); }}><ClipboardList size={16} />Kontrola deníku praxe</Button>}
               {userRole === "user" && studentExtraItems.length > 0 && (
                 <>
                   <button

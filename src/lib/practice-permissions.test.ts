@@ -34,6 +34,21 @@ describe("Digitální deník – pravidla první fáze", () => {
     expect(showPracticeDiary("teacher", a, [], "2026-12-04")).toBe(false);
     expect(showPracticeDiary("teacher", a, [{ class_id: "A", valid_from: "2026-12-04", valid_to: "2026-12-04" }], "2026-12-04")).toBe(true);
   });
+  it("Vedoucí OV má vstup i před nastavením období", () => {
+    const a = parsePracticeAccess({ ...emptyPracticeAccess(), lead_field_keys: [{ school_id: "S", field_key: "kuchar_cisnik" }] });
+    expect(showPracticeDiary("teacher", a, [], "2026-12-06")).toBe(true);
+  });
+  it("OV a třídní se sloučí do jediného oprávnění ke vstupu", () => {
+    const a = parsePracticeAccess({ ...emptyPracticeAccess(), attendance_class_ids: ["A"], lead_field_keys: [{ school_id: "S", field_key: "kuchar_cisnik" }] });
+    expect(showPracticeDiary("teacher", a, [], "2026-12-06")).toBe(true);
+    expect(practiceRights(a, "A").employerEvaluation).toBe(false);
+  });
+  it.each(["teacher", "school_admin", "admin"])("%s s právy vedení má vstup bez období", role => {
+    expect(showPracticeDiary(role, { ...emptyPracticeAccess(), leadership_school_ids: ["S"] }, [], "2026-12-06")).toBe(true);
+  });
+  it("učitel bez práv nemá vstup ani při aktivní praxi cizí třídy", () => {
+    expect(showPracticeDiary("teacher", emptyPracticeAccess(), [{ class_id: "A", valid_from: "2026-11-30", valid_to: "2027-08-31" }], "2026-12-06")).toBe(false);
+  });
   it("cizí a budoucí období neaktivují dlaždici", () => {
     const a = { ...emptyPracticeAccess(), managed_class_ids: ["A"] };
     expect(activePracticeClasses(a, [{ class_id: "B", valid_from: "2026-12-01", valid_to: null }, { class_id: "A", valid_from: "2026-12-05", valid_to: null }], "2026-12-04")).toEqual([]);

@@ -109,7 +109,6 @@ const StudentDashboard = () => {
       to: "/student/metody",
       tone: "learn" as const,
       count: upcomingCount,
-      wide: true,
     },
     {
       id: "textbooks",
@@ -225,8 +224,7 @@ const StudentDashboard = () => {
           </div>
 
           <section className="dashboard-main-grid student-dashboard-main-grid" aria-label="Hlavní odkazy" data-testid="student-main-links">
-            {mainTiles.map((tile) => <StudentDashboardTile key={tile.id} {...tile} />)}
-            <StudentPracticeDiaryTile />
+            {mainTiles.map((tile) => tile.id === "learn" ? <div key={tile.id} className="contents"><StudentDashboardTile {...tile} /><StudentPracticeDiaryTile /></div> : <StudentDashboardTile key={tile.id} {...tile} />)}
           </section>
 
           <section className="dashboard-compact-grid" aria-label="Další odkazy" data-testid="student-compact-links">

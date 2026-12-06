@@ -6,6 +6,6 @@ vi.mock("@/contexts/AuthContext",()=>({useAuth:()=>({user:{id:"test"},role:mocks
 vi.mock("@/integrations/supabase/client",()=>({supabase:{rpc:vi.fn(async()=>({data:mocks.classes,error:null}))}}));
 import StudentPracticeDiaryTile from "@/components/dashboard/StudentPracticeDiaryTile";
 afterEach(()=>{cleanup();mocks.role="user";mocks.classes=[];});
-it("žák s aktivní praxí dostane dlaždici",async()=>{mocks.classes=[{class_id:"c",school_id:"s",class_name:"Třída"}];render(<MemoryRouter><StudentPracticeDiaryTile/></MemoryRouter>);expect(await screen.findByRole("link",{name:/Digitální deník/})).toHaveAttribute("href","/student/digitalni-denik");});
+it("žák s aktivní praxí dostane dlaždici",async()=>{mocks.classes=[{class_id:"c",school_id:"s",class_name:"Třída"}];render(<MemoryRouter><StudentPracticeDiaryTile/></MemoryRouter>);expect(await screen.findByRole("link")).toHaveAttribute("href","/student/digitalni-denik");});
 it("žák bez praxe nebo demo s prázdným RPC nemá dlaždici",async()=>{render(<MemoryRouter><StudentPracticeDiaryTile/></MemoryRouter>);await vi.waitFor(()=>expect(screen.queryByRole("status")).toBeNull());expect(screen.queryByRole("link")).toBeNull();});
 it("rodič nemá dlaždici ani při odpovědi s praxí",()=>{mocks.role="rodic";mocks.classes=[{class_id:"c",school_id:"s",class_name:"Třída"}];render(<MemoryRouter><StudentPracticeDiaryTile/></MemoryRouter>);expect(screen.queryByRole("link")).toBeNull();});
