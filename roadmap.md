@@ -1,3 +1,10 @@
+## Etapa H: dobrovolné slovní hodnocení a N – 6. 12 2026
+- [ ] Najít všechna místa hodnocení, průměrů, čekajících stavů, exportů a přístupů; žádný jiný rozsah.
+- [ ] Nová migrace pro N a prázdný text, závaznost 1–5, důvod opravy, append-only a RLS beze změny; rollback a transakční test.
+- [ ] Škola, portál a žák: vědomá volba 1–5/N bez výchozí volby, nepovinný text, srozumitelné N; třídní beze změny.
+- [ ] Průměry ignorují N; čeká versus potvrzeno N; exporty/PDF; testy, build a browser 1280/390.
+- [ ] Bez publikace/deploye, mazání, změn existujících dat a AGENTS.md; commit a české hlášení s kredity.
+
 ## Etapa K: žák vidí pracoviště a odpovědnou osobu – 6. 12 2026
 - [x] Jedna čtecí SECURITY DEFINER RPC jen pro aktivní vlastní přiřazení, aktuální kontakt, demo/cizí žáci nic; bez změny RLS a dat, rollback v plánu.
 - [x] Žák: karta pracoviště/adresa/kontakt, tel/mail odkazy, kontakt u nepřítomnosti a neblokující chyba; žádné automatické zprávy.
