@@ -11590,14 +11590,21 @@ export type Database = {
       my_practice_review_queue: {
         Args: { p_from: string; p_to: string }
         Returns: {
+          checked: boolean
           class_id: string
+          day_count: number
+          grade: number
+          hours: number
+          not_graded: boolean
           overdue: boolean
+          returned: boolean
           reviewed: boolean
           school_id: string
           student_id: string
           submitted_at: string
           week_id: string
           week_start: string
+          week_status: string
         }[]
       }
       my_practice_workplace_info: {
