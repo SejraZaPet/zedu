@@ -1079,6 +1079,13 @@
       "when": 1796560785341,
       "tag": "0153_practice_attendance_revoke_anon",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796564419857,
+      "tag": "0154_practice_attachment_delete",
+      "breakpoints": true
     }
   ]
 }

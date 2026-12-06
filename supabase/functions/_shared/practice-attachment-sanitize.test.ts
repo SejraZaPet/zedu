@@ -1,21 +1,13 @@
 import { assertEquals, assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { ImageMagick, MagickColors, MagickFormat } from 'npm:@imagemagick/magick-wasm@0.0.46';
-import { PDFDocument, PDFName } from 'npm:pdf-lib@1.17.1';
+import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { sanitizePracticeAttachment } from './practice-attachment-sanitize.ts';
 
-Deno.test('PDF validation, 6 attachments and 10 MiB enforced', async () => {
+Deno.test('PDF rejected, 3 photos and 10 MiB enforced', async () => {
   const doc = await PDFDocument.create(); doc.addPage(); const bytes = await doc.save();
-  const result = await sanitizePracticeAttachment(bytes, 'application/pdf', 5);
-  assertEquals((await PDFDocument.load(result.bytes)).getPageCount(), 1);
-  await assertRejects(() => sanitizePracticeAttachment(bytes, 'application/pdf', 6));
-  await assertRejects(() => sanitizePracticeAttachment(new Uint8Array(10 * 1024 * 1024 + 1), 'application/pdf', 0));
-  await assertRejects(() => sanitizePracticeAttachment(bytes, 'image/jpeg', 0));
-});
-Deno.test('active PDF rejected, not silently stored', async () => {
-  const doc = await PDFDocument.create(); doc.addPage();
-  doc.catalog.set(PDFName.of('OpenAction'), doc.context.obj({ S: 'JavaScript', JS: 'alert(1)' }));
-  const bytes = await doc.save();
   await assertRejects(() => sanitizePracticeAttachment(bytes, 'application/pdf', 0));
+  await assertRejects(() => sanitizePracticeAttachment(new Uint8Array([255,216,255,0]), 'image/jpeg', 3));
+  await assertRejects(() => sanitizePracticeAttachment(new Uint8Array(10 * 1024 * 1024 + 1), 'image/jpeg', 0));
 });
 Deno.test('photo re-encoding strips metadata', async () => {
   // Initialize with a malformed JPEG; then create a real image using the same engine.

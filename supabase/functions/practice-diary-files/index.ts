@@ -22,7 +22,7 @@ export async function readPracticeFileBody(req: Request, limit: number): Promise
   return payload;
 }
 
-/** Not deployed: no direct Storage uploads. Only a caller's authorized entry is accepted. */
+/** No direct Storage access. Only a caller's authorized entry is accepted. */
 export async function handlePracticeFiles(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return response({ error: 'Nepovolený požadavek.' }, 405);
@@ -40,8 +40,15 @@ export async function handlePracticeFiles(req: Request): Promise<Response> {
     const contentType = req.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
       const text = new TextDecoder().decode(await readPracticeFileBody(req, 4096));
-      const body = z.object({ action: z.literal('preview'), attachmentId: Id }).strict().safeParse(JSON.parse(text));
+      const body = z.object({ action: z.enum(['preview', 'delete']), attachmentId: Id }).strict().safeParse(JSON.parse(text));
       if (!body.success) return response({ error: 'Neplatný požadavek.' }, 400);
+      if (body.data.action === 'delete') {
+        // Owner-only, draft-only check, audit row and DB delete happen atomically in the RPC.
+        const removed = await admin.rpc('practice_attachment_delete', { p_attachment: body.data.attachmentId, p_actor: auth.data.user.id });
+        if (removed.error || typeof removed.data !== 'string') return response({ error: 'Fotku nelze odebrat. Týden může být odeslaný nebo zamčený.' }, 403);
+        await admin.storage.from('practice-diary-files').remove([removed.data]);
+        return response({ deleted: true });
+      }
       // RLS deliberately denies class-teacher-only access.
       const row = await client.from('practice_diary_attachments').select('object_key').eq('id', body.data.attachmentId).maybeSingle();
       if (row.error || !row.data) return response({ error: 'Příloha není dostupná.' }, 403);
@@ -68,7 +75,7 @@ export async function handlePracticeFiles(req: Request): Promise<Response> {
     if (registered.error) {
       // Only this request's newly created object; never prior files.
       await admin.storage.from('practice-diary-files').remove([objectKey]);
-      return response({ error: 'Týden se změnil nebo již má šest příloh. Obnovte přehled.' }, 409);
+      return response({ error: 'Týden se změnil nebo již má tři fotky. Obnovte přehled.' }, 409);
     }
     return response({ id: registered.data });
   } catch {

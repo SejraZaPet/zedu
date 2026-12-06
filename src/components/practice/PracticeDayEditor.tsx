@@ -134,7 +134,7 @@ export default function PracticeDayEditor({
   </div>;
 
   return <div className="space-y-4">
-    {entry && <PracticeAttachments entryId={entry.id} editable={false} thumbnails available={photosAvailable} onCountChange={setExistingCount} />}
+    {entry && <PracticeAttachments entryId={entry.id} editable={false} deletable={editable && !busy} thumbnails available={photosAvailable} onCountChange={setExistingCount} />}
     {!absent && <>
       <div className="grid grid-cols-2 gap-3">
         <div><Label htmlFor={`from-${key}`}>Od</Label><Input className="min-h-12 text-base" id={`from-${key}`} type="time" value={from} disabled={busy} onChange={event => { setFrom(event.target.value); setSaved(false); }} /></div>

@@ -5155,6 +5155,37 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_attachment_deletions: {
+        Row: {
+          attachment_id: string
+          deleted_at: string
+          deleted_by: string
+          entry_id: string
+          id: string
+          school_id: string
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachment_id: string
+          deleted_at?: string
+          deleted_by: string
+          entry_id: string
+          id?: string
+          school_id: string
+          week_id: string
+        }
+        Update: {
+          attachment_id?: string
+          deleted_at?: string
+          deleted_by?: string
+          entry_id?: string
+          id?: string
+          school_id?: string
+          week_id?: string
+        }
+        Relationships: []
+      }
       practice_attendance: {
         Row: {
           class_id: string
@@ -11775,6 +11806,10 @@ export type Database = {
           p_workplace: string
         }
         Returns: number
+      }
+      practice_attachment_delete: {
+        Args: { p_actor: string; p_attachment: string }
+        Returns: string
       }
       practice_attachment_read: { Args: { p_entry: string }; Returns: boolean }
       practice_attachment_register: {
