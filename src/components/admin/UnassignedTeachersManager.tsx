@@ -1,19 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Check, Search, School } from "lucide-react";
+import { Search } from "lucide-react";
+import { useStaffPermissions } from "@/hooks/useStaffPermissions";
+import SchoolCombobox from "./SchoolCombobox";
+import type { SchoolOption } from "@/lib/user-school";
 
 interface TeacherRow {
   id: string;
@@ -25,11 +18,13 @@ interface TeacherRow {
 }
 
 const UnassignedTeachersManager = () => {
+  const { isAdmin: isRealAdmin } = useStaffPermissions();
   const [teachers, setTeachers] = useState<TeacherRow[]>([]);
-  const [schools, setSchools] = useState<{ id: string; name: string }[]>([]);
+  const [schools, setSchools] = useState<SchoolOption[]>([]);
+  const [schoolLoadError, setSchoolLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [openFor, setOpenFor] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -41,7 +36,8 @@ const UnassignedTeachersManager = () => {
         .order("last_name"),
       supabase.from("schools").select("id, name").order("name"),
     ]);
-    const ids = (profRes.data ?? []).map((p: any) => p.id);
+    const profileRows = (profRes.data as TeacherRow[] | null) ?? [];
+    const ids = profileRows.map((profile) => profile.id);
     let teacherIds = new Set<string>();
     if (ids.length) {
       const { data: roles } = await supabase
@@ -49,15 +45,16 @@ const UnassignedTeachersManager = () => {
         .select("user_id, role")
         .in("user_id", ids)
         .in("role", ["teacher", "lektor"]);
-      teacherIds = new Set((roles ?? []).map((r: any) => r.user_id));
+      teacherIds = new Set((roles ?? []).map((role: { user_id: string }) => role.user_id));
     }
-    setTeachers(((profRes.data as TeacherRow[]) ?? []).filter((p) => teacherIds.has(p.id)));
-    setSchools((schoolRes.data as { id: string; name: string }[]) ?? []);
+    setTeachers(profileRows.filter((profile) => teacherIds.has(profile.id)));
+    setSchools((schoolRes.data as SchoolOption[]) ?? []);
+    setSchoolLoadError(schoolRes.error?.message ?? profRes.error?.message ?? null);
     setLoading(false);
   };
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
   const filtered = useMemo(() => {
@@ -68,15 +65,31 @@ const UnassignedTeachersManager = () => {
     );
   }, [teachers, search]);
 
-  const assign = async (teacherId: string, schoolId: string) => {
-    const { error } = await supabase.from("profiles").update({ school_id: schoolId }).eq("id", teacherId);
+  const assign = async (teacherId: string, school: SchoolOption) => {
+    if (!isRealAdmin) return;
+    setSavingId(teacherId);
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({ school_id: school.id })
+      .eq("id", teacherId)
+      .select("id");
+    setSavingId(null);
+
     if (error) {
       toast({ title: "Přiřazení selhalo", description: error.message, variant: "destructive" });
       return;
     }
-    toast({ title: "Učitel přiřazen ke škole" });
-    setOpenFor(null);
-    load();
+    if (!data || data.length === 0) {
+      toast({
+        title: "Učitel nebyl přiřazen",
+        description: "Stávající oprávnění změnu tohoto profilu nepovolila.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({ title: "Učitel přiřazen ke škole", description: school.name });
+    await load();
   };
 
   return (
@@ -90,7 +103,7 @@ const UnassignedTeachersManager = () => {
 
       <Card className="p-4">
         <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             className="pl-8"
             placeholder="Hledat podle jména, e-mailu nebo zadané školy…"
@@ -100,6 +113,12 @@ const UnassignedTeachersManager = () => {
         </div>
       </Card>
 
+      {schoolLoadError && (
+        <Card className="p-4 text-sm text-destructive" role="alert">
+          Školy nebo uživatele se nepodařilo načíst: {schoolLoadError}
+        </Card>
+      )}
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Načítání…</p>
       ) : filtered.length === 0 ? (
@@ -108,40 +127,35 @@ const UnassignedTeachersManager = () => {
         </Card>
       ) : (
         <div className="space-y-2">
-          {filtered.map((t) => (
-            <Card key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+          {filtered.map((teacher) => (
+            <Card key={teacher.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="font-medium text-sm">
-                  {`${t.first_name ?? ""} ${t.last_name ?? ""}`.trim() || "Bez jména"}
+                <p className="text-sm font-medium">
+                  {`${teacher.first_name ?? ""} ${teacher.last_name ?? ""}`.trim() || "Bez jména"}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {t.email ?? "—"}
-                  {t.school ? ` · uvedená škola: ${t.school}` : ""}
+                <p className="break-all text-xs text-muted-foreground">
+                  {teacher.email ?? "—"}
+                  {teacher.school ? ` · uvedená škola: ${teacher.school}` : ""}
                 </p>
               </div>
-              <Popover open={openFor === t.id} onOpenChange={(o) => setOpenFor(o ? t.id : null)}>
-                <PopoverTrigger asChild>
-                  <Button size="sm" variant="outline" role="combobox" aria-expanded={openFor === t.id}>
-                    <School className="w-4 h-4 mr-1" /> Přiřadit ke škole
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-72 p-0" align="end">
-                  <Command>
-                    <CommandInput placeholder="Hledat školu…" />
-                    <CommandList>
-                      <CommandEmpty>Škola nenalezena.</CommandEmpty>
-                      <CommandGroup>
-                        {schools.map((s) => (
-                          <CommandItem key={s.id} value={s.name} onSelect={() => assign(t.id, s.id)}>
-                            <Check className="mr-2 h-4 w-4 opacity-0" />
-                            {s.name}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+              {isRealAdmin ? (
+                <div className="w-full sm:w-80">
+                  <SchoolCombobox
+                    schools={schools}
+                    value={null}
+                    onValueChange={(schoolId, school) => {
+                      if (schoolId && school) void assign(teacher.id, school);
+                    }}
+                    disabled={savingId === teacher.id || Boolean(schoolLoadError)}
+                    loading={savingId === teacher.id}
+                    allowNoSchool={false}
+                    triggerLabel={savingId === teacher.id ? "Přiřazování…" : "Přiřadit ke škole"}
+                    ariaLabel={`Přiřadit uživatele ${teacher.first_name ?? ""} ${teacher.last_name ?? ""} ke škole`}
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Přiřadit školu může pouze globální administrátor.</p>
+              )}
             </Card>
           ))}
         </div>

@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import UserDetailDialog from "./UserDetailDialog";
 import BezliTeamView from "./BezliTeamView";
-
+import SchoolCombobox from "./SchoolCombobox";
+import type { SchoolOption } from "@/lib/user-school";
 
 import { printLoginCards, type LoginCardData } from "@/lib/generate-login-cards";
 
@@ -57,6 +58,7 @@ interface UserProfile {
   last_name: string;
   email: string;
   school: string;
+  school_id: string | null;
   field_of_study: string;
   year: number | null;
   status: string;
@@ -305,6 +307,8 @@ export async function parseImportFile(file: File): Promise<any[]> {
 const UsersManager = () => {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [allSchools, setAllSchools] = useState<SchoolOption[]>([]);
+  const [schoolLoadError, setSchoolLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"orgs" | "team">("orgs");
 
@@ -323,6 +327,7 @@ const UsersManager = () => {
     last_name: "",
     email: "",
     school: "",
+    school_id: null as string | null,
     year: "",
     role: "user",
   });
@@ -384,10 +389,24 @@ const UsersManager = () => {
 
   const fetchUsers = async () => {
     setLoading(true);
-    const { data: profiles, error } = await supabase
-      .from("profiles")
-      .select("id, first_name, last_name, email, school, field_of_study, year, status, created_at, username, student_code, parent_email")
-      .order("created_at", { ascending: false });
+    const [profilesResult, schoolsResult] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, first_name, last_name, email, school, school_id, field_of_study, year, status, created_at, username, student_code, parent_email")
+        .order("created_at", { ascending: false }),
+      supabase.from("schools").select("id, name").order("name"),
+    ]);
+    const { data: profiles, error } = profilesResult;
+
+    setAllSchools((schoolsResult.data as SchoolOption[]) ?? []);
+    setSchoolLoadError(schoolsResult.error?.message ?? null);
+    if (schoolsResult.error) {
+      toast({
+        title: "Školy se nepodařilo načíst",
+        description: schoolsResult.error.message,
+        variant: "destructive",
+      });
+    }
 
     if (error) {
       toast({ title: "Chyba", description: error.message, variant: "destructive" });
@@ -866,6 +885,8 @@ const UsersManager = () => {
         user={selectedUser}
         open={detailOpen}
         onOpenChange={setDetailOpen}
+        schools={allSchools}
+        schoolLoadError={schoolLoadError}
         onUpdated={(patch) => {
           if (patch) setSelectedUser((prev) => (prev ? { ...prev, ...patch } : prev));
           fetchUsers();
@@ -913,12 +934,19 @@ const UsersManager = () => {
             </div>
             <div>
               <Label>Škola</Label>
-              <Input
-                value={newUser.school}
-                onChange={(e) => setNewUser({ ...newUser, school: e.target.value })}
-                placeholder="ZŠ Brno"
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <SchoolCombobox
+                  schools={allSchools}
+                  value={newUser.school_id}
+                  onValueChange={(schoolId, school) =>
+                    setNewUser({ ...newUser, school_id: schoolId, school: school?.name ?? "" })
+                  }
+                  disabled={creating || Boolean(schoolLoadError)}
+                />
+              </div>
+              {schoolLoadError && (
+                <p className="mt-1 text-xs text-destructive">Školy se nepodařilo načíst: {schoolLoadError}</p>
+              )}
             </div>
             <div>
               <Label>Role</Label>
@@ -1045,6 +1073,7 @@ const UsersManager = () => {
                     last_name: newUser.last_name,
                     email: email,
                     school: newUser.school,
+                    school_id: newUser.school_id,
                     field_of_study: "",
                     year: newUser.year ? parseInt(newUser.year) : null,
                     status: "approved" as any,
@@ -1114,6 +1143,7 @@ const UsersManager = () => {
                         last_name: `${newUser.first_name} ${newUser.last_name}`,
                         email: parentLogin,
                         school: newUser.school,
+                        school_id: newUser.school_id,
                         field_of_study: "",
                         year: null,
                         status: "approved" as any,
@@ -1158,7 +1188,7 @@ const UsersManager = () => {
                   });
 
                   setAddUserOpen(false);
-                  setNewUser({ first_name: "", last_name: "", email: "", school: "", year: "", role: "user" });
+                  setNewUser({ first_name: "", last_name: "", email: "", school: "", school_id: null, year: "", role: "user" });
                   setCreateParentAccount(false);
                   setIsAdult(false);
                   setParentEmail("");

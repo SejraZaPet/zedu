@@ -34,6 +34,8 @@ import { useStaffPermissions } from "@/hooks/useStaffPermissions";
 import UserStaffRoleSection from "./UserStaffRoleSection";
 import UserInteractionsSection from "./UserInteractionsSection";
 import RelatedTasksCard from "./RelatedTasksCard";
+import UserSchoolAssignment from "./UserSchoolAssignment";
+import type { SchoolOption } from "@/lib/user-school";
 
 interface UserProfile {
   id: string;
@@ -41,6 +43,7 @@ interface UserProfile {
   last_name: string;
   email: string;
   school: string;
+  school_id: string | null;
   field_of_study: string;
   year: number | null;
   status: string;
@@ -53,10 +56,21 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdated: (patch?: Partial<UserProfile>) => void;
+  schools: SchoolOption[];
+  schoolsLoading?: boolean;
+  schoolLoadError?: string | null;
 }
 
 
-const UserDetailDialog = ({ user, open, onOpenChange, onUpdated }: Props) => {
+const UserDetailDialog = ({
+  user,
+  open,
+  onOpenChange,
+  onUpdated,
+  schools,
+  schoolsLoading = false,
+  schoolLoadError = null,
+}: Props) => {
   const { toast } = useToast();
   const { isAdmin: isRealAdmin, can } = useStaffPermissions();
   /** Poznámky a jednání jsou jen pro pracovníky s oprávněním na modul CRM. */
@@ -196,7 +210,7 @@ const UserDetailDialog = ({ user, open, onOpenChange, onUpdated }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
           <div className="flex items-center justify-between gap-2">
             <DialogTitle>Detail uživatele</DialogTitle>
@@ -238,14 +252,6 @@ const UserDetailDialog = ({ user, open, onOpenChange, onUpdated }: Props) => {
                   />
                 </div>
               </div>
-              <div>
-                <Label>Škola</Label>
-                <Input
-                  value={editData.school}
-                  onChange={(e) => setEditData({ ...editData, school: e.target.value })}
-                  className="mt-1"
-                />
-              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Ročník</Label>
@@ -285,7 +291,7 @@ const UserDetailDialog = ({ user, open, onOpenChange, onUpdated }: Props) => {
                 <div className="font-medium break-all">{user.email}</div>
               </div>
               <div className="text-sm">
-                <div className="text-muted-foreground">Škola</div>
+                <div className="text-muted-foreground">Škola uvedená při registraci</div>
                 <div className="font-medium">{user.school || "–"}</div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -299,6 +305,18 @@ const UserDetailDialog = ({ user, open, onOpenChange, onUpdated }: Props) => {
                 </div>
               </div>
             </div>
+          )}
+
+          {isRealAdmin && (
+            <UserSchoolAssignment
+              userId={user.id}
+              userName={`${user.first_name} ${user.last_name}`.trim() || user.email}
+              schoolId={user.school_id}
+              schools={schools}
+              schoolsLoading={schoolsLoading}
+              schoolLoadError={schoolLoadError}
+              onUpdated={(nextSchoolId) => onUpdated({ school_id: nextSchoolId })}
+            />
           )}
 
           <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">

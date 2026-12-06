@@ -1,3 +1,10 @@
+## Výběr školy ve správě uživatelů – před A/B/C/E, 6. 12. 2026
+- [x] Příčina: detail uživatele načítal pouze volný text školy a neměl výběr vazby school_id; všechny 3 školy jsou v DB a globální admin je smí číst.
+- [x] Sdílený SchoolCombobox pro všechny školy včetně demo, hledání bez diakritiky/velikosti písmen a „Bez školy“; zapojen v detailu, novém uživateli a nepřiřazených učitelích. Hromadný import beze změny.
+- [x] Globální admin má potvrzovanou jednotlivou změnu school_id u všech rolí; ostatní akci nemají. Stávající RLS beze změny, prázdná odpověď se nehlásí jako úspěch.
+- [x] 9/9 cílených testů, lint nových souborů, diff check a automatické sestavení OK. Browser skutečného žáka 1280/390: všechny školy, hledání, potvrzení, simulované přiřazení/odebrání; 0 ostrých zápisů, profil dále school_id NULL. Detail 390 bez přetečení; původní široká tabulka pozadí nadále rozšiřuje stránku.
+- [x] Hlášení `.lovable/plan/user-school-assignment-result.md`; samostatný commit bez publikace, deploye, DB/dat a AGENTS.md.
+
 ## Kandidáti praxe podle členství ve třídě – před A/B/C/E, 6. 12. 2026
 - [x] Ověřit RPC, skutečné členství testovacího žáka, obory Školní jídelny a role učitelky; žádné změny dat.
 - [x] Kandidáty u pracoviště, oborů a turnusů odvodit z class_members/classes školy; vyřadit teacher/school_admin/admin a staff role, zachovat práva čtení/přiřazování.
