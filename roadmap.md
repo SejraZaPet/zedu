@@ -1,3 +1,10 @@
+## Etapa U: přestavba učitelské stránky – 6. 12 2026
+- [x] Kontrola týdnů jako výchozí záložka správce, docházka podle stávajících práv, nastavení pouze pro rights.manage; omezený třídní přehled beze změny práv. Čtecí docházka jen OV zůstává v Kontrole podle původní podmínky tabs.attendance.
+- [x] Mobilní karty týdnů, overdue pill, segmentované záložky, role/pills a sticky PDF třídy/tiskový náhled bez změny exportů. Karty s reálnými čekajícími řádky nebyly v dostupné třídě k zobrazení.
+- [x] Nastavení jako číslované karty, rozbalovací formuláře a sbalené výjimky/historie se zachováním současných akcí, validací a textů.
+- [x] 186/186 testů, typy, lint/diff check a automatické sestavení OK; skutečný browser view-as teacher 1280/390 bez přetečení/pageerror, tři záložky a rozbalení formulářů. Tři kombinace práv a výchozí záložky ověřeny testy. Bez dat/RLS/RPC, deploye/publikace a AGENTS.md.
+- [ ] Samostatný Export oboru nebyl doplněn: v PracticeReports dosud neexistuje a nový rozsah exportu by překročil čistě UI etapu; zachován skutečný export třídy. Vyžaduje samostatné schválení funkční změny.
+
 ## Upřesnění D: zápis přímo v týdnu – 6. 12. 2026
 - [x] Odstraněn horní formulář; všechny plánované dny, přímá úprava, fotky po uložení dne přes stávající službu a původní validace/zámek/odeslání. Uložené dny mimo aktuální turnus zůstávají viditelné.
 - [x] Hero/režim/období z dostupných dat, čipy týdnů, součty, read-only týden, zelené potvrzení a mobilní sticky odeslání 390 px; plán hodin se bez dostupného údaje nezobrazuje.

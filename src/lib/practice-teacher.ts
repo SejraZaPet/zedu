@@ -7,7 +7,11 @@ export function canManagePracticeEmployers(role: string | null, access: Practice
 export function practiceTeacherTabs(access: PracticeAccess, classId: string, homeroomIds: readonly string[]) {
   const manage = access.managed_class_ids.includes(classId);
   const allowed = manage || access.attendance_class_ids.includes(classId);
-  return { diary: allowed, attendance: allowed && (!manage || homeroomIds.includes(classId) || access.leadership_school_ids.length > 0) };
+  return { diary: allowed, attendance: allowed && (!manage || homeroomIds.includes(classId) || access.leadership_school_ids.length > 0), settings: manage };
+}
+export function practiceTeacherDefaultTab(access: PracticeAccess, classId: string, homeroomIds: readonly string[]) {
+  const tabs = practiceTeacherTabs(access, classId, homeroomIds);
+  return !tabs.settings && tabs.attendance ? "attendance" : "diary";
 }
 export function pendingPracticeCounts(rows: readonly { class_id: string; reviewed: boolean }[]) {
   const counts: Record<string, number> = {};

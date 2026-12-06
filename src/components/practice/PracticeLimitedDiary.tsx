@@ -28,7 +28,7 @@ export default function PracticeLimitedDiary({ classId }: { classId: string }) {
   }, [classId, from, to]);
   const student = (id: string) => roster.find(r => r.student_id === id) ?? { student_id: id };
   const labels: Record<string, string> = { draft: "Rozpracováno", submitted: "Odesláno", returned: "Vráceno k doplnění", confirmed: "Potvrzeno", approved: "Potvrzeno" };
-  return <section className="space-y-4" aria-label="Stavy týdnů a hodiny">
+  return <section className="practice-card space-y-4" aria-label="Stavy týdnů a hodiny">
     <h2 className="font-heading text-xl">Stavy týdnů a hodiny</h2>
     <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="limited-from">Od</Label><Input id="limited-from" type="date" value={from} onChange={e => setFrom(e.target.value)} /></div><div><Label htmlFor="limited-to">Do</Label><Input id="limited-to" type="date" value={to} onChange={e => setTo(e.target.value)} /></div></div>
     {error && <p role="alert" className="text-destructive">{error}</p>}

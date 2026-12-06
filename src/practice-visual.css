@@ -47,8 +47,23 @@
 .practice-class-chip[aria-pressed="true"] { border-color: var(--practice-violet); background: var(--practice-violet); color: #FFFFFF; }
 .practice-class-chip > div { border-color: transparent; background: var(--practice-off); color: var(--practice-muted); }
 .practice-class-chip[aria-pressed="true"] > div { background: rgb(255 255 255 / .2); color: #FFFFFF; }
-.practice-visual .practice-tabs { display: inline-flex; width: auto; max-width: 100%; min-height: 50px; gap: 3px; border-radius: 12px; background: var(--practice-off); padding: 3px; }
-.practice-visual .practice-tabs [role="tab"] { min-height: 44px; border-radius: 9px; padding: 8px 18px; font-weight: 700; }
+.practice-visual .practice-tabs { display: grid; width: 100%; max-width: 100%; min-height: 50px; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 3px; border-radius: 12px; background: var(--practice-off); padding: 3px; }
+.practice-visual .practice-tabs [role="tab"] { min-width: 0; min-height: 44px; border-radius: 9px; padding: 8px 18px; font-weight: 700; }
+.practice-tab-short { display: none; }
+.practice-week-review-cards { display: none; }
+.practice-settings-heading { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.practice-settings-number { display: inline-flex; width: 32px; height: 32px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 999px; background: var(--practice-entry); color: var(--practice-violet); font-family: var(--font-heading); font-size: 18px; font-weight: 700; }
+.practice-setting-row { min-width: 0; border: 1px solid var(--practice-border); border-radius: 14px; padding: 14px; }
+.practice-settings-details > summary { min-height: 44px; cursor: pointer; list-style: none; }
+.practice-settings-details > summary::-webkit-details-marker { display: none; }
+.practice-segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border-radius: 12px; background: var(--practice-off); padding: 3px; }
+.practice-segmented button { min-height: 44px; border-radius: 9px; font-weight: 700; }
+.practice-segmented button[aria-pressed="true"] { background: var(--practice-card); color: var(--practice-violet); box-shadow: 0 2px 8px rgb(31 35 64 / .09); }
+.practice-choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.practice-choice-chip { min-width: 44px; min-height: 44px; border: 1.5px solid var(--practice-input); border-radius: 999px; background: var(--practice-card); padding: 8px 13px; color: var(--practice-ink); font-weight: 700; }
+.practice-choice-chip[aria-pressed="true"] { border-color: var(--practice-violet); background: var(--practice-violet); color: #FFFFFF; }
+.practice-overdue-pill { min-height: 32px; text-align: left; }
+.practice-report-export-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .practice-visual .practice-tabs [role="tab"][data-state="active"] { background: var(--practice-card); color: var(--practice-violet); box-shadow: 0 2px 8px rgb(31 35 64 / .09); }
 .practice-pill { display: inline-flex; min-height: 26px; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 700; line-height: 1.35; }
 .practice-pill--ok { background: var(--practice-ok-pill); color: var(--practice-ok-text); }
@@ -114,7 +129,17 @@
   .practice-card, .practice-week { border-radius: 16px; padding: 14px; }
   .practice-hero { border-radius: 16px; padding: 18px 14px; }
   .practice-visual .practice-tabs { display: flex; width: 100%; }
-  .practice-visual .practice-tabs [role="tab"] { flex: 1; padding-inline: 10px; }
+  .practice-visual .practice-tabs [role="tab"] { min-width: 0; padding-inline: 6px; }
+  .practice-tab-full { display: none; }
+  .practice-tab-short { display: inline; }
+  .practice-review-table { display: none; }
+  .practice-week-review-cards { display: grid; gap: 12px; }
+  .practice-week-review-card { display: grid; min-width: 0; gap: 12px; border: 1px solid var(--practice-border); border-radius: 14px; background: var(--practice-card); padding: 14px; }
+  .practice-week-review-card .practice-toolbar { align-items: flex-start; }
+  .practice-week-review-card .practice-pill { max-width: 100%; text-align: center; white-space: normal; }
+  .practice-report-export-actions { position: sticky; z-index: 20; bottom: 0; margin: 8px -14px -14px; border-top: 1px solid var(--practice-border); background: var(--practice-card); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 20px rgb(31 35 64 / .08); }
+  .practice-report-export-actions > button { min-height: 44px; flex: 1 1 140px; }
+  .practice-settings-heading { align-items: flex-start; }
   .practice-class-scroll { flex-wrap: nowrap; margin-inline: -14px; padding-inline: 14px; }
   .practice-attendance-grid { display: none; }
   .practice-attendance-cards { display: grid; gap: 12px; }
