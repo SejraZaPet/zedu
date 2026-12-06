@@ -41,6 +41,12 @@ export function filterSchoolPreviewRows(value: unknown, filter: { column: string
 export function filterSchoolPreviewRpc(name: string, value: unknown, scope: SchoolPreviewScope): unknown {
   if (name === "practice_workplace_student_data" && record(value)) {
     return {
+      // Function availability is scalar metadata, not a school/student list.
+      // Preserve only the known flags; never spread unscoped payload fields.
+      ...(record(value.capabilities) ? { capabilities: {
+        end: value.capabilities.end === true,
+        move: value.capabilities.move === true,
+      } } : {}),
       students: Array.isArray(value.students) ? value.students.filter(row => record(row) && scope.classIds.includes(String(row.class_id)) && scope.profileIds.includes(String(row.student_id))) : [],
       placements: Array.isArray(value.placements) ? value.placements.filter(row => record(row) && row.school_id === scope.schoolId && scope.schoolId !== null && scope.classIds.includes(String(row.class_id)) && scope.profileIds.includes(String(row.student_id))) : [],
       workplaces: filterSchoolPreviewRows(value.workplaces, { column: "school_id", ids: scope.schoolId ? [scope.schoolId] : [] }),

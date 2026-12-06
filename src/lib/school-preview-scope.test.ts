@@ -70,6 +70,26 @@ describe("centrální izolace náhledu admina školy Žatec", () => {
     restore();
     expect(client.from).toBe(originalFrom);
   });
+  it("školní náhled zachová dostupnost ukončení a přesunu, ale ne cizí data ani neznámá metadata", () => {
+    const result = filterSchoolPreviewRpc("practice_workplace_student_data", {
+      capabilities: { end: true, move: true, foreign_students: ["foreign"] },
+      students: [{ class_id: "zatec-class", student_id: "zatec-student" }, { class_id: "foreign", student_id: "foreign" }],
+      placements: [{ school_id: zatec, class_id: "zatec-class", student_id: "zatec-student" }, { school_id: "other-school", class_id: "foreign", student_id: "foreign" }],
+      workplaces: [{ school_id: zatec }, { school_id: "other-school" }],
+      foreign_students: ["foreign"],
+    }, scope);
+    expect(result).toEqual({
+      capabilities: { end: true, move: true },
+      students: [{ class_id: "zatec-class", student_id: "zatec-student" }],
+      placements: [{ school_id: zatec, class_id: "zatec-class", student_id: "zatec-student" }],
+      workplaces: [{ school_id: zatec }],
+    });
+  });
+  it("zachovává vypnuté akce a nezamění neplatné příznaky za true", () => {
+    expect(filterSchoolPreviewRpc("practice_workplace_student_data", {
+      capabilities: { end: false, move: "true" }, students: [], placements: [], workplaces: [],
+    }, scope)).toMatchObject({ capabilities: { end: false, move: false } });
+  });
   it("cizí školní nebo třídní RPC se ani neodešle", async () => {
     const rpc = vi.fn();
     const client = { from: vi.fn(), rpc };

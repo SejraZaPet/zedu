@@ -1,3 +1,10 @@
+## NEJVYŠŠÍ PRIORITA: chybějící akce ve školním náhledu – 6. 12. 2026, 08:10 UTC
+- [x] Skutečný přihlášený browser reprodukoval: RPC capabilities true/true, canAssign true, archived false; školní filtr odstranil capabilities, tlačítka 0/0/0. Nejde o chybu DB ani archiv.
+- [x] Zachována pouze známá scalar metadata capabilities; školní/žákovské filtry beze změny. Nová verze query key nepoužije starou oříznutou cache.
+- [x] 60/60 cílených testů (Node; výchozí jsdom má nefunkční canvas.node), lint/diff check a automatické sestavení OK. Skutečný browser 1280/390: globální admin i view-as, po přepnutí i reloadu všechny tři akce v seznamu i detailu; dialogy otevřeny/zrušeny, 0 zápisových RPC/0 chyb stránky/bez přetečení.
+- [x] Aktivní Č3.A `02c591fb-d441-4a5a-a723-5d6e792e6299` má ended_at NULL a je jediný „Aktuálně zde“; stará Č2.A ukončena a pouze v historii. Přesun nemá jiné cílové pracoviště; uložení/zápisy ani bezli.cz neověřeny. Hlášení `.lovable/plan/workplace-actions-view-as-result.md`.
+- Bez publikace/deploye, změn DB/RLS/dat a AGENTS.md; ověření změn zobrazení, nikoli zápisů Tyny.
+
 ## NEJVYŠŠÍ PRIORITA: ukončení, přesun a období pracoviště – 6. 12. 2026
 - [x] Ověřena chybějící ostrá RPC; původní validátor/čtečka, nové definice a rollback SQL jsou v `.lovable/plan/practice-placement-actions/`.
 - [x] Aktivovány `practice_end_workplace_student` a atomické `practice_move_students` v 0133/0134; pouze zkrácení/ukončení aktivního placementu, historie a identity zachovány. OV jen obor pracoviště, vedení/admin; třídní/demo/anon odmítnuti.

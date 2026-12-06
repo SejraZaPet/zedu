@@ -28,7 +28,7 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
   } });
   const assignableFields = practiceAssignmentFields(access.data ?? emptyPracticeAccess(), schoolId, fields, !!access.data && role === "admin");
   const canAssign = assignableFields.length > 0;
-  const query = useQuery({ queryKey: ["workplace-students", schoolId, user?.id, viewAsRole], enabled: !!schoolId && !!user, staleTime: 15000, retry: false, queryFn: async () => {
+  const query = useQuery({ queryKey: ["workplace-students", "capabilities-v2", schoolId, user?.id, viewAsRole], enabled: !!schoolId && !!user, staleTime: 15000, retry: false, queryFn: async () => {
     const r = await rpc("practice_workplace_student_data", { p_school: schoolId });
     if (r.error) throw new Error("Přiřazení žáků se nepodařilo načíst.");
     const payload = r.data as WorkplaceStudentData;
