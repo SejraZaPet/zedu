@@ -1,3 +1,9 @@
+## Nejvyšší priorita: Přidat období – 6. 12. 2026, 09:12 UTC
+- [x] Ověřen nový skutečný stav: období Č3.A 30. 11. 2026–30. 6. 2027 vzniklo 09:11:54 UTC; HTTP POST 201 a následné čtení 200. Historický neúspěch ani nestisknutí tlačítka není doloženo.
+- [x] Browser 1280/390, skutečná administrátorka ve školním náhledu: období viditelné, samotné vyplnění nezapisuje, kliknutí odešle správné květnové hodnoty do požadavku zablokovaného před odesláním a ukáže chybu; žádné trvalé zápisy ani přetečení.
+- [x] DB transakce vrácené zpět: dočasné květnové období projde pod právy administrátorky, my_practice_diary_classes pod přesnou identitou žáka vrací Č3.A; stejně i bez dočasného období. Původní řádek zachován a dočasný řádek neexistuje.
+- [x] 54/54 regresních testů, ESLint a diff check bez chyb, automatické sestavení OK; hlášení a nespuštěný návrh INSERT v `.lovable/plan/practice-period-click/`. Aplikace/DB/RLS/AGENTS.md nezměněny, žádné trvalé zápisy ani publikace/deploy. Poslední zůstatek 44,34 kreditu.
+
 ## Vysvětlivky období praxe – 6. 12. 2026, 09:06 UTC
 - [x] Doplněno 13 českých vysvětlivek a úvodní věta; skutečně otevřeny klávesnicí/dotykem, Escape vrací zaměření.
 - [x] Překryv turnusu: vysvětlení a odkaz na přesnou původní předvolbu bez automatického zápisu; 3 nové testy překryvů.
