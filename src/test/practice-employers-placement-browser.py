@@ -12,6 +12,7 @@ async def main():
    url=r.request.url;data=None
    if '/rpc/my_practice_access' in url:data={'managed_class_ids':[C],'attendance_class_ids':[C],'leadership_school_ids':[S],'lead_field_keys':[],'student_class_ids':[]}
    elif '/rpc/practice_rotation_roster' in url:data=[{'student_id':'student','display_name':'Testovací žák'}]
+   elif '/rpc/practice_class_student_roster' in url:data=[{'student_id':'student','display_name':'Testovací žák','first_name':'Testovací','last_name':'Žák','email':None}]
    elif '/class_practice_periods' in url:data=[{'id':'period','class_id':C,'school_id':S,'valid_from':'2026-12-01','valid_to':'2026-12-31'}]
    elif '/practice_workplaces' in url:data=[{'id':'active','name':'Aktivní hotel','company_id':'company','field_keys':['hotelnictvi'],'archived_at':None},{'id':'archived','name':'Archivovaný hotel','company_id':'company','field_keys':['hotelnictvi'],'archived_at':'2026-12-01'},{'id':'company-archived','name':'Archivovaná firma','company_id':'old','field_keys':['hotelnictvi'],'archived_at':None}]
    elif '/practice_companies' in url:data=[{'id':'company','archived_at':None},{'id':'old','archived_at':'2026-12-01'}]

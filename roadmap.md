@@ -1,3 +1,10 @@
+## Kandidáti praxe podle členství ve třídě – před A/B/C/E, 6. 12. 2026
+- [x] Ověřit RPC, skutečné členství testovacího žáka, obory Školní jídelny a role učitelky; žádné změny dat.
+- [x] Kandidáty u pracoviště, oborů a turnusů odvodit z class_members/classes školy; vyřadit teacher/school_admin/admin a staff role, zachovat práva čtení/přiřazování.
+- [x] Ověřit a opravit jen nové přiřazovací RPC bez podmínky profiles.school_id; původní objekty beze změny. Výslovně určený preview žák je v těchto seznamech praxe povolen.
+- [x] Skutečný DB test v ROLLBACK: nabídka a přiřazení prošly, učitelka nenabídnuta, vše vráceno. Přesun bezpečně odmítl stávající validátor; funkční přesun nadále patří do C.
+- [x] Testy, automatické sestavení, české hlášení a samostatný commit; bez publikace, deploye a AGENTS.md.
+
 ## České řazení žáků – před A/B/C/E, 6. 12. 2026
 - [x] Jedna sdílená pomocná funkce pro „Příjmení Jméno“, české řazení a prázdná příjmení na konci; jednotkové testy zadaných příkladů.
 - [x] Nasazeno v celém deníku: obory, pracoviště a historie, turnusy, fronta, přehledy/PDF, portál i školní seznam. Bez SQL/RPC změn; QR list nadále bez jmen.

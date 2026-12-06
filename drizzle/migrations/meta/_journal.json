@@ -897,6 +897,27 @@
       "when": 1796512064305,
       "tag": "0127_practice_assignment_rights_no_homeroom",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796538574736,
+      "tag": "0128_practice_class_member_candidates",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1796538588087,
+      "tag": "0129_fix_new_class_member_candidate_demo_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796538657188,
+      "tag": "0130_allow_requested_preview_student_in_practice_rosters",
+      "breakpoints": true
     }
   ]
 }

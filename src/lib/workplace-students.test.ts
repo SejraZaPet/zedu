@@ -12,5 +12,5 @@ describe('hromadný výběr u pracoviště',()=>{
  it('společný konec je nejbližší konec období tříd',()=>expect(defaultWorkplaceEnd('2026-12-05',data.students)).toBe('2027-05-31'));
  it('školní rok končí 31. srpna',()=>{expect(schoolYearEnd('2026-12-05')).toBe('2027-08-31');expect(schoolYearEnd('2027-06-05')).toBe('2027-08-31');});
  it('150 žáků se filtruje společně bez ztráty',()=>{const students=Array.from({length:150},(_,i)=>({...data.students[0],student_id:`s${i}`}));expect(workplaceCandidates({...data,students,placements:[]},['kuchar_cisnik'],[],'',true,'2026-12-05','2027-06-30')).toHaveLength(150);});
- it('nejednoznačné členství ve dvou třídách nenabízí',()=>expect(workplaceCandidates({...data,students:[data.students[0],{...data.students[0],class_id:'c2'}]},['kuchar_cisnik'],[],'',false,'2026-12-05','2027-06-30')).toEqual([]));
+ it('žáka ve dvou odpovídajících třídách nabídne jednou se stabilní třídou',()=>{const result=workplaceCandidates({...data,students:[{...data.students[0],class_id:'c2'},data.students[0]]},['kuchar_cisnik'],[],'',false,'2026-12-05','2027-06-30');expect(result.map(s=>s.student_id)).toEqual(['a']);expect(result[0].class_id).toBe('c1');});
 });

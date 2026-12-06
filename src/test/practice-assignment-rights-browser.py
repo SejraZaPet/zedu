@@ -21,6 +21,7 @@ async def main():
    elif path=='classes':data=[{'id':C,'name':'Testovací smíšená třída','school_id':S}]
    elif path=='class_practice_fields':data=[{'class_id':C,'school_id':S,'field_key':f} for f in ['hotelnictvi','ekonomika']]
    elif path=='class_members':data=[{'user_id':'qa1'},{'user_id':'qa2'}]
+   elif path=='practice_class_student_roster':data=[{'student_id':'qa1','display_name':'Jana Testová','first_name':'Jana','last_name':'Testová','email':None},{'student_id':'qa2','display_name':'Petr Testový','first_name':'Petr','last_name':'Testový','email':None}]
    elif path=='student_practice_fields':data=[{'student_id':s,'field_key':f} for s,f in assigned.items()]
    elif path=='practice_assign_student_fields':
     assert mode!='readonly';arg=req.post_data_json;assigned.update({s:arg['p_field'] for s in arg['p_students']});writes.append('field');data=len(arg['p_students'])

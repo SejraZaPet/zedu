@@ -11598,6 +11598,16 @@ export type Database = {
         Args: { _class_id: string; _day?: string }
         Returns: boolean
       }
+      practice_class_student_roster: {
+        Args: { p_class: string }
+        Returns: {
+          display_name: string
+          email: string
+          first_name: string
+          last_name: string
+          student_id: string
+        }[]
+      }
       practice_diary_attendance: {
         Args: { p_class: string; p_from: string; p_to: string }
         Returns: {

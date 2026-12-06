@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { practiceFieldLabel, parsePracticeAccess, emptyPracticeAccess, practiceAssignmentFields } from "@/lib/practice-permissions";
 import { effectiveStudentField, filterStudents, selectAllState, toggleAll, overwrittenCount } from "@/lib/student-practice-fields";
-import { compareStudents, normalizeStudentName } from "@/lib/student-name";
+import { loadClassPracticeRoster } from "@/lib/practice-student-names";
 
 type Row = { id: string; name: string; first_name: string; last_name: string; email: string };
 
@@ -36,15 +36,12 @@ export default function StudentPracticeFields({ classId, schoolId, fields }: { c
   const load = useCallback(async () => {
     setError("");
     try {
-      const members = await supabase.from("class_members").select("user_id").eq("class_id", classId);
-      if (members.error) throw members.error;
-      const ids = (members.data ?? []).map(m => m.user_id);
-      const [profiles, current] = await Promise.all([
-        ids.length ? supabase.from("profiles").select("id,first_name,last_name,email").in("id", ids) : Promise.resolve({ data: [], error: null }),
+      const [roster, current] = await Promise.all([
+        loadClassPracticeRoster(classId),
         supabase.from("student_practice_fields").select("student_id,field_key").eq("class_id", classId),
       ]);
-      if (profiles.error || current.error) throw new Error("load");
-      setRows((profiles.data ?? []).map(p => normalizeStudentName({ id: p.id, first_name: p.first_name, last_name: p.last_name, email: p.email })).sort(compareStudents));
+      if (current.error) throw new Error("load");
+      setRows(roster.map(p => ({ id: p.student_id, name: p.name, first_name: p.first_name, last_name: p.last_name, email: p.email })));
       setAssigned(Object.fromEntries((current.data ?? []).map(r => [r.student_id, r.field_key])));
     } catch { setError("Žáky a jejich obory se nepodařilo načíst. Zkuste to znovu."); }
     finally { setLoaded(true); }

@@ -16,6 +16,7 @@ async def main():
    elif path=='my_practice_employer_schools':data=[]
    elif path=='my_practice_review_queue':data=[{'week_id':W,'class_id':C,'school_id':S,'student_id':'student','week_start':'2026-11-23','submitted_at':'2026-11-28T12:00Z','reviewed':bool(reviews),'overdue':not reviews}]
    elif path=='practice_rotation_roster':data=[{'student_id':'student','display_name':'Testovací žák'}]
+   elif path=='practice_class_student_roster':data=[{'student_id':'student','display_name':'Testovací žák','first_name':'Testovací','last_name':'Žák','email':None}]
    elif path=='profiles' and q.get('id',[''])[0].startswith('in.'):data=[{'id':'student','first_name':'Testovací','last_name':'Žák','email':None}]
    elif path=='schools':data=[{'id':S,'name':'Testovací škola'}]
    elif path=='practice_diary_attendance':data=[{'student_id':'student','work_date':'2026-12-04','time_from':'07:00','time_to':'15:00','hours':8,'status':'submitted'}]

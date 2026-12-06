@@ -8,9 +8,14 @@ export interface WorkplaceStudentData { students: WorkplaceStudent[]; placements
 export const emptyWorkplaceData = (): WorkplaceStudentData => ({ students: [], placements: [], workplaces: [] });
 export const overlapsWorkplace = (a: WorkplaceAssignment, from: string, to: string) => !a.ended_at && a.valid_from <= to && a.valid_to >= from;
 export function workplaceCandidates(data: WorkplaceStudentData, fields: string[], classes: string[], search: string, onlyUnassigned: boolean, from: string, to: string): WorkplaceStudent[] {
-  // Ambiguous membership is not silently assigned to an arbitrary class.
-  const matching = data.students.filter(s => !!s.field_key && fields.includes(s.field_key));
-  return matching.filter(s => matching.filter(r => r.student_id === s.student_id).length === 1 && (!classes.length || classes.includes(s.class_id)) && matchesSearch(search, s.name) && (!onlyUnassigned || !data.placements.some(a => a.student_id === s.student_id && overlapsWorkplace(a, from, to)))).map(normalizeStudentName).sort(compareStudents);
+  // Several matching classes are valid: choose the same stable class as the RPC.
+  const matching = data.students.filter(s => !!s.field_key && fields.includes(s.field_key)).map(normalizeStudentName);
+  const byStudent = new Map<string, WorkplaceStudent>();
+  for (const student of matching) {
+    const current = byStudent.get(student.student_id);
+    if (!current || student.class_id.localeCompare(current.class_id) < 0) byStudent.set(student.student_id, student);
+  }
+  return [...byStudent.values()].filter(s => (!classes.length || classes.includes(s.class_id)) && matchesSearch(search, s.name) && (!onlyUnassigned || !data.placements.some(a => a.student_id === s.student_id && overlapsWorkplace(a, from, to)))).sort(compareStudents);
 }
 export function schoolYearEnd(today: string): string {
   const year = Number(today.slice(0, 4));

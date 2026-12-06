@@ -2,14 +2,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inProfiles = vi.fn();
+const rpc = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from: vi.fn(() => ({ select: vi.fn(() => ({ in: inProfiles })) })) },
+  supabase: { from: vi.fn(() => ({ select: vi.fn(() => ({ in: inProfiles })) })), rpc: (...args: unknown[]) => rpc(...args) },
 }));
 
-import { loadPracticeRoster, practiceRosterNameMap } from "./practice-student-names";
+import { loadClassPracticeRoster, loadPracticeRoster, practiceRosterNameMap } from "./practice-student-names";
 
 describe("jména z profilů pro deník", () => {
-  beforeEach(() => inProfiles.mockReset());
+  beforeEach(() => { inProfiles.mockReset(); rpc.mockReset(); });
+
+  it("načte nový seznam podle členství a česky jej seřadí", async () => {
+    rpc.mockResolvedValue({ data: [
+      { student_id: "d", display_name: "Adam Dvořák", first_name: "Adam", last_name: "Dvořák", email: null },
+      { student_id: "c", display_name: "Jan Čapek", first_name: "Jan", last_name: "Čapek", email: null },
+    ], error: null });
+    const roster = await loadClassPracticeRoster("class-1");
+    expect(rpc).toHaveBeenCalledWith("practice_class_student_roster", { p_class: "class-1" });
+    expect(roster.map(row => row.name)).toEqual(["Čapek Jan", "Dvořák Adam"]);
+    expect(inProfiles).not.toHaveBeenCalled();
+  });
+
+  it("neukáže neúplný seznam po odmítnutí nového RPC", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "denied" } });
+    await expect(loadClassPracticeRoster("class-1")).rejects.toThrow("Žáky třídy se nepodařilo načíst.");
+  });
 
   it("použije strukturovaná příjmení profilů a seřadí je česky", async () => {
     inProfiles.mockResolvedValue({ data: [
