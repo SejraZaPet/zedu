@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   toast: vi.fn(),
   updated: vi.fn(),
-  result: { data: [{ id: "student-1" }] as { id: string }[], error: null as null | { message: string } },
+  result: { data: [{ id: "student-1", school_id: null }] as { id: string; school_id: string | null }[], error: null as null | { message: string } },
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -42,10 +42,15 @@ const renderAssignment = (schoolId: string | null = null) => render(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.result = { data: [{ id: "student-1" }], error: null };
+  mocks.result = { data: [{ id: "student-1", school_id: null }], error: null };
   mocks.update.mockReturnValue({ eq: mocks.eq });
   mocks.eq.mockReturnValue({ select: mocks.select });
-  mocks.select.mockImplementation(() => Promise.resolve(mocks.result));
+  mocks.select.mockImplementation(() => Promise.resolve({
+    data: mocks.result.data.length
+      ? [{ id: "student-1", school_id: mocks.update.mock.calls[0]?.[0]?.school_id ?? null }]
+      : [],
+    error: mocks.result.error,
+  }));
 });
 
 afterEach(cleanup);
@@ -88,6 +93,39 @@ describe("Potvrzené přiřazení školy uživateli", () => {
 
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
       title: "Škola nebyla změněna",
+      variant: "destructive",
+    })));
+    expect(mocks.updated).not.toHaveBeenCalled();
+  });
+
+  it("nehlásí úspěch, když databáze vrátí jinou školu", async () => {
+    mocks.select.mockResolvedValue({ data: [{ id: "student-1", school_id: "zatec" }], error: null });
+    renderAssignment();
+    fireEvent.click(screen.getByRole("button", { name: "Změnit/přiřadit školu" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Výběr školy" }));
+    fireEvent.click(screen.getByRole("option", { name: "Demo škola Bezli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Uložit školu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Potvrdit a uložit" }));
+
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Škola nebyla uložena",
+      variant: "destructive",
+    })));
+    expect(mocks.updated).not.toHaveBeenCalled();
+  });
+
+  it("zobrazí konkrétní důvod chyby databáze", async () => {
+    mocks.result = { data: [], error: { message: "permission denied for table profiles" } };
+    renderAssignment();
+    fireEvent.click(screen.getByRole("button", { name: "Změnit/přiřadit školu" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Výběr školy" }));
+    fireEvent.click(screen.getByRole("option", { name: "Demo škola Bezli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Uložit školu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Potvrdit a uložit" }));
+
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Školu se nepodařilo změnit",
+      description: "permission denied for table profiles",
       variant: "destructive",
     })));
     expect(mocks.updated).not.toHaveBeenCalled();

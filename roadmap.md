@@ -1,3 +1,9 @@
+## PRIORITA: české řazení všech 24 seznamů, členové třídy a škola žáka – 6. 12. 2026
+- [x] Použito sdílené `student-name.ts` na všech 24 inventarizovaných místech; žebříčky, náhodné skupiny, časové fronty, pořadí pokusů a schémata CSV zachovány.
+- [x] ClassMembersDialog: české klientské řazení a „Příjmení Jméno“ v Členech/Přidat, hledání bez diakritiky, kompletní stránkování kandidátů a skutečný žák mimo školu v nabídce.
+- [x] Uložení školy potvrzuje až read-back přesné hodnoty; chyby/odchylky mají toast. Tabulka a filtr používají vazbu školy. Prokázáno, že minulý průchod byl pouze simulace; konkrétní starší Tynin pokus v telemetrii není.
+- [x] 50/50 testů, typy, lint nových funkcí, build a prohlížeč 1280/390 se simulovanými zápisy; 0 ostrých změn. Hlášení `.lovable/plan/student-name-sorting/all-24-result.md`. Bez publikace, deploye, DB/RLS/dat a AGENTS.md.
+
 ## Výběr školy ve správě uživatelů – před A/B/C/E, 6. 12. 2026
 - [x] Příčina: detail uživatele načítal pouze volný text školy a neměl výběr vazby school_id; všechny 3 školy jsou v DB a globální admin je smí číst.
 - [x] Sdílený SchoolCombobox pro všechny školy včetně demo, hledání bez diakritiky/velikosti písmen a „Bez školy“; zapojen v detailu, novém uživateli a nepřiřazených učitelích. Hromadný import beze změny.

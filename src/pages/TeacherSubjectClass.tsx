@@ -1,4 +1,5 @@
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { readLessonCompletions } from "@/lib/lesson-completion";
 import WallComposer from "@/components/class-wall/WallComposer";
 import { isWallAuthError, wallErrorReason, wallDraftKey } from "@/lib/wall-composer";
@@ -222,7 +223,7 @@ interface AttemptRow {
 
 interface MemberRow {
   user_id: string;
-  profiles?: { first_name: string; last_name: string } | null;
+  profiles?: { first_name: string; last_name: string; email?: string | null } | null;
 }
 
 const decodeSubject = (raw: string) => {
@@ -360,7 +361,7 @@ export default function TeacherSubjectClass() {
           ? supabase.from("subject_group_members").select("student_id").eq("group_id", groupId)
           : supabase
               .from("class_members")
-              .select("user_id, profiles:profiles!class_members_user_id_fkey(first_name, last_name)")
+              .select("user_id, profiles:profiles!class_members_user_id_fkey(first_name, last_name, email)")
               .eq("class_id", classId),
       ]);
 
@@ -462,7 +463,7 @@ export default function TeacherSubjectClass() {
         if (ids.length) {
           const { data } = await supabase
             .from("profiles")
-            .select("id, first_name, last_name")
+            .select("id, first_name, last_name, email")
             .in("id", ids);
           profs = data ?? [];
         }
@@ -479,7 +480,7 @@ export default function TeacherSubjectClass() {
         if (ids.length) {
           const { data: profs } = await supabase
             .from("profiles")
-            .select("id, first_name, last_name")
+            .select("id, first_name, last_name, email")
             .in("id", ids);
           _members = (m2 ?? []).map((r: any) => ({
             user_id: r.user_id,
@@ -487,7 +488,10 @@ export default function TeacherSubjectClass() {
           }));
         }
       }
-      setMembers(_members as MemberRow[]);
+      setMembers((_members as MemberRow[]).sort((a, b) => compareStudents(
+        { ...a.profiles, user_id: a.user_id },
+        { ...b.profiles, user_id: b.user_id },
+      )));
 
 
       // Load attempts for these assignments
@@ -1871,10 +1875,7 @@ export default function TeacherSubjectClass() {
                   {members.map((m) => {
                     const sc = studentScores.get(m.user_id);
                     const pct = sc && sc.max > 0 ? Math.round((sc.total / sc.max) * 100) : null;
-                    const name =
-                      m.profiles
-                        ? `${m.profiles.first_name} ${m.profiles.last_name}`.trim()
-                        : "Žák";
+                    const name = formatStudentName({ ...m.profiles, user_id: m.user_id });
                     return (
                       <button
                         key={m.user_id}
@@ -1964,9 +1965,7 @@ export default function TeacherSubjectClass() {
                                     const pct = maxSum > 0 ? Math.round((scoreSum / maxSum) * 100) : 0;
                                     const key = `${l.lesson_id}-${m.user_id}`;
                                     const rowOpen = openStudentKey === key;
-                                    const name = m.profiles
-                                      ? `${m.profiles.first_name} ${m.profiles.last_name}`.trim()
-                                      : "Žák";
+                                    const name = formatStudentName({ ...m.profiles, user_id: m.user_id });
                                     return (
                                       <Fragment key={key}>
                                         <TableRow

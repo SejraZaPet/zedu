@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import {
   AlertCircle,
   BookOpenCheck,
@@ -62,10 +63,12 @@ interface RepetitionResult {
   suggestions: RepetitionSuggestion[];
 }
 
-const studentName = (profiles: Record<string, { first_name: string; last_name: string }>, id: string): string => {
-  const profile = profiles[id];
-  return profile ? `${profile.first_name} ${profile.last_name}`.trim() || "Žák" : "Žák";
-};
+const studentRecord = (profiles: Record<string, { first_name: string; last_name: string }>, id: string) => ({
+  ...profiles[id],
+  id,
+});
+const studentName = (profiles: Record<string, { first_name: string; last_name: string }>, id: string): string =>
+  formatStudentName(studentRecord(profiles, id));
 
 function allowedAiCandidates(evaluation: StudentEvaluation, assignments: TeacherEvaluationAssignment[]): EvaluationTopic[] {
   const allowed = new Set(assignments.flatMap((assignment) => assignment.lesson_id
@@ -141,7 +144,7 @@ export default function TeacherEvaluationPanel({
 
   const subjectAssignments = useMemo(() => scopedAssignments.filter((assignment) => subject === ALL_SCOPE || assignment.subjectKey === subject), [scopedAssignments, subject]);
   const studentIds = useMemo(() => base ? [...new Set(subjectAssignments.flatMap((assignment) => teacherEvaluationTargets(assignment, base)))].sort((a, b) =>
-    studentName(base.profiles, a).localeCompare(studentName(base.profiles, b), "cs")) : [], [base, subjectAssignments]);
+    compareStudents(studentRecord(base.profiles, a), studentRecord(base.profiles, b))) : [], [base, subjectAssignments]);
 
   useEffect(() => {
     if (fixedStudentId) return;

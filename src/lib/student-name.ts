@@ -1,6 +1,7 @@
 export type StudentNameLike = {
   id?: string | null;
   student_id?: string | null;
+  studentId?: string | null;
   user_id?: string | null;
   first_name?: string | null;
   last_name?: string | null;
@@ -52,7 +53,7 @@ export function studentSortKey(student: StudentNameLike): string {
   return [last_name, first_name, email].join("\u0000");
 }
 
-const studentId = (student: StudentNameLike) => clean(student.student_id ?? student.user_id ?? student.id);
+const studentId = (student: StudentNameLike) => clean(student.student_id ?? student.studentId ?? student.user_id ?? student.id);
 
 /** Czech surname-first ordering, then first name, e-mail and a deterministic ID tie. */
 export function compareStudents(a: StudentNameLike, b: StudentNameLike): number {

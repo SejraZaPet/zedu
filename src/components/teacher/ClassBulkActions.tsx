@@ -15,6 +15,7 @@ import { ClipboardList, MessageSquare, Download, X, Loader2 } from "lucide-react
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { downloadCSV } from "@/lib/csv-export";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import AssignmentDescriptionEditor from "@/components/assignments/AssignmentDescriptionEditor";
 
 export interface BulkMember {
@@ -135,7 +136,7 @@ export function ClassBulkActions({ classId, className, selected, onClear }: Prop
       const titleById: Record<string, string> = {};
       (classAssigns ?? []).forEach((a) => { titleById[a.id] = a.title; });
 
-      const summary = selected.map((s) => {
+      const summary = [...selected].sort(compareStudents).map((s) => {
         const own = attempts.filter((a) => a.student_id === s.user_id);
         const submitted = own.filter((a) => a.status === "submitted");
         const scored = submitted.filter((a) => typeof a.score === "number" && typeof a.max_score === "number" && a.max_score > 0);
@@ -157,7 +158,7 @@ export function ClassBulkActions({ classId, className, selected, onClear }: Prop
         const stu = selected.find((s) => s.user_id === a.student_id);
         const max = a.max_score ?? 0;
         return {
-          Žák: stu ? `${stu.first_name} ${stu.last_name}` : "",
+          Žák: stu ? formatStudentName(stu) : "",
           Úkol: titleById[a.assignment_id] ?? a.assignment_id,
           Stav: a.status,
           Body: a.score ?? "",

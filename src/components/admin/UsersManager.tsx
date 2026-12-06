@@ -21,7 +21,7 @@ import {
 import UserDetailDialog from "./UserDetailDialog";
 import BezliTeamView from "./BezliTeamView";
 import SchoolCombobox from "./SchoolCombobox";
-import type { SchoolOption } from "@/lib/user-school";
+import { filterSchoolOptions, userSchoolName, type SchoolOption } from "@/lib/user-school";
 
 import { printLoginCards, type LoginCardData } from "@/lib/generate-login-cards";
 
@@ -455,8 +455,8 @@ const UsersManager = () => {
     setDetailOpen(true);
   }, [deepLinkUserId, users]);
 
-  // Derive unique filter options from data
-  const schools = useMemo(() => [...new Set(users.map(u => u.school).filter(Boolean))].sort(), [users]);
+  // Filter and table use the actual school relation, not stale registration text.
+  const schools = useMemo(() => filterSchoolOptions(allSchools, "").map((school) => school.name), [allSchools]);
   const fields = useMemo(() => [...new Set(users.map(u => u.field_of_study).filter(Boolean))].sort(), [users]);
   const years = useMemo(() => [...new Set(users.map(u => u.year).filter((y): y is number => y !== null))].sort(), [users]);
 
@@ -479,7 +479,7 @@ const UsersManager = () => {
     const matchesSearch = !search ||
       `${u.first_name} ${u.last_name} ${u.email}`.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = filterStatus === "all" || u.status === filterStatus;
-    const matchesSchool = filterSchool === "all" || u.school === filterSchool;
+    const matchesSchool = filterSchool === "all" || userSchoolName(u, allSchools) === filterSchool;
     const matchesField = filterField === "all" || u.field_of_study === filterField;
     const matchesYear = filterYear === "all" || String(u.year) === filterYear;
     return matchesSearch && matchesStatus && matchesSchool && matchesField && matchesYear;
@@ -749,7 +749,7 @@ const UsersManager = () => {
                 <TableCell className="hidden lg:table-cell text-xs font-mono text-muted-foreground">
                   {user.username || "–"}
                 </TableCell>
-                <TableCell className="text-muted-foreground hidden md:table-cell max-w-[100px] truncate">{user.school || "–"}</TableCell>
+                <TableCell className="text-muted-foreground hidden md:table-cell max-w-[100px] truncate">{userSchoolName(user, allSchools) || "–"}</TableCell>
                 <TableCell className="text-muted-foreground hidden xl:table-cell">{user.field_of_study || "–"}</TableCell>
                 <TableCell className="text-center text-muted-foreground">{user.year ?? "–"}</TableCell>
                 <TableCell>

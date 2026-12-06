@@ -6,6 +6,7 @@ import { Sparkles, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BEHAVIOR_CATEGORIES, type BehaviorCategory } from "@/lib/behavior-categories";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 
 interface Student {
   user_id: string;
@@ -57,7 +58,7 @@ const QuickRecognitionCard = ({
       return;
     }
     toast({
-      title: `✨ ${student.first_name} ${student.last_name}`.trim(),
+      title: `✨ ${formatStudentName(student)}`,
       description: label,
     });
   };
@@ -79,7 +80,7 @@ const QuickRecognitionCard = ({
           <p className="text-sm text-muted-foreground">Zatím žádní žáci ve třídě.</p>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-            {students.map((s) => (
+            {[...students].sort(compareStudents).map((s) => (
               <Popover
                 key={s.user_id}
                 open={openId === s.user_id}
@@ -95,13 +96,13 @@ const QuickRecognitionCard = ({
                       {initials(s.first_name, s.last_name)}
                     </div>
                     <span className="text-xs text-center leading-tight truncate max-w-full">
-                      {s.first_name}
+                      {formatStudentName(s)}
                     </span>
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-56 p-2" align="center">
                   <p className="text-xs text-muted-foreground px-2 py-1">
-                    Uznání pro {s.first_name}
+                    Uznání pro {formatStudentName(s)}
                   </p>
                   <div className="space-y-1">
                     {BEHAVIOR_CATEGORIES.map((c) => {

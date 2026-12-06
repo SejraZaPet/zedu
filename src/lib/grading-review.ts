@@ -1,4 +1,5 @@
 import { matchesSearch } from "@/lib/picker-search";
+import { formatStudentName } from "@/lib/student-name";
 
 /**
  * Pomocné funkce pro obrazovku „Ke kontrole“ (etapy 1+2).
@@ -151,7 +152,7 @@ export function buildReviewRows(input: BuildInput): ReviewRow[] {
       assignmentId: asg.id,
       assignmentTitle: asg.title,
       studentId: at.student_id,
-      studentName: p ? `${p.last_name} ${p.first_name}`.trim() || "Žák" : "Žák",
+      studentName: formatStudentName({ ...p, student_id: at.student_id }),
       targetId,
       targetName: (targetId && input.targetNames[targetId]) || "—",
       submittedAt: at.submitted_at,

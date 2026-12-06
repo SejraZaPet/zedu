@@ -1,4 +1,5 @@
 import { submittableOnly } from "@/lib/assignment-kind";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
@@ -53,6 +54,7 @@ interface MemberRow {
   user_id: string;
   first_name: string;
   last_name: string;
+  email: string | null;
   student_code: string | null;
   status: string;
 }
@@ -165,16 +167,17 @@ const TeacherClassDetail = () => {
     if (userIds.length > 0) {
       const { data: profs } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, student_code, status")
+        .select("id, first_name, last_name, email, student_code, status")
         .in("id", userIds);
       setMembers(
         (profs ?? []).map((p: any) => ({
           user_id: p.id,
           first_name: p.first_name ?? "",
           last_name: p.last_name ?? "",
+          email: p.email ?? null,
           student_code: p.student_code,
           status: p.status,
-        })),
+        })).sort(compareStudents),
       );
     } else {
       setMembers([]);
@@ -438,10 +441,10 @@ const TeacherClassDetail = () => {
                     <Checkbox
                       checked={checked}
                       onCheckedChange={() => toggleOne(m.user_id)}
-                      aria-label={`Vybrat ${m.first_name} ${m.last_name}`}
+                      aria-label={`Vybrat ${formatStudentName(m)}`}
                     />
                     <span className="flex-1">
-                      {m.first_name} {m.last_name}
+                      {formatStudentName(m)}
                     </span>
                     <div className="flex items-center gap-2">
                       {m.student_code && (

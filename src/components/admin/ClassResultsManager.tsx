@@ -15,6 +15,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Search, ArrowLeft, Users, Activity, BookOpen, Clock, ChevronRight, ChevronDown, Check, ClipboardCheck } from "lucide-react";
 import { bestActivityResults } from "@/lib/best-results";
+import { formatStudentName } from "@/lib/student-name";
 import TeacherEvaluationPanel from "@/components/teacher/TeacherEvaluationPanel";
 
 interface ClassOverview {
@@ -580,7 +581,7 @@ const ClassResultsManager = () => {
                     {students.map((s) => (
                       <TableRow key={s.id}>
                         <TableCell>
-                          <p className="text-sm font-medium">{s.first_name} {s.last_name}</p>
+                          <p className="text-sm font-medium">{formatStudentName(s)}</p>
                           <p className="text-xs text-muted-foreground">{s.email}</p>
                         </TableCell>
                         <TableCell className="text-center">
@@ -672,7 +673,7 @@ const ClassResultsManager = () => {
                                         onClick={() => setOpenStudentKey(rowOpen ? null : key)}
                                       >
                                         <TableCell>
-                                          <p className="text-sm font-medium">{s.first_name} {s.last_name}</p>
+                                          <p className="text-sm font-medium">{formatStudentName(s)}</p>
                                         </TableCell>
                                         <TableCell className="text-center">
                                           {done ? (
@@ -743,7 +744,7 @@ const ClassResultsManager = () => {
       <Dialog open={!!evaluationStudent} onOpenChange={(open) => !open && setEvaluationStudent(null)}>
         <DialogContent className="flex h-[92dvh] w-[calc(100vw-1rem)] max-w-5xl flex-col overflow-hidden p-0">
           <DialogHeader className="shrink-0 border-b border-border px-4 py-4 pr-12 sm:px-6">
-            <DialogTitle>Vyhodnocení – {evaluationStudent?.first_name} {evaluationStudent?.last_name}</DialogTitle>
+            <DialogTitle>Vyhodnocení – {evaluationStudent ? formatStudentName(evaluationStudent) : ""}</DialogTitle>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
             {evaluationStudent && selectedClass && <TeacherEvaluationPanel

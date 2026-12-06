@@ -1,4 +1,5 @@
 import { worksheetItemLabelNumbered } from "@/lib/worksheet-item-label";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { submittableOnly } from "@/lib/assignment-kind";
 import { effectiveRecipients, fetchRecipientsMap } from "@/lib/assignment-recipients";
 import { useEffect, useMemo, useState } from "react";
@@ -210,10 +211,10 @@ const TeacherResults = () => {
       if (studentIds.length > 0) {
         const { data: pf } = await supabase
           .from("profiles")
-          .select("id, first_name, last_name")
+          .select("id, first_name, last_name, email")
           .in("id", studentIds);
-        const map: Record<string, { first_name: string; last_name: string }> = {};
-        for (const p of (pf ?? []) as any[]) map[p.id] = { first_name: p.first_name || "", last_name: p.last_name || "" };
+        const map: Record<string, { first_name: string; last_name: string; email: string | null }> = {};
+        for (const p of (pf ?? []) as any[]) map[p.id] = { first_name: p.first_name || "", last_name: p.last_name || "", email: p.email || null };
         setProfiles(map);
       }
       setLoading(false);
@@ -414,11 +415,7 @@ const TeacherResults = () => {
   }, [filteredAssignments, filteredAttempts, richStrengthRows]);
 
   const handleExportXlsx = () => {
-    const studentName = (id: string) => {
-      const p = profiles[id];
-      if (!p) return id.slice(0, 8);
-      return `${p.first_name} ${p.last_name}`.trim() || id.slice(0, 8);
-    };
+    const studentName = (id: string) => formatStudentName({ ...profiles[id], student_id: id });
     const className = (a?: Assignment) =>
       a?.class_id
         ? classes.find((c) => c.id === a.class_id)?.name ?? ""
@@ -426,7 +423,10 @@ const TeacherResults = () => {
     const asgById = new Map(filteredAssignments.map((a) => [a.id, a]));
 
     // Sheet 1: Class overview – per student
-    const studentIds = [...scopeStudentIds];
+    const studentIds = [...scopeStudentIds].sort((a, b) => compareStudents(
+      { ...profiles[a], student_id: a },
+      { ...profiles[b], student_id: b },
+    ));
     const overviewRows = studentIds.map((sid) => {
       const studentAttempts = bestFilteredAttempts.filter(
         (a) => a.student_id === sid && a.status === "submitted",
@@ -444,7 +444,7 @@ const TeacherResults = () => {
         "Dokončeno": `${doneIds.size} / ${expected}`,
         "Dokončeno (%)": completionPct,
       };
-    }).sort((a, b) => String(a["Jméno"]).localeCompare(String(b["Jméno"]), "cs"));
+    });
 
     // Sheet 2: Detailed results
     const detailRows = bestFilteredAttempts

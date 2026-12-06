@@ -48,4 +48,12 @@ describe("české jméno žáka", () => {
     const legacy = normalizeStudentName({ student_id: "s1", display_name: "Jan Čapek" });
     expect(legacy).toMatchObject({ first_name: "Jan", last_name: "Čapek", name: "Čapek Jan" });
   });
+
+  it("podporuje administrativní studentId a camelCase jména bez dalšího adapteru", () => {
+    expect(formatStudentName({ studentId: "s1", firstName: "Jan", lastName: "Čapek" })).toBe("Čapek Jan");
+    expect(compareStudents(
+      { studentId: "b", firstName: "Jan", lastName: "Žák" },
+      { studentId: "a", firstName: "Jan", lastName: "Čapek" },
+    )).toBeGreaterThan(0);
+  });
 });

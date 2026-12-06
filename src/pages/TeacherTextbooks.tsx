@@ -19,6 +19,7 @@ import CreateFromTemplateDialog from "@/components/admin/CreateFromTemplateDialo
 import SaveAsTemplateDialog from "@/components/admin/SaveAsTemplateDialog";
 import ImportTextbookFileDialog from "@/components/admin/ImportTextbookFileDialog";
 import { createOwnTextbookLessons } from "@/lib/own-textbook-lessons";
+import { formatStudentName } from "@/lib/student-name";
 import { sortTopicLessons } from "@/lib/topic-lesson-order";
 import TeacherTextbookLessonEditorSheet from "@/components/teacher/TeacherTextbookLessonEditorSheet";
 import ShareContentDialog from "@/components/sharing/ShareContentDialog";
@@ -968,7 +969,7 @@ const TeacherTextbooks = () => {
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {enrollments.map((e) => (
                   <div key={e.id} className="flex items-center justify-between text-sm border-b border-border pb-2">
-                    <span>{e.profiles?.first_name} {e.profiles?.last_name}</span>
+                    <span>{formatStudentName({ ...e.profiles, student_id: e.student_id })}</span>
                     <span className="text-muted-foreground text-xs">{e.profiles?.email}</span>
                   </div>
                 ))}

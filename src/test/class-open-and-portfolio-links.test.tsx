@@ -25,7 +25,7 @@ const fx = vi.hoisted(() => {
   };
   const makeQuery = (table: string): any => {
     const q: any = {};
-    ["select", "order", "eq", "in", "is", "neq", "gte", "lte", "limit", "update", "insert", "delete"]
+    ["select", "order", "eq", "in", "is", "neq", "gte", "lte", "limit", "range", "update", "insert", "delete"]
       .forEach((m) => { q[m] = vi.fn(() => q); });
     q.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
     q.single = vi.fn(() => Promise.resolve({ data: null, error: null }));

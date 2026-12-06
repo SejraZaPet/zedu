@@ -1,4 +1,5 @@
 import { globalScheduleIso, resolveTargetSchedule, scheduleBlocker } from "@/lib/assignment-schedule";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { assignmentStatus, assignmentClassProgress, type ClassProgress } from "@/lib/assignment-status";
 import { cheatSheetAllowed } from "@/lib/cheatsheet";
 import { unpublishedWorksheet } from "@/lib/worksheet-assignment-link";
@@ -217,7 +218,7 @@ const TeacherAssignments = () => {
     { id: string; name: string; members: { id: string; name: string }[] }[]
   >([]);
   /** Žáci zvolené třídy/skupiny předmětu. */
-  const [targetMembers, setTargetMembers] = useState<{ id: string; name: string }[]>([]);
+  const [targetMembers, setTargetMembers] = useState<{ id: string; name: string; first_name?: string; last_name?: string; email?: string | null }[]>([]);
   /** Ruční rozdělení: student_id → číslo skupiny (1..N). */
   const [manualAssign, setManualAssign] = useState<Record<string, number>>({});
   const [manualGroupCount, setManualGroupCount] = useState(2);
@@ -968,16 +969,20 @@ const TeacherAssignments = () => {
     }
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name")
+      .select("id, first_name, last_name, email")
       .in("id", ids);
+    // Keep the canonical sequence for random/index-seeded grouping unchanged.
     const list = ids.map((id) => {
-      const p = ((profiles as any[]) || []).find((x: any) => x.id === id);
+      const profile = ((profiles as any[]) || []).find((x: any) => x.id === id);
       return {
         id,
-        name: p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || "Žák" : "Žák",
+        first_name: profile?.first_name ?? "",
+        last_name: profile?.last_name ?? "",
+        email: profile?.email ?? null,
+        name: profile ? formatStudentName(profile) : "Žák",
       };
     });
-    setTargetMembers(list.sort((a, b) => a.name.localeCompare(b.name, "cs")));
+    setTargetMembers(list);
   };
 
   /** Načte existující skupiny (a jejich členy) pro upravovanou úlohu. */
@@ -998,14 +1003,14 @@ const TeacherAssignments = () => {
       .in("group_id", groupsRows.map((g: any) => g.id));
     const memberRows = ((mData as any[]) || []);
     const studentIds = [...new Set(memberRows.map((m: any) => m.student_id))];
-    let profileMap: Record<string, string> = {};
+    const profileMap: Record<string, string> = {};
     if (studentIds.length > 0) {
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name")
+        .select("id, first_name, last_name, email")
         .in("id", studentIds);
       ((profiles as any[]) || []).forEach((p: any) => {
-        profileMap[p.id] = `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || "Žák";
+        profileMap[p.id] = formatStudentName(p);
       });
     }
     setAssignmentGroups(
@@ -1633,7 +1638,7 @@ const TeacherAssignments = () => {
                               <p className="text-xs text-muted-foreground">Tato třída/skupina nemá žáky.</p>
                             ) : (
                               <>
-                                {targetMembers.map((m) => (
+                                {[...targetMembers].sort(compareStudents).map((m) => (
                                   <div key={m.id} className="flex items-center justify-between gap-3">
                                     <span className="text-sm">{m.name}</span>
                                     <Select

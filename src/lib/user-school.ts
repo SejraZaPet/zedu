@@ -5,6 +5,14 @@ export interface SchoolOption {
   name: string;
 }
 
+/** The assigned relation wins over the free-text school entered at registration. */
+export function userSchoolName(
+  user: { school: string | null; school_id: string | null },
+  schools: SchoolOption[],
+): string {
+  return schools.find((school) => school.id === user.school_id)?.name ?? user.school ?? "";
+}
+
 const schoolCollator = new Intl.Collator("cs", { sensitivity: "base" });
 
 /** Všechny školy zůstávají v nabídce; hledání pouze filtruje jejich zobrazení. */

@@ -54,42 +54,58 @@ const UserSchoolAssignment = ({
 
   const save = async () => {
     setSaving(true);
-    const { data, error } = await supabase
-      .from("profiles")
-      .update({ school_id: selectedSchoolId })
-      .eq("id", userId)
-      .select("id");
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ school_id: selectedSchoolId })
+        .eq("id", userId)
+        .select("id, school_id");
 
-    if (error) {
+      if (error) {
+        toast({
+          title: "Školu se nepodařilo změnit",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        toast({
+          title: "Škola nebyla změněna",
+          description: "Databáze nevrátila změněný profil. Nejpravděpodobněji změnu nepovolila stávající oprávnění nebo účet nemá roli globálního administrátora.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (data[0].school_id !== selectedSchoolId) {
+        toast({
+          title: "Škola nebyla uložena",
+          description: "Databáze po uložení vrátila jinou školu, než byla vybrána. Změnu proto nepotvrzuji; zkuste to znovu nebo kontaktujte administrátora.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: selectedSchool ? "Škola byla přiřazena" : "Škola byla odebrána",
+        description: selectedSchool
+          ? `${userName} je nyní přiřazen ke škole ${selectedSchool.name}.`
+          : `${userName} nyní nemá přiřazenou školu.`,
+      });
+      setConfirmOpen(false);
+      setEditing(false);
+      onUpdated(selectedSchoolId);
+    } catch (error) {
       toast({
         title: "Školu se nepodařilo změnit",
-        description: error.message,
+        description: (error as { message?: string })?.message || "Neočekávaná chyba při ukládání.",
         variant: "destructive",
       });
+    } finally {
       setSaving(false);
-      return;
     }
-
-    if (!data || data.length === 0) {
-      toast({
-        title: "Škola nebyla změněna",
-        description: "Stávající oprávnění změnu tohoto profilu nepovolila.",
-        variant: "destructive",
-      });
-      setSaving(false);
-      return;
-    }
-
-    toast({
-      title: selectedSchool ? "Škola byla přiřazena" : "Škola byla odebrána",
-      description: selectedSchool
-        ? `${userName} je nyní přiřazen ke škole ${selectedSchool.name}.`
-        : `${userName} nyní nemá přiřazenou školu.`,
-    });
-    setSaving(false);
-    setConfirmOpen(false);
-    setEditing(false);
-    onUpdated(selectedSchoolId);
   };
 
   return (

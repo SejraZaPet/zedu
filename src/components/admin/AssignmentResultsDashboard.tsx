@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, Fragment } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { bestAttempt } from "@/lib/best-results";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -286,7 +287,7 @@ const AssignmentResultsDashboard = ({ teacherId, initialAssignmentId }: Props) =
         };
       });
 
-      setStudents(results.sort((a, b) => a.lastName.localeCompare(b.lastName, "cs")));
+      setStudents(results.sort(compareStudents));
     } catch (e: any) {
       toast({ title: "Chyba", description: e.message, variant: "destructive" });
     } finally {
@@ -545,7 +546,7 @@ const AssignmentResultsDashboard = ({ teacherId, initialAssignmentId }: Props) =
                                   </span>
                                 )}
                                 <div>
-                                  <span className="font-medium">{s.lastName} {s.firstName}</span>
+                                  <span className="font-medium">{formatStudentName(s)}</span>
                                   <span className="block text-xs text-muted-foreground">{s.email}</span>
                                 </div>
                               </div>
@@ -576,7 +577,7 @@ const AssignmentResultsDashboard = ({ teacherId, initialAssignmentId }: Props) =
                                   <AttemptQuickPreviewDialog
                                     assignmentId={selectedAssignmentId}
                                     studentId={s.studentId}
-                                    studentName={`${s.firstName} ${s.lastName}`}
+                                    studentName={formatStudentName(s)}
                                   />
                                 )}
                                 <Button

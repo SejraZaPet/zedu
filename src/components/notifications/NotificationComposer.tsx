@@ -8,13 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Send, Calendar as CalendarIcon, Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 
 type Mode = "admin" | "teacher";
 
 type ReceiverType = "all" | "all_teachers" | "all_students" | "class" | "user";
 
 type ClassRow = { id: string; name: string };
-type StudentRow = { id: string; first_name: string; last_name: string; class_id: string };
+type StudentRow = { id: string; first_name: string; last_name: string; email?: string | null; class_id: string };
 
 interface Props {
   mode: Mode;
@@ -98,16 +99,14 @@ export default function NotificationComposer({ mode, defaults, onSent }: Props) 
       }
       const { data: profs } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name")
+        .select("id, first_name, last_name, email")
         .in("id", uids);
       const map = new Map<string, string>();
       (members ?? []).forEach((m: any) => map.set(m.user_id, m.class_id));
       setStudents(
         (profs ?? [])
           .map((p: any) => ({ ...p, class_id: map.get(p.id) ?? "" }))
-          .sort((a: any, b: any) =>
-            (a.last_name + a.first_name).localeCompare(b.last_name + b.first_name, "cs")
-          ) as StudentRow[]
+          .sort(compareStudents) as StudentRow[]
       );
     })();
   }, [receiverType, classIds]);
@@ -392,7 +391,7 @@ export default function NotificationComposer({ mode, defaults, onSent }: Props) 
                         );
                       }}
                     />
-                    {s.last_name} {s.first_name}
+                    {formatStudentName(s)}
                   </label>
                 ))}
               </div>

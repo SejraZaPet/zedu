@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { fetchMyPreviewStudentIds } from "@/lib/preview-students";
 import type { AudienceMode } from "@/lib/assignment-recipients";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 
 interface Props {
   classId: string | null;
@@ -38,12 +39,16 @@ export default function AssignmentRecipientsPicker({ classId, groupId, mode, onM
       const preview = new Set(await fetchMyPreviewStudentIds());
       ids = ids.filter((id) => !preview.has(id));
       const { data: profiles } = ids.length
-        ? await supabase.from("profiles").select("id, first_name, last_name").in("id", ids)
+        ? await supabase.from("profiles").select("id, first_name, last_name, email").in("id", ids)
         : { data: [] as any[] };
-      const list = ids.map((id) => {
-        const p = ((profiles ?? []) as any[]).find((x) => x.id === id);
-        return { id, name: p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || "Žák" : "Žák" };
-      }).sort((a, b) => a.name.localeCompare(b.name, "cs"));
+      const profileById = new Map(((profiles ?? []) as any[]).map((profile) => [profile.id, profile]));
+      const list = [...ids].sort((a, b) => compareStudents(
+        profileById.get(a) ?? { id: a },
+        profileById.get(b) ?? { id: b },
+      )).map((id) => {
+        const profile = profileById.get(id);
+        return { id, name: profile ? formatStudentName(profile) : "Žák" };
+      });
       if (!cancelled) setStudents(list);
     })();
     return () => { cancelled = true; };

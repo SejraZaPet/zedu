@@ -1,4 +1,5 @@
 import { SearchField, SearchEmpty } from "@/components/ui/search-field";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { selectFound } from "@/lib/picker-search";
 import { matchesSearch } from "@/lib/picker-search";
@@ -162,12 +163,7 @@ const TeacherSubjectGroups = () => {
       .from("profiles")
       .select("id, first_name, last_name, email")
       .in("id", ids);
-    const nameById = new Map(
-      ((profs as any[]) ?? []).map((p) => [
-        p.id,
-        [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || p.email || "Žák",
-      ])
-    );
+    const profileById = new Map(((profs as any[]) ?? []).map((p) => [p.id, p]));
     const byStudent = new Map<string, StudentRow>();
     rows.forEach((r) => {
       const existing = byStudent.get(r.user_id);
@@ -175,10 +171,18 @@ const TeacherSubjectGroups = () => {
       if (existing) {
         existing.className = Array.from(new Set([...existing.className.split(", ").filter(Boolean), cls])).join(", ");
       } else {
-        byStudent.set(r.user_id, { id: r.user_id, name: nameById.get(r.user_id) ?? "Žák", className: cls });
+        const profile = profileById.get(r.user_id);
+        byStudent.set(r.user_id, {
+          id: r.user_id,
+          name: profile ? formatStudentName(profile) : "Žák",
+          className: cls,
+        });
       }
     });
-    setStudents(Array.from(byStudent.values()).sort((a, b) => a.name.localeCompare(b.name, "cs")));
+    setStudents(Array.from(byStudent.values()).sort((a, b) => compareStudents(
+      profileById.get(a.id) ?? { id: a.id },
+      profileById.get(b.id) ?? { id: b.id },
+    )));
   };
 
   useEffect(() => {

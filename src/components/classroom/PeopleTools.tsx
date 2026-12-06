@@ -1,6 +1,7 @@
 import { SearchField, SearchEmpty } from "@/components/ui/search-field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { matchesSearch } from "@/lib/picker-search";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dices, RotateCcw, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,9 @@ function PeopleSource({ onPeople, initialTarget }: { onPeople: (people: Classroo
         const previewIds = await fetchMyPreviewStudentIds();
         const ids = excludePreviewStudents([...new Set((membership.data ?? []).map(row => "user_id" in row ? row.user_id : row.student_id))], (x) => x, previewIds);
         if (!ids.length) return;
-        const { data, error: profileError } = await supabase.from("profiles").select("id, first_name, last_name").in("id", ids);
+        const { data, error: profileError } = await supabase.from("profiles").select("id, first_name, last_name, email").in("id", ids);
         if (profileError) throw profileError;
-        if (active) setPeople((data ?? []).map(p => ({ id: p.id, name: [p.first_name, p.last_name].filter(Boolean).join(" ") || "Žák" })).sort((a, b) => a.name.localeCompare(b.name, "cs")));
+        if (active) setPeople([...(data ?? [])].sort(compareStudents).map(p => ({ id: p.id, name: formatStudentName(p) })));
       } catch { if (active) setError("Jména se nepodařilo načíst. Zkuste vybrat třídu znovu nebo vložte vlastní seznam."); }
       finally { if (active) setLoading(false); }
     })();

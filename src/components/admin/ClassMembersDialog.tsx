@@ -14,6 +14,9 @@ import {
 } from "@/components/ui/dialog";
 import { Search, UserPlus, X, UserCheck, Ban, CheckCheck, FolderOpen } from "lucide-react";
 import { Link } from "react-router-dom";
+import { formatStudentName } from "@/lib/student-name";
+import { sortAndFilterClassStudents } from "@/lib/class-member-students";
+import { fetchAllPages } from "@/lib/teacher-source-lessons";
 
 
 interface ClassItem {
@@ -73,10 +76,15 @@ const ClassMembersDialog = ({ classItem, open, onOpenChange, onUpdated }: Props)
     const classSchoolId = (classRow as any)?.school_id ?? null;
     setSchoolId(classSchoolId);
 
-    const { data: memberLinks } = await supabase
+    const { data: memberLinks, error: memberLinksError } = await supabase
       .from("class_members")
       .select("user_id")
       .eq("class_id", classItem.id);
+    if (memberLinksError) {
+      toast({ title: "Členy třídy se nepodařilo načíst", description: memberLinksError.message, variant: "destructive" });
+      setLoading(false);
+      return;
+    }
 
     const memberIds: string[] = (memberLinks?.map((m: any) => m.user_id) ?? []) as string[];
     const memberIdSet = new Set(memberIds);
@@ -84,29 +92,38 @@ const ClassMembersDialog = ({ classItem, open, onOpenChange, onUpdated }: Props)
     const mapProfiles = (rows: any[] | null): MemberProfile[] =>
       (rows ?? []).map((p: any) => ({ ...p, status: p.status as string }));
 
-    // Members are always shown, regardless of school
-    let memberProfiles: MemberProfile[] = [];
-    if (memberIds.length > 0) {
-      const { data } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, email, school, field_of_study, year, status")
-        .in("id", memberIds)
-        .order("last_name");
-      memberProfiles = mapProfiles(data);
-    }
+    try {
+      // Members are always shown, regardless of school.
+      let memberProfiles: MemberProfile[] = [];
+      if (memberIds.length > 0) {
+        const rows = await fetchAllPages<any>((from, to) => supabase
+          .from("profiles")
+          .select("id, first_name, last_name, email, school, field_of_study, year, status")
+          .in("id", memberIds)
+          .order("id")
+          .range(from, to));
+        memberProfiles = mapProfiles(rows);
+      }
 
-    // Candidates: when the class belongs to a school, default to that school's students
-    let candidatesQuery = supabase
-      .from("profiles")
-      .select("id, first_name, last_name, email, school, field_of_study, year, status")
-      .order("last_name");
-    if (classSchoolId && !showOutside) {
-      candidatesQuery = candidatesQuery.eq("school_id", classSchoolId);
-    }
-    const { data: candidateRows } = await candidatesQuery;
+      // Load every visible profile; the default 1000-row response is only one page.
+      const candidateRows = await fetchAllPages<any>((from, to) => {
+        let query = supabase
+          .from("profiles")
+          .select("id, first_name, last_name, email, school, field_of_study, year, status")
+          .order("id");
+        if (classSchoolId && !showOutside) query = query.eq("school_id", classSchoolId);
+        return query.range(from, to);
+      });
 
-    setMembers(memberProfiles);
-    setAllStudents(mapProfiles(candidateRows).filter((p) => !memberIdSet.has(p.id)));
+      setMembers(sortAndFilterClassStudents(memberProfiles, ""));
+      setAllStudents(sortAndFilterClassStudents(mapProfiles(candidateRows).filter((p) => !memberIdSet.has(p.id)), ""));
+    } catch (error) {
+      toast({
+        title: "Studenty se nepodařilo načíst",
+        description: (error as { message?: string })?.message || "Zkuste to prosím znovu.",
+        variant: "destructive",
+      });
+    }
     setLoading(false);
   };
 
@@ -221,21 +238,8 @@ const ClassMembersDialog = ({ classItem, open, onOpenChange, onUpdated }: Props)
 
   const pendingCount = members.filter((m) => m.status === "pending").length;
 
-  const filteredStudents = useMemo(() => {
-    if (!search) return allStudents;
-    const s = search.toLowerCase();
-    return allStudents.filter(
-      (p) => `${p.first_name} ${p.last_name} ${p.email}`.toLowerCase().includes(s)
-    );
-  }, [allStudents, search]);
-
-  const filteredMembers = useMemo(() => {
-    if (!search) return members;
-    const s = search.toLowerCase();
-    return members.filter(
-      (p) => `${p.first_name} ${p.last_name} ${p.email}`.toLowerCase().includes(s)
-    );
-  }, [members, search]);
+  const filteredStudents = useMemo(() => sortAndFilterClassStudents(allStudents, search), [allStudents, search]);
+  const filteredMembers = useMemo(() => sortAndFilterClassStudents(members, search), [members, search]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -301,7 +305,7 @@ const ClassMembersDialog = ({ classItem, open, onOpenChange, onUpdated }: Props)
                     filteredMembers.map((m) => (
                       <div key={m.id} className="flex items-center justify-between p-2 px-3 hover:bg-muted/50 gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{m.first_name} {m.last_name}</p>
+                          <p className="text-sm font-medium truncate">{formatStudentName(m)}</p>
                           <p className="text-xs text-muted-foreground truncate">{m.email}</p>
                         </div>
                         <Badge variant="outline" className={`text-xs shrink-0 ${statusColors[m.status] || ""}`}>
@@ -379,7 +383,7 @@ const ClassMembersDialog = ({ classItem, open, onOpenChange, onUpdated }: Props)
                   filteredStudents.map((s) => (
                     <div key={s.id} className="flex items-center justify-between p-2 px-3 hover:bg-muted/50">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{s.first_name} {s.last_name}</p>
+                        <p className="text-sm font-medium truncate">{formatStudentName(s)}</p>
                         <p className="text-xs text-muted-foreground truncate">{s.email}</p>
                       </div>
                       <Button size="sm" variant="ghost" onClick={() => addMember(s.id)} className="h-7 px-2 shrink-0">

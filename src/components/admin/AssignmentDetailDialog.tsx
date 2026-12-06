@@ -46,6 +46,7 @@ import WorksheetAttemptGrading, { type TeacherGrading } from "@/components/admin
 import GradingFeedbackSuggestionButton from "@/components/assignments/GradingFeedbackSuggestionButton";
 import { requestAssignmentFeedback } from "@/lib/grading-feedback";
 import { bestAttempt, resultRatio } from "@/lib/best-results";
+import { compareStudents, formatStudentName } from "@/lib/student-name";
 
 type StudentStatus = "not_started" | "in_progress" | "submitted" | "lesson_in_progress" | "lesson_done";
 
@@ -330,7 +331,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
 
       }
 
-      rows.sort((a, b) => a.lastName.localeCompare(b.lastName, "cs"));
+      rows.sort(compareStudents);
       setStudents(rows);
       setStudentIds(studentIds);
       setDrafts(
@@ -609,8 +610,7 @@ const AssignmentDetailDialog = ({ assignment, open, onOpenChange }: Props) => {
                         >
                           {isOpen ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
                           <span className="flex-1 truncate text-sm font-medium">
-                            {s.lastName} {s.firstName}
-                            {!s.lastName && !s.firstName && (s.email || "Žák")}
+                            {formatStudentName(s)}
                           </span>
                           {attempt?.teacher_feedback_emoji && (
                             <span className="text-base" aria-label="Reakce učitele">
