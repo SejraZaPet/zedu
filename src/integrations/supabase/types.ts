@@ -5671,8 +5671,9 @@ export type Database = {
           confirmed_hours: number
           created_at: string
           evaluation: string
-          grade: number
+          grade: number | null
           id: string
+          not_graded: boolean
           responsible_name: string
           session_id: string
           week_id: string
@@ -5682,9 +5683,10 @@ export type Database = {
           access_id: string
           confirmed_hours: number
           created_at?: string
-          evaluation: string
-          grade: number
+          evaluation?: string
+          grade?: number | null
           id?: string
+          not_graded?: boolean
           responsible_name: string
           session_id: string
           week_id: string
@@ -5694,8 +5696,9 @@ export type Database = {
           confirmed_hours?: number
           created_at?: string
           evaluation?: string
-          grade?: number
+          grade?: number | null
           id?: string
+          not_graded?: boolean
           responsible_name?: string
           session_id?: string
           week_id?: string
@@ -5939,8 +5942,9 @@ export type Database = {
           correction_note: string
           created_at: string
           evaluation: string
-          grade: number
+          grade: number | null
           id: string
+          not_graded: boolean
           previous_id: string | null
           recorded_by: string
           recorded_for: string
@@ -5950,9 +5954,10 @@ export type Database = {
         Insert: {
           correction_note?: string
           created_at?: string
-          evaluation: string
-          grade: number
+          evaluation?: string
+          grade?: number | null
           id?: string
+          not_graded?: boolean
           previous_id?: string | null
           recorded_by: string
           recorded_for?: string
@@ -5962,8 +5967,9 @@ export type Database = {
           correction_note?: string
           created_at?: string
           evaluation?: string
-          grade?: number
+          grade?: number | null
           id?: string
+          not_graded?: boolean
           previous_id?: string | null
           recorded_by?: string
           recorded_for?: string

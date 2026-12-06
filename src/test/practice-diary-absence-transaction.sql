@@ -28,8 +28,11 @@ BEGIN
  SELECT w2,pupil,week_start+7+day_offset,'00:00','00:00','[TEST N ALL ABSENT]',true FROM generate_series(0,6) AS day_offset;
  INSERT INTO public.practice_portal_access(workplace_id,token_hash,pin_hash,created_by) VALUES(site,repeat('c',64),repeat('d',64),lead);
  INSERT INTO public.practice_portal_sessions(id,access_id,nonce_hash) SELECT sid,id,nonce FROM public.practice_portal_access WHERE workplace_id=site;
- INSERT INTO public.practice_portal_confirmations(week_id,access_id,session_id,grade,evaluation,responsible_name,confirmed_hours)
- SELECT w2,id,sid,1,'[TEST N CONFIRM]','Test Osoba',0 FROM public.practice_portal_access WHERE workplace_id=site;
- IF NOT EXISTS(SELECT 1 FROM public.practice_portal_confirmations WHERE week_id=w2 AND confirmed_hours=0) THEN RAISE EXCEPTION 'Nulové potvrzení se neuložilo'; END IF;
+ INSERT INTO public.practice_portal_confirmations(week_id,access_id,session_id,grade,not_graded,evaluation,responsible_name,confirmed_hours)
+ SELECT w2,id,sid,NULL,true,'','Test Osoba',0 FROM public.practice_portal_access WHERE workplace_id=site;
+ IF NOT EXISTS(SELECT 1 FROM public.practice_portal_confirmations WHERE week_id=w2 AND confirmed_hours=0 AND grade IS NULL AND not_graded AND evaluation='') THEN RAISE EXCEPTION 'Potvrzení N bez textu se neuložilo'; END IF;
+ BEGIN INSERT INTO public.practice_portal_confirmations(week_id,access_id,session_id,grade,not_graded,evaluation,responsible_name,confirmed_hours) SELECT w2,id,sid,0,false,'','Test Osoba',0 FROM public.practice_portal_access WHERE workplace_id=site;RAISE EXCEPTION 'Známka 0 prošla';EXCEPTION WHEN check_violation THEN NULL;END;
+ BEGIN INSERT INTO public.practice_portal_confirmations(week_id,access_id,session_id,grade,not_graded,evaluation,responsible_name,confirmed_hours) SELECT w2,id,sid,6,false,'','Test Osoba',0 FROM public.practice_portal_access WHERE workplace_id=site;RAISE EXCEPTION 'Známka 6 prošla';EXCEPTION WHEN check_violation THEN NULL;END;
+ BEGIN INSERT INTO public.practice_portal_confirmations(week_id,access_id,session_id,grade,not_graded,evaluation,responsible_name,confirmed_hours) SELECT w2,id,sid,3,true,'','Test Osoba',0 FROM public.practice_portal_access WHERE workplace_id=site;RAISE EXCEPTION 'Kombinace známky a N prošla';EXCEPTION WHEN check_violation THEN NULL;END;
 END $$;
 ROLLBACK;

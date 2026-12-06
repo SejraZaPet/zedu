@@ -1,8 +1,9 @@
 ## Etapa H: dobrovolné slovní hodnocení a N – 6. 12 2026
-- [ ] Najít všechna místa hodnocení, průměrů, čekajících stavů, exportů a přístupů; žádný jiný rozsah.
-- [ ] Nová migrace pro N a prázdný text, závaznost 1–5, důvod opravy, append-only a RLS beze změny; rollback a transakční test.
-- [ ] Škola, portál a žák: vědomá volba 1–5/N bez výchozí volby, nepovinný text, srozumitelné N; třídní beze změny.
-- [ ] Průměry ignorují N; čeká versus potvrzeno N; exporty/PDF; testy, build a browser 1280/390.
+- [x] Nalezena všechna místa hodnocení, průměrů, čekajících stavů, exportů a přístupů; žádný jiný rozsah.
+- [x] Migrace 0140 pro N a prázdný text, závaznost 1–5, důvod opravy, append-only a RLS beze změny; rollback a transakční testy připraveny.
+- [x] Škola, portál a žák: vědomá volba 1–5/N bez výchozí volby, nepovinný text, srozumitelné N; třídní beze změny.
+- [x] Průměry ignorují N; čeká versus potvrzeno N; exporty/PDF; testy, build a browser 1280/390.
+- [ ] Plný školní rolí/RLS transakční test a rollback RPC čekají na privilegované spuštění; sandbox odmítl SET ROLE a CREATE FUNCTION. Portálový rollback test prošel, edge funkce nenasazena.
 - [ ] Bez publikace/deploye, mazání, změn existujících dat a AGENTS.md; commit a české hlášení s kredity.
 
 ## Etapa K: žák vidí pracoviště a odpovědnou osobu – 6. 12 2026

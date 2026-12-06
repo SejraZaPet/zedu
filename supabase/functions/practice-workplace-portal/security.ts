@@ -12,7 +12,7 @@ export const RequestSchema = z.discriminatedUnion('action', [
  z.object({action:z.literal('students'),session}).strict(),
  z.object({action:z.literal('weeks'),session,studentId:uuid}).strict(),
  z.object({action:z.literal('logout'),session}).strict(),
- z.object({action:z.literal('confirm'),session,weekId:uuid,grade:z.number().int().min(1).max(5),evaluation:z.string().trim().min(1).max(10000),responsibleName:z.string().trim().min(2).max(120),confirmedHours:z.number().positive().max(168)}).strict(),
+ z.object({action:z.literal('confirm'),session,weekId:uuid,grade:z.number().int().min(1).max(5).nullable(),notGraded:z.boolean(),evaluation:z.string().trim().max(10000),responsibleName:z.string().trim().min(2).max(120),confirmedHours:z.number().positive().max(168)}).strict().superRefine((value,ctx)=>{if(value.notGraded?value.grade!==null:value.grade===null)ctx.addIssue({code:'custom',message:'Vyberte právě známku 1–5 nebo N.'});}),
  ...(['generate','revoke','status'] as const).map(action=>z.object({action:z.literal(action),workplaceId:uuid}).strict()),
 ]);
 export type PortalRequest = z.infer<typeof RequestSchema>;

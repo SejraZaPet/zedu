@@ -113,7 +113,7 @@
 .practice-week--active { border: 2px solid var(--practice-violet); }
 .practice-confirmation { border-radius: 12px; background: var(--practice-ok-bg); padding: 14px; color: var(--practice-ok-text); }
 .practice-sticky-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.practice-grade-picker { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 8px; }
+.practice-grade-picker { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 8px; }
 .practice-grade-picker button { min-height: 48px; border: 2px solid var(--practice-input); border-radius: 12px; background: var(--practice-card); color: var(--practice-violet); font-weight: 700; }
 .practice-grade-picker button[aria-pressed="true"] { border-color: var(--practice-violet); background: var(--practice-violet); color: #FFFFFF; }
 .practice-pin-dots { display: flex; justify-content: center; gap: 12px; }
