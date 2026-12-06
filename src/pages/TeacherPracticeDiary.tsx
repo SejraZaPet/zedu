@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { practiceToday } from "@/lib/practice-permissions";
@@ -12,7 +11,7 @@ import { loadPracticeReviewQueue } from "@/lib/practice-data";
 import { pendingPracticeCounts, practiceTeacherTabs, canManagePracticeEmployers } from "@/lib/practice-teacher";
 import PracticeLimitedDiary from "@/components/practice/PracticeLimitedDiary";
 import PracticeAttendance from "@/components/practice/PracticeAttendance";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw, Building2 } from "lucide-react";
 import { usePracticeAccess } from "@/hooks/usePracticeAccess";
 import { practiceFieldLabel, practiceRights } from "@/lib/practice-permissions";
 import PracticePeriods from "@/components/school/PracticePeriods";
@@ -20,6 +19,7 @@ import PracticeRotationsManager from "@/components/school/PracticeRotationsManag
 import PracticeReports from "@/components/practice/PracticeReports";
 import PracticeReviewQueue from "@/components/practice/PracticeReviewQueue";
 import { groupClassFields } from "@/lib/practice-class-fields";
+import { PracticePill } from "@/components/practice/PracticeVisual";
 
 export default function TeacherPracticeDiary() {
   const { user, role } = useAuth();
@@ -75,19 +75,22 @@ export default function TeacherPracticeDiary() {
   const selectedClasses = useMemo(() => classes.filter(c => c.id === classId), [classes, classId]);
   const selectedFields = useMemo(() => ({ [classId]: classFields[classId] ?? [] }), [classFields, classId]);
   if (location.hash === "#zamestnavatele" || new URLSearchParams(location.search).get("tab") === "zamestnavatele") return <Navigate to="/ucitel/zamestnavatele" replace />;
-  return <div className="flex min-h-screen flex-col bg-background"><SiteHeader />
-    <main className="container mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-28">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Button variant="ghost" asChild><Link to="/ucitel"><ArrowLeft className="mr-2 h-4 w-4" />Učitelský přehled</Link></Button><div className="flex flex-wrap gap-2">{canManagePracticeEmployers(role, access) && <Button variant="outline" asChild><Link to="/ucitel/zamestnavatele">Zaměstnavatelé</Link></Button>}<Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className="mr-2 h-4 w-4" />Obnovit</Button></div></div>
-      <h1 className="mb-6 font-heading text-3xl font-bold">Digitální deník</h1>
-      {loading ? <p role="status" className="text-muted-foreground">Načítám oprávnění a období praxe…</p> : error ? <p role="alert" className="text-destructive">{error}</p> : !ids.length ? <p className="text-muted-foreground">Nemáte přístup ke třídám s aktivním modulem Digitální deník.</p> : <div className="space-y-6">
+  return <div className="practice-visual flex min-h-screen flex-col bg-background"><SiteHeader />
+    <main className="container mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-28">
+      <div className="practice-toolbar mb-5">
+        <Button variant="ghost" asChild><Link to="/ucitel"><ArrowLeft />Učitelský přehled</Link></Button>
+        <div className="practice-actions">{canManagePracticeEmployers(role, access) && <Button className="practice-button-outline" variant="outline" asChild><Link to="/ucitel/zamestnavatele"><Building2 />Zaměstnavatelé</Link></Button>}<Button className="practice-button-outline" variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw />Obnovit</Button></div>
+      </div>
+      <header className="practice-hero mb-6"><p className="practice-eyebrow">Digitální deník</p><h1 className="practice-title">Deník praxe</h1><p className="mt-2 text-muted-foreground">Přehled praxí, kontrola týdnů a docházka vašich tříd.</p></header>
+      {loading ? <p role="status" className="text-muted-foreground">Načítám oprávnění a období praxe…</p> : error ? <p role="alert" className="text-destructive">{error}</p> : !ids.length ? <p className="practice-card text-muted-foreground">Nemáte přístup ke třídám s aktivním modulem Digitální deník.</p> : <div className="space-y-5">
         {namesError && <p role="alert" className="text-sm text-destructive">{namesError}</p>}
-        <nav aria-label="Třídy deníku" className="flex flex-wrap gap-2">{ids.map(id => <Button key={id} variant={id === classId ? "default" : "outline"} aria-pressed={id === classId} onClick={() => { setSelected(id); setTab(access.managed_class_ids.includes(id) ? "diary" : "attendance"); }}>{classes.find(c => c.id === id)?.name ?? "Načítám třídu…"}{counts[id] > 0 && <Badge variant="secondary" className="ml-2" aria-label={`${counts[id]} čekajících týdnů za posledních 90 dnů`}>{counts[id]}</Badge>}</Button>)}</nav>
-        <div className="flex flex-wrap gap-2">{(classFields[classId] ?? []).map(field => <Badge key={field} variant="outline">{practiceFieldLabel(field)}</Badge>)}<Badge variant="outline">{rights.manage ? "Správa praxe" : "Třídní přehled"}</Badge></div>
+        {ids.length > 1 ? <nav aria-label="Třídy deníku" className="practice-class-scroll">{ids.map(id => <Button key={id} className="practice-class-chip" variant="ghost" aria-pressed={id === classId} onClick={() => { setSelected(id); setTab(access.managed_class_ids.includes(id) ? "diary" : "attendance"); }}>{classes.find(c => c.id === id)?.name ?? "Načítám třídu…"}{counts[id] > 0 && <PracticePill tone={id === classId ? "off" : "wait"} className="ml-2" >{counts[id]}</PracticePill>}</Button>)}</nav> : <div><PracticePill tone="off">{classes.find(c => c.id === classId)?.name ?? "Vaše třída"}</PracticePill></div>}
+        <div className="flex flex-wrap gap-2">{(classFields[classId] ?? []).map(field => <PracticePill key={field}>{practiceFieldLabel(field)}</PracticePill>)}<PracticePill>{rights.manage ? "Správa praxe" : "Třídní přehled"}</PracticePill></div>
         <Tabs value={tab === "attendance" && !tabs.attendance ? "diary" : tab} onValueChange={setTab}>
-          <TabsList className="mb-6 flex h-auto w-fit max-w-full flex-wrap"><TabsTrigger value="diary">Deník praxe</TabsTrigger>{tabs.attendance && <TabsTrigger value="attendance">Docházka praxe</TabsTrigger>}</TabsList>
-          <TabsContent value="diary" className="space-y-6">
+          <TabsList className="practice-tabs mb-5"><TabsTrigger value="diary">Deník praxe</TabsTrigger>{tabs.attendance && <TabsTrigger value="attendance">Docházka praxe</TabsTrigger>}</TabsList>
+          <TabsContent value="diary" className="space-y-5">
             {rights.manage ? <>
-              {schoolId ? <PracticePeriods key={`${classId}-${key}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} editable onChanged={reload} /> : <p className="text-sm text-muted-foreground">Podrobnosti této třídy nejsou dostupné. Správu období otevře administrátor školy.</p>}
+              {schoolId ? <PracticePeriods key={`${classId}-${key}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} editable onChanged={reload} /> : <p className="practice-card text-sm text-muted-foreground">Podrobnosti této třídy nejsou dostupné. Správu období otevře administrátor školy.</p>}
               {schoolId && <PracticeRotationsManager key={`rotations-${classId}`} classId={classId} schoolId={schoolId} periods={periods.filter(p => p.class_id === classId)} />}
               {selectedClasses.length > 0 && <PracticeReviewQueue key={`queue-${classId}`} classes={selectedClasses} fields={selectedFields} />}
             </> : <PracticeLimitedDiary key={`limited-${classId}`} classId={classId} />}

@@ -60,6 +60,7 @@
 @import '@fontsource/merriweather/400.css';
 @import '@fontsource/merriweather/700.css';
 @import './mood-palettes.css';
+@import './practice-visual.css';
 
 @tailwind base;
 @tailwind components;

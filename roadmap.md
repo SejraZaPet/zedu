@@ -1,3 +1,10 @@
+## Vizuální balíček Digitálního deníku – 6. 12. 2026
+- [ ] B: učitelský deník a docházka – karty, stavy, tabulka/mobilní mřížka, zachovat práva a exporty; commit po dokončení.
+- [ ] C: zaměstnavatelé – karty pracovišť, stavové záložky a mobilní akce; zachovat stávající správu.
+- [ ] D: žákův deník – hero, souhrny, týdenní karty a mobilní akce bez změny ukládání.
+- [ ] E: portál pracoviště – PIN, žáci, hodnocení a mobilní akce bez změny zabezpečení.
+- [ ] F: ověřit 1280/390 v reálném browseru, testy a build; bez dat, DB/RLS/RPC, publikace/deploye a AGENTS.md.
+
 ## Doplnění balíčku 1 – PDF a tisk, 6. 12. 2026
 - [x] Docházka: od–do, A4 na šířku, legenda, součty, hlavička, stránky, pouze autorizovaná data; skutečné PDF Č3.A má 6 stran, otevřeno.
 - [x] Zaměstnavatelé: seznam pracovišť oboru, kontakty/stav/počty bez jmen žáků; skutečné PDF 1 strana, otevřeno.

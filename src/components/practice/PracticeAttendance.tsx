@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight, RefreshCw, Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { practiceToday } from "@/lib/practice-permissions";
 import { isoWeekStart } from "@/lib/practice-rotations";
@@ -13,6 +12,10 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { attendancePrintHtml, validateReportRange } from "@/lib/practice-reports";
 import PracticePrintPreview from "./PracticePrintPreview";
+import { PracticePill, PracticeStat } from "./PracticeVisual";
+import { cn } from "@/lib/utils";
+
+const shortDay = (day:string) => new Date(`${day}T12:00Z`).toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" });
 
 export default function PracticeAttendance({ classId }: { classId: string }) {
   const [week, setWeek] = useState(() => isoWeekStart(practiceToday()));
@@ -78,17 +81,26 @@ export default function PracticeAttendance({ classId }: { classId: string }) {
     } catch (e) { if (ticket === epoch.current) setError(e instanceof Error ? e.message : "Export se nepodařil. Zkuste to znovu."); }
     finally { setExporting(false); }
   };
-  return <section className="min-w-0 space-y-4" aria-label="Docházka praxe">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-heading text-xl">Docházka praxe</h2><Button variant="outline" disabled={loading || !!busy} onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Obnovit docházku</Button></div>
-    <div className="flex flex-wrap items-center gap-2"><Button variant="outline" size="icon" aria-label="Předchozí týden" title="Předchozí týden" disabled={!!busy} onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button><span className="min-w-44 text-center text-sm font-medium">{new Date(`${week}T12:00Z`).toLocaleDateString("cs-CZ")} – {new Date(`${to}T12:00Z`).toLocaleDateString("cs-CZ")}</span><Button variant="outline" size="icon" aria-label="Následující týden" title="Následující týden" disabled={!!busy} onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button><Button variant="ghost" disabled={!!busy} onClick={() => setWeek(isoWeekStart(practiceToday()))}>Tento týden</Button></div>
-    <div className="flex flex-wrap gap-2"><Badge variant="secondary">Přítomni {counts.P}</Badge><Badge variant="outline">Nepřítomni {counts.N}</Badge><Badge variant="outline">Omluveni {counts.O}</Badge>{cells.length > 0 && !cells.some(c => c.can_write) && <Badge variant="outline">Pouze čtení</Badge>}</div>
-    <div className="flex flex-wrap items-end gap-3"><div><Label htmlFor={`attendance-from-${classId}`}>Období od</Label><Input id={`attendance-from-${classId}`} type="date" value={exportFrom} disabled={exporting} onChange={e => setExportFrom(e.target.value)} /></div><div><Label htmlFor={`attendance-to-${classId}`}>Období do</Label><Input id={`attendance-to-${classId}`} type="date" value={exportTo} min={exportFrom} disabled={exporting} onChange={e => setExportTo(e.target.value)} /></div><Button variant="outline" disabled={loading || !!busy || exporting || !cells.length} onClick={() => void exportReport(true)}><Download className="mr-2 h-4 w-4" />Export PDF</Button><Button variant="outline" disabled={loading || !!busy || exporting || !cells.length} onClick={() => void exportReport(false)}><Printer className="mr-2 h-4 w-4" />Tisk</Button>{exporting && <p role="status">Připravuji přehled…</p>}</div>
+  const renderCell = (student:AttendanceCell, day:string) => {
+    const cell = byCell.get(`${student.student_id}:${day}`);
+    const status = cell?.planned && (cell.status === "P" || cell.status === "N" || cell.status === "O") ? cell.status : null;
+    const label = cell?.planned ? status ? labels[status] : "Nezapsáno" : "Bez praxe";
+    const className = cn("practice-attendance-cell", status ? `practice-attendance-cell--${status}` : "practice-attendance-cell--empty");
+    return cell?.planned && cell.can_write ? <Button variant="ghost" size="icon" className={className} disabled={!!busy} aria-label={`${formatStudentName(student)}, ${day}: ${label}`} title={label} onClick={() => void change(cell)}>{busy === `${cell.student_id}:${day}` ? "…" : status ?? "–"}</Button> : <span title={label} aria-label={label} className={cn(className, "inline-flex items-center justify-center")}>{status ?? "–"}</span>;
+  };
+  return <section className="practice-card min-w-0 space-y-5" aria-label="Docházka praxe">
+    <div className="practice-toolbar"><div><p className="practice-eyebrow">Týdenní přehled</p><h2 className="practice-section-title">Docházka praxe</h2></div><Button className="practice-button-outline" variant="outline" disabled={loading || !!busy} onClick={() => void load()}><RefreshCw />Obnovit docházku</Button></div>
+    <div className="practice-actions"><Button className="practice-button-outline" variant="outline" size="icon" aria-label="Předchozí týden" title="Předchozí týden" disabled={!!busy} onClick={() => shift(-1)}><ChevronLeft /></Button><span className="min-w-44 text-center text-sm font-bold">{new Date(`${week}T12:00Z`).toLocaleDateString("cs-CZ")} – {new Date(`${to}T12:00Z`).toLocaleDateString("cs-CZ")}</span><Button className="practice-button-outline" variant="outline" size="icon" aria-label="Následující týden" title="Následující týden" disabled={!!busy} onClick={() => shift(1)}><ChevronRight /></Button><Button variant="ghost" disabled={!!busy} onClick={() => setWeek(isoWeekStart(practiceToday()))}>Tento týden</Button></div>
+    <div className="practice-stats grid-cols-3"><PracticeStat label="Přítomni" tone="ok" value={counts.P}/><PracticeStat label="Nepřítomni" tone="back" value={counts.N}/><PracticeStat label="Omluveni" tone="wait" value={counts.O}/></div>
+    {cells.length > 0 && !cells.some(c => c.can_write) && <PracticePill>Pouze čtení</PracticePill>}
+    <p className="practice-attendance-help">Klikni na políčko a přepni stav: přítomen → nepřítomen → omluven. Docházku zapisuješ jen u třídy, kde jsi třídní; ostatní třídy vidíš ke čtení. Seřazeno podle příjmení.</p>
     {error && <p role="alert" className="text-destructive">{error}</p>}{notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-    {loading ? <p role="status">Načítám docházku…</p> : !students.length ? <p className="text-muted-foreground">Pro tuto třídu nejsou dostupní žáci praxe.</p> : <div className="max-w-full overflow-x-auto rounded-md border border-border"><Table className="min-w-[600px]"><TableHeader><TableRow><TableHead className="sticky left-0 z-10 min-w-40 bg-background">Žák</TableHead>{days.map(day => <TableHead key={day} className="w-14 min-w-14 text-center">{new Date(`${day}T12:00Z`).toLocaleDateString("cs-CZ", { weekday: "short" })}<br />{new Date(`${day}T12:00Z`).toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric" })}</TableHead>)}</TableRow></TableHeader><TableBody>{students.map(student => <TableRow key={student.student_id}><TableCell className="sticky left-0 z-10 max-w-48 whitespace-normal bg-background font-medium">{formatStudentName(student)}</TableCell>{days.map(day => {
-      const cell = byCell.get(`${student.student_id}:${day}`);
-      const status = cell?.planned && (cell.status === "P" || cell.status === "N" || cell.status === "O") ? cell.status : null;
-      return <TableCell key={day} className="text-center">{cell?.planned && cell.can_write ? <Button size="icon" variant={status === "P" ? "secondary" : status === "N" ? "destructive" : "outline"} disabled={!!busy} aria-label={`${formatStudentName(student)}, ${day}: ${status ? labels[status] : "Nezapsáno"}`} title={status ? labels[status] : "Nezapsáno"} onClick={() => void change(cell)}>{busy === `${cell.student_id}:${day}` ? "…" : status ?? "–"}</Button> : <span title={cell?.planned ? status ? labels[status] : "Nezapsáno" : "Bez praxe"} className="text-muted-foreground">{status ?? "–"}</span>}</TableCell>;
-    })}</TableRow>)}</TableBody></Table></div>}
+    {loading ? <p role="status">Načítám docházku…</p> : !students.length ? <p className="text-muted-foreground">Pro tuto třídu nejsou dostupní žáci praxe.</p> : <>
+      <div className="practice-table-wrap practice-attendance-grid"><Table className="min-w-[680px]"><TableHeader><TableRow><TableHead className="sticky left-0 z-10 min-w-44 bg-background">Žák</TableHead>{days.map(day => <TableHead key={day} className="w-20 min-w-20 text-center">{shortDay(day)}</TableHead>)}</TableRow></TableHeader><TableBody>{students.map(student => <TableRow key={student.student_id}><TableCell className="sticky left-0 z-10 max-w-52 whitespace-normal bg-background font-bold">{formatStudentName(student)}</TableCell>{days.map(day => <TableCell key={day} className="text-center">{renderCell(student, day)}</TableCell>)}</TableRow>)}</TableBody></Table></div>
+      <div className="practice-attendance-cards">{students.map(student => <article className="practice-student-card" key={student.student_id}><h3 className="font-heading text-base font-bold">{formatStudentName(student)}</h3><div className="practice-student-days">{days.map(day => <div className="practice-student-day" key={day}><span>{shortDay(day)}</span>{renderCell(student, day)}</div>)}</div></article>)}</div>
+      <p className="practice-attendance-help"><strong>Legenda:</strong> P = přítomen · N = nepřítomen · O = omluven · – = ten den nemá praxi</p>
+    </>}
+    <div className="flex flex-wrap items-end gap-3 border-t border-border pt-5"><div><Label htmlFor={`attendance-from-${classId}`}>Období od</Label><Input id={`attendance-from-${classId}`} type="date" value={exportFrom} disabled={exporting} onChange={e => setExportFrom(e.target.value)} /></div><div><Label htmlFor={`attendance-to-${classId}`}>Období do</Label><Input id={`attendance-to-${classId}`} type="date" value={exportTo} min={exportFrom} disabled={exporting} onChange={e => setExportTo(e.target.value)} /></div><Button className="practice-button-outline" variant="outline" disabled={loading || !!busy || exporting || !cells.length} onClick={() => void exportReport(true)}><Download />Export PDF</Button><Button className="practice-button-outline" variant="outline" disabled={loading || !!busy || exporting || !cells.length} onClick={() => void exportReport(false)}><Printer />Tisk</Button>{exporting && <p role="status">Připravuji přehled…</p>}</div>
     <PracticePrintPreview html={preview} onClose={() => setPreview("")} />
   </section>;
 }
