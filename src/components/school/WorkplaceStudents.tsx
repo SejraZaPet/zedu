@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -66,6 +67,9 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
   const current = data?.placements.filter(a => a.workplace_id === workplaceId && overlapsWorkplace(a, practiceToday(), practiceToday())).sort(byStudent) ?? [];
   const history = data?.placements.filter(a => a.workplace_id === workplaceId && !current.some(c => c.id === a.id)).sort(byStudent) ?? [];
   const classOptions = [...new Map(matching.map(s => [s.class_id, s.class_name])).entries()];
+  // Students of a matching class without a recorded field: shown but never selectable.
+  const needle = search.trim().toLocaleLowerCase("cs");
+  const withoutField = (data?.students ?? []).filter(s => !s.field_key && classOptions.some(([id]) => id === s.class_id) && (!classes.length || classes.includes(s.class_id)) && (!needle || formatStudentName(s).toLocaleLowerCase("cs").includes(needle))).sort(compareStudents);
   const conflicts = data ? workplaceConflicts(data, [...selected], from, to) : [];
 
   const enter = (classId?: string) => {
@@ -153,6 +157,7 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
       <SearchField label="Hledat žáka" value={search} onChange={setSearch} /><Label className="flex items-center gap-2"><Checkbox checked={onlyFree} onCheckedChange={v => setOnlyFree(v === true)} />Jen žáci bez pracoviště v tomto období</Label>
       <Label className="flex items-center gap-2 border-b border-border pb-3"><Checkbox checked={selectAllState(visible.map(s => s.student_id), selected)} onCheckedChange={() => setSelected(toggleAll(visible.map(s => s.student_id), selected))} />Vybrat vše (viditelné)</Label>
       {visible.map(s => { const a = data?.placements.find(a => a.student_id === s.student_id && overlapsWorkplace(a, from, to)); return <Label key={`${s.student_id}-${s.class_id}`} className="flex items-start gap-3 rounded-md border border-border p-3"><Checkbox checked={selected.has(s.student_id)} onCheckedChange={v => setSelected(old => { const next = new Set(old); if (v === true) next.add(s.student_id); else next.delete(s.student_id); return next; })} /><span className="min-w-0 break-words"><strong>{formatStudentName(s)}</strong><span className="block text-sm text-muted-foreground">{s.class_name} · {practiceFieldLabel(s.field_key ?? "")}</span>{a && <span className="block text-sm text-destructive">Je na: {data?.workplaces.find(w => w.id === a.workplace_id)?.name ?? "Jiném pracovišti"}</span>}</span></Label>; })}
+      {withoutField.map(s => <div key={`nofield-${s.student_id}-${s.class_id}`} aria-disabled="true" className="flex items-start gap-3 rounded-md border border-dashed border-border p-3 text-muted-foreground opacity-70"><Checkbox disabled checked={false} aria-label={`${formatStudentName(s)} nelze vybrat`} /><span className="min-w-0 break-words"><strong>{formatStudentName(s)}</strong><span className="block text-sm">{s.class_name} · Nemá přiřazený obor – nastav v <Link className="underline" to="/skola?view=practice-classes">Obory žáků</Link></span></span></div>)}
       {!visible.length && <p className="text-muted-foreground">Žádní žáci odpovídající výběru.</p>}{error && <p role="alert" className="text-destructive">{error}</p>}</div>
       <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background pt-3"><span className="text-sm">Vybráno: {selected.size}</span><Button disabled={busy || !selected.size} onClick={() => void save()}><UserPlus className="mr-2 h-4 w-4" />Přidat vybrané ({selected.size})</Button></div>
     </DialogContent></Dialog>

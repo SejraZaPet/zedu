@@ -77,4 +77,20 @@ describe("editor dne žáka", () => {
     await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(true));
     expect(screen.getByText("Neuložené změny")).toBeVisible();
   });
+  it("obnoví rozepsaný koncept a po uložení ho smaže", async () => {
+    const key = "practice-diary-draft:student-1:2026-12-02:new";
+    localStorage.setItem(key, JSON.stringify({ from: "08:00", to: "12:00", description: "Rozepsáno", absent: false }));
+    const onSave = vi.fn<SaveDiaryDay>().mockResolvedValue(true);
+    render(<PracticeDayEditor date="2026-12-02" entry={null} entries={[]} editable busy={false} photosAvailable={false} defaults={{ from: "07:00", to: "15:00" }} onSave={onSave} draftKey={key} />);
+    expect(screen.getByLabelText("Co jsi dnes dělal(a)?")).toHaveValue("Rozepsáno");
+    fireEvent.change(screen.getByLabelText("Co jsi dnes dělal(a)?"), { target: { value: "Rozepsáno víc" } });
+    expect(JSON.parse(localStorage.getItem(key) ?? "{}").description).toBe("Rozepsáno víc");
+    fireEvent.click(screen.getByRole("button", { name: "Uložit den" }));
+    await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+  });
+
+  it("chybu uložení ukáže přímo u dne", () => {
+    render(<PracticeDayEditor date="2026-12-03" entry={null} entries={[]} editable busy={false} photosAvailable={false} defaults={{ from: "07:00", to: "15:00" }} onSave={vi.fn<SaveDiaryDay>()} saveError="Časy zápisů se překrývají." />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Časy zápisů se překrývají.");
+  });
 });

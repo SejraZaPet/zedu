@@ -1100,6 +1100,13 @@
       "when": 1796566333820,
       "tag": "0156_practice_portal_email_code",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1796578235490,
+      "tag": "0157_practice_week_student_notifications",
+      "breakpoints": true
     }
   ]
 }

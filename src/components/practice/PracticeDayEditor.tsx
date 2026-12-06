@@ -35,6 +35,8 @@ export default function PracticeDayEditor({
   workplaceContact,
   onSave,
   onDirtyChange,
+  draftKey,
+  saveError,
 }: {
   date: string;
   entry: Entry | null;
@@ -46,6 +48,8 @@ export default function PracticeDayEditor({
   workplaceContact?: { name: string; contact: string };
   onSave: SaveDiaryDay;
   onDirtyChange?: (dirty: boolean) => void;
+  draftKey?: string;
+  saveError?: string;
 }) {
   const savedValues = {
     from: entry?.time_from.slice(0, 5) ?? defaults.from,
@@ -53,10 +57,11 @@ export default function PracticeDayEditor({
     description: entry?.description ?? "",
     absent: entry?.absent ?? false,
   };
-  const [from, setFrom] = useState(savedValues.from);
-  const [to, setTo] = useState(savedValues.to);
-  const [description, setDescription] = useState(savedValues.description);
-  const [absent, setAbsent] = useState(savedValues.absent);
+  const [initial] = useState(() => readDayDraft(editable ? draftKey : undefined) ?? savedValues);
+  const [from, setFrom] = useState(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const [description, setDescription] = useState(initial.description);
+  const [absent, setAbsent] = useState(initial.absent);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [existingCount, setExistingCount] = useState<number | null>(entry && photosAvailable ? null : 0);
   const [photoError, setPhotoError] = useState("");
@@ -68,6 +73,14 @@ export default function PracticeDayEditor({
   useEffect(() => { photosRef.current = photos; }, [photos]);
   useEffect(() => { dirtyCallback.current = onDirtyChange; }, [onDirtyChange]);
   useEffect(() => { dirtyCallback.current?.(dirty); }, [dirty]);
+  const textDirty = editable && diaryEditorDirty({ from, to, description, absent, pendingPhotos: 0 }, savedValues);
+  useEffect(() => {
+    if (!draftKey || !editable) return;
+    try {
+      if (textDirty) localStorage.setItem(draftKey, JSON.stringify({ from, to, description, absent }));
+      else localStorage.removeItem(draftKey);
+    } catch { /* storage unavailable */ }
+  }, [draftKey, editable, textDirty, from, to, description, absent]);
   useEffect(() => () => {
     for (const photo of photosRef.current) URL.revokeObjectURL(photo.url);
     dirtyCallback.current?.(false);
@@ -117,7 +130,7 @@ export default function PracticeDayEditor({
       existingCount: existingCount ?? 0,
       onPhotoUploaded: removePhoto,
     });
-    if (ok) setSaved(true);
+    if (ok) { setSaved(true); if (draftKey) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } } }
   };
   const key = entry?.id ?? date;
   const photoCount = (existingCount ?? 0) + photos.length;
@@ -152,8 +165,21 @@ export default function PracticeDayEditor({
     <div className="flex flex-wrap items-center gap-3">
       <Button className="practice-button" disabled={busy || (!absent && hours <= 0)} onClick={() => void save()}><Save />{busy ? "Ukládám…" : "Uložit den"}</Button>
       <Button className="practice-button-outline" variant="outline" disabled={busy} onClick={toggleAbsence}><UserX />{absent ? "Zpět na běžný zápis" : "Nebyl(a) jsem na praxi"}</Button>
+      {saveError && <p role="alert" className="w-full text-sm text-destructive">{saveError}</p>}
       {dirty && <p className="text-sm text-muted-foreground">Neuložené změny</p>}{saved && !dirty && <p role="status" className="text-sm font-bold text-[var(--practice-ok-text)]">Den byl uložen.</p>}
     </div>
     {workplaceContact && <PracticeAbsenceContact name={workplaceContact.name} contact={workplaceContact.contact} />}
   </div>;
+}
+
+type DayDraft = { from: string; to: string; description: string; absent: boolean };
+function readDayDraft(key?: string): DayDraft | null {
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    if (typeof v?.from !== "string" || typeof v?.to !== "string" || typeof v?.description !== "string" || typeof v?.absent !== "boolean") return null;
+    return v;
+  } catch { return null; }
 }
