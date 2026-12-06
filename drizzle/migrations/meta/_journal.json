@@ -974,6 +974,13 @@
       "when": 1796557132450,
       "tag": "0138_practice_diary_absence_and_complete_week",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796557772123,
+      "tag": "0139_practice_student_workplace_info",
+      "breakpoints": true
     }
   ]
 }

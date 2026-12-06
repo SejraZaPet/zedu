@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { diaryDayHours, diaryHours } from "@/lib/practice-diary";
 import { diaryEditorDirty, validateDiaryPhotoSelection } from "@/lib/student-diary-ui";
 import PracticeAttachments from "./PracticeAttachments";
+import { PracticeAbsenceContact } from "./PracticeWorkplaceInfo";
 
 export type Entry = Tables<"practice_diary_entries">;
 type PendingPhoto = { file: File; url: string };
@@ -31,6 +32,7 @@ export default function PracticeDayEditor({
   busy,
   photosAvailable,
   defaults,
+  workplaceContact,
   onSave,
   onDirtyChange,
 }: {
@@ -41,6 +43,7 @@ export default function PracticeDayEditor({
   busy: boolean;
   photosAvailable: boolean;
   defaults: { from: string; to: string };
+  workplaceContact?: { name: string; contact: string };
   onSave: SaveDiaryDay;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -151,5 +154,6 @@ export default function PracticeDayEditor({
       <Button className="practice-button-outline" variant="outline" disabled={busy} onClick={toggleAbsence}><UserX />{absent ? "Zpět na běžný zápis" : "Nebyl(a) jsem na praxi"}</Button>
       {dirty && <p className="text-sm text-muted-foreground">Neuložené změny</p>}{saved && !dirty && <p role="status" className="text-sm font-bold text-[var(--practice-ok-text)]">Den byl uložen.</p>}
     </div>
+    {workplaceContact && <PracticeAbsenceContact name={workplaceContact.name} contact={workplaceContact.contact} />}
   </div>;
 }

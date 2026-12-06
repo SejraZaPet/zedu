@@ -11594,6 +11594,18 @@ export type Database = {
           week_start: string
         }[]
       }
+      my_practice_workplace_info: {
+        Args: { p_class?: string }
+        Returns: {
+          company_name: string
+          contact: string
+          contact_name: string
+          valid_from: string
+          valid_to: string
+          workplace_address: string
+          workplace_name: string
+        }[]
+      }
       my_preview_student_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

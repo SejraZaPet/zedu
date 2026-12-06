@@ -1,3 +1,10 @@
+## Etapa K: žák vidí pracoviště a odpovědnou osobu – 6. 12 2026
+- [x] Jedna čtecí SECURITY DEFINER RPC jen pro aktivní vlastní přiřazení, aktuální kontakt, demo/cizí žáci nic; bez změny RLS a dat, rollback v plánu.
+- [x] Žák: karta pracoviště/adresa/kontakt, tel/mail odkazy, kontakt u nepřítomnosti a neblokující chyba; žádné automatické zprávy.
+- [x] Škola: popisky odpovědné osoby, vysvětlení viditelnosti a informační pill chybějícího aktuálního kontaktu v seznamu/detailu.
+- [x] Testy tel/mail a aktuálního kontaktu, build a browser 1280/390; bez deploye/publikace a AGENTS.md.
+- [ ] Rollback identity přiřazeného/cizího/dema: blokováno schválením vydání konkrétní relace; nepřiřazený účet ověřen skutečnou RPC, šablona v plánu.
+
 ## Etapa N: povinné vyplnění každého plánovaného dne – 6. 12 2026
 - [x] Zdokumentována a použita minimální migrace absent se stráženým rollbackem; existující data, práva a ostatní kontroly zachovány.
 - [x] Databáze: nepřítomnost 0 h, zákaz koexistence, úplnost přes existující plánovací funkci, absent v RPC/portálu a potvrzení 0 h; povolené kontroly ověřeny rollbackem, 0 zbylých testovacích řádků.
