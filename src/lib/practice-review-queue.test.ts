@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), range: vi.fn(), replies: [] as unknown[] }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc } }));
 import { loadPracticeReviewQueue } from "./practice-data";
-import { filterPracticeQueue, practiceQueueState } from "./practice-review-queue";
+import { filterPracticeQueue, practiceCheckCandidates, practiceQueueState, validatePracticeCheckSelection } from "./practice-review-queue";
 beforeEach(() => { vi.clearAllMocks(); mock.replies = []; mock.rpc.mockReturnValue({ range: mock.range }); mock.range.mockImplementation(() => Promise.resolve(mock.replies.shift())); });
 it("počítadlo i fronta obsahují pouze oprávněné třídy, ne cizí týdny", async () => {
   mock.replies = [{ error: null, data: [{ week_id: "1", class_id: "A", reviewed: false }, { week_id: "2", class_id: "A", reviewed: true }, { week_id: "3", class_id: "B", reviewed: false }] }];
@@ -19,4 +19,6 @@ describe("stav řádku kontroly",()=>{
  const rated={reviewed:true,checked:false,returned:false};
  it("rozlišuje čekající, hodnocené, zkontrolované a vrácené",()=>{expect(practiceQueueState({reviewed:false})).toBe("waiting");expect(practiceQueueState(rated)).toBe("rated");expect(practiceQueueState({...rated,checked:true})).toBe("checked");expect(practiceQueueState({...rated,returned:true})).toBe("returned");});
  it("čtyři filtry nepovažují N za chybějící hodnocení",()=>{const n={...rated,grade:null,not_graded:true};expect(filterPracticeQueue([n,{...rated,week_id:'checked',checked:true},{reviewed:false}], "pending")).toHaveLength(1);expect(filterPracticeQueue([n], "reviewed")).toEqual([n]);expect(filterPracticeQueue([n], "checked")).toEqual([]);expect(filterPracticeQueue([n], "all")).toEqual([n]);});
+ it("hromadně vybere jen hodnocené dosud nezkontrolované týdny včetně N",()=>{const n={...rated,grade:null,not_graded:true};expect(practiceCheckCandidates([n,{...rated,checked:true},{reviewed:false},{...rated,returned:true}])).toEqual([n]);});
+ it("limit 200 a duplicity se kontrolují před zápisem",()=>{expect(()=>validatePracticeCheckSelection(Array(200).fill('x').map((_,i)=>String(i)))).not.toThrow();expect(()=>validatePracticeCheckSelection(Array(201).fill('x').map((_,i)=>String(i)))).toThrow('200');expect(()=>validatePracticeCheckSelection(['x','x'])).toThrow('duplicit');expect(()=>validatePracticeCheckSelection([])).toThrow();});
 });

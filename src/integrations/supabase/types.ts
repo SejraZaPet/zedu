@@ -5937,6 +5937,42 @@ export type Database = {
           },
         ]
       }
+      practice_week_checks: {
+        Row: {
+          checked_at: string
+          checked_by: string
+          id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          checked_by: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          week_id: string
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_week_checks_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_week_reviews: {
         Row: {
           correction_note: string
@@ -11607,6 +11643,7 @@ export type Database = {
           week_status: string
         }[]
       }
+      my_practice_week_checked: { Args: { p_week: string }; Returns: boolean }
       my_practice_workplace_info: {
         Args: { p_class?: string }
         Returns: {
@@ -11844,6 +11881,15 @@ export type Database = {
         Args: { p_class: string; p_student: string }
         Returns: string
       }
+      practice_week_checks_set: {
+        Args: { p_checked: boolean; p_week_ids: string[] }
+        Returns: {
+          changed: boolean
+          reason: string
+          week_id: string
+        }[]
+      }
+      practice_week_has_review: { Args: { p_week: string }; Returns: boolean }
       practice_workplace_student_access: {
         Args: { p_class: string; p_field: string; p_school: string }
         Returns: boolean

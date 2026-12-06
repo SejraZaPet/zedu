@@ -125,6 +125,15 @@ export default function StudentPracticeDiary() {
   const activePreset = selected ? presets.filter(preset => preset.class_id === selected.class_id && !preset.ended_at && preset.valid_from <= today && preset.valid_to >= today && (preset.student_id === null || preset.student_id === user?.id)).sort((a, b) => Number(b.student_id === user?.id) - Number(a.student_id === user?.id))[0] : undefined;
   const activePeriod = selected ? classPeriods.find(period => period.valid_from <= today && (!period.valid_to || period.valid_to >= today)) : undefined;
   const selectedFields = selected ? fields.filter(field => field.class_id === selected.class_id) : [];
+  const shownWeekId = shownWeek?.id;
+  const [schoolChecked, setSchoolChecked] = useState(false);
+  useEffect(() => {
+    let ignore = false;
+    setSchoolChecked(false);
+    if (!shownWeekId) return;
+    void supabase.rpc("my_practice_week_checked", { p_week: shownWeekId }).then(result => { if (!ignore && !result.error) setSchoolChecked(result.data === true); });
+    return () => { ignore = true; };
+  }, [shownWeekId]);
 
   const selectedClassId = selected?.class_id;
   useEffect(() => {
@@ -211,7 +220,7 @@ export default function StudentPracticeDiary() {
           {weekStarts.length > 0 && <nav className="practice-class-scroll" aria-label="Vybrat týden">{weekStarts.map((start, index) => <Button key={start} variant="ghost" className="practice-class-chip" aria-pressed={start === shownWeekStart} onClick={() => setActiveWeekStart(start)}>Týden {weekStarts.length - index} · {dayLabel(start)}</Button>)}</nav>}
           {visibleWeeks.some(week => week.status === "submitted" && reviewOverdue(week.submitted_at, !!latestPracticeReview(reviews, week.id))) && <p role="status" className="text-sm text-muted-foreground">Některé týdny čekají na hodnocení déle než 7 dnů. Obrať se na Vedoucího OV.</p>}
           <article className={`practice-week space-y-5 ${shownWeekStart === todayWeek ? "practice-week--active" : ""}`}>
-            <div className="practice-toolbar"><div><h3 className="font-heading text-xl font-bold">Týden {weekNumber} · {dayLabel(shownWeekStart)} – {endLabel(shownWeekStart)}</h3><p className="mt-1 text-sm text-muted-foreground"><strong>{shownHours.toLocaleString("cs-CZ")} h</strong>{plannedCount > 0 ? ` · ${recordedCount} z ${plannedCount} dnů vyplněno` : ` · ${recordedCount} zapsaných dnů`}</p></div><PracticePill tone={shownStatus.tone}>{shownStatus.label}</PracticePill></div>
+            <div className="practice-toolbar"><div><h3 className="font-heading text-xl font-bold">Týden {weekNumber} · {dayLabel(shownWeekStart)} – {endLabel(shownWeekStart)}</h3><p className="mt-1 text-sm text-muted-foreground"><strong>{shownHours.toLocaleString("cs-CZ")} h</strong>{plannedCount > 0 ? ` · ${recordedCount} z ${plannedCount} dnů vyplněno` : ` · ${recordedCount} zapsaných dnů`}</p></div><div className="flex flex-wrap gap-2"><PracticePill tone={shownStatus.tone}>{shownStatus.label}</PracticePill>{schoolChecked&&<PracticePill tone="ok">Zkontrolováno školou</PracticePill>}</div></div>
             {!shownDays.length ? <div className="practice-day-row"><PracticePill>Mimo praxi</PracticePill><p className="mt-3 text-sm text-muted-foreground">V tomto týdnu podle dostupného rozvrhu nemáš praxi.</p></div> : <div className="space-y-4">{shownDays.map(day => {
               const dayEntries = shownEntries.filter(entry => entry.work_date === day.date).sort((a, b) => a.time_from.localeCompare(b.time_from));
               const dayHours = sumDiaryHours(dayEntries);

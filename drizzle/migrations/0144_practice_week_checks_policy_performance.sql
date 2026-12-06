@@ -1,0 +1,4 @@
+DROP POLICY practice_week_checks_manage_read ON public.practice_week_checks;
+CREATE POLICY practice_week_checks_manage_read ON public.practice_week_checks FOR SELECT TO authenticated USING(EXISTS(SELECT 1 FROM public.practice_diary_weeks w WHERE w.id=week_id AND public.practice_can_manage_class(w.class_id,(select auth.uid()))));
+DROP POLICY demo_guard_practice_week_checks ON public.practice_week_checks;
+CREATE POLICY demo_guard_practice_week_checks ON public.practice_week_checks AS RESTRICTIVE FOR ALL TO authenticated USING(NOT (select public.is_demo_user((select auth.uid())))) WITH CHECK(NOT (select public.is_demo_user((select auth.uid()))));
