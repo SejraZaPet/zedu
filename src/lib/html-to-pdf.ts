@@ -10,7 +10,6 @@
 // matching what would otherwise be sent to a new window for printing.
 
 // html2pdf.js has no bundled types — we only need the functional surface.
-// @ts-expect-error html2pdf.js has no bundled declaration file.
 import html2pdf from "html2pdf.js";
 
 export interface DownloadHtmlAsPdfOptions {
