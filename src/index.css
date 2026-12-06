@@ -205,8 +205,16 @@
     --dashboard-tile-teaching-to: 182 55% 32%; /* #24777D */
     --dashboard-tile-preparation-from: 254 49% 44%; /* #5A3AA8 */
     --dashboard-tile-preparation-to: 249 49% 56%; /* #6B56C6 */
-    --dashboard-tile-classes-from: 327 33% 36%; /* #7B3F75 */
-    --dashboard-tile-classes-to: 320 41% 44%; /* #9C417F */
+    --dashboard-tile-classes-from: 272 50% 37%; /* #5A2F8C */
+    --dashboard-tile-classes-to: 267 45% 45%; /* #6D3FA6 */
+    --dashboard-tile-svp-from: 183 58% 29%; /* #1F6E73 */
+    --dashboard-tile-svp-to: 183 54% 34%; /* #277F84, #2B8A8F darkened to reach 4.5:1 */
+    --dashboard-tile-notifications-from: 27 93% 31%; /* #9A4A06 */
+    --dashboard-tile-notifications-to: 26 90% 37%; /* #B45309 */
+    --dashboard-tile-practice-from: 176 69% 22%; /* #115E59 */
+    --dashboard-tile-practice-to: 175 77% 26%; /* #0F766E */
+    --dashboard-tile-employers-from: 243 47% 34%; /* #312E81 */
+    --dashboard-tile-employers-to: 243 75% 59%; /* #4F46E5 */
     --dashboard-today-current-from: 272 51% 39%;
     --dashboard-today-current-to: 182 55% 32%;
 
@@ -278,6 +286,14 @@
     --dashboard-tile-preparation-to: 0 0% 34%;
     --dashboard-tile-classes-from: 0 0% 24%;
     --dashboard-tile-classes-to: 0 0% 38%;
+    --dashboard-tile-svp-from: var(--dashboard-tile-textbooks-from);
+    --dashboard-tile-svp-to: var(--dashboard-tile-textbooks-to);
+    --dashboard-tile-notifications-from: var(--dashboard-tile-schedule-from);
+    --dashboard-tile-notifications-to: var(--dashboard-tile-schedule-to);
+    --dashboard-tile-practice-from: var(--dashboard-tile-teaching-from);
+    --dashboard-tile-practice-to: var(--dashboard-tile-teaching-to);
+    --dashboard-tile-employers-from: var(--dashboard-tile-preparation-from);
+    --dashboard-tile-employers-to: var(--dashboard-tile-preparation-to);
     --dashboard-today-current-from: 0 0% 14%;
     --dashboard-today-current-to: 0 0% 28%;
     --learning-exam-from: 0 0% 30%;
@@ -347,6 +363,14 @@
     --dashboard-tile-preparation-to: 48 30% 32%;
     --dashboard-tile-classes-from: 14 45% 25%;
     --dashboard-tile-classes-to: 27 34% 33%;
+    --dashboard-tile-svp-from: var(--dashboard-tile-textbooks-from);
+    --dashboard-tile-svp-to: var(--dashboard-tile-textbooks-to);
+    --dashboard-tile-notifications-from: var(--dashboard-tile-schedule-from);
+    --dashboard-tile-notifications-to: var(--dashboard-tile-schedule-to);
+    --dashboard-tile-practice-from: var(--dashboard-tile-teaching-from);
+    --dashboard-tile-practice-to: var(--dashboard-tile-teaching-to);
+    --dashboard-tile-employers-from: var(--dashboard-tile-preparation-from);
+    --dashboard-tile-employers-to: var(--dashboard-tile-preparation-to);
     --dashboard-today-current-from: 132 24% 22%;
     --dashboard-today-current-to: 75 30% 30%;
     --learning-exam-from: 27 35% 25%;
@@ -853,6 +877,10 @@ body.has-view-as-pill.has-view-as-pill--stacked { padding-bottom: calc(8.5rem + 
 .dashboard-tile--teaching { --dashboard-tile-from: var(--dashboard-tile-teaching-from); --dashboard-tile-to: var(--dashboard-tile-teaching-to); }
 .dashboard-tile--preparation { --dashboard-tile-from: var(--dashboard-tile-preparation-from); --dashboard-tile-to: var(--dashboard-tile-preparation-to); }
 .dashboard-tile--classes { --dashboard-tile-from: var(--dashboard-tile-classes-from); --dashboard-tile-to: var(--dashboard-tile-classes-to); }
+.dashboard-tile--svp { --dashboard-tile-from: var(--dashboard-tile-svp-from); --dashboard-tile-to: var(--dashboard-tile-svp-to); }
+.dashboard-tile--notifications { --dashboard-tile-from: var(--dashboard-tile-notifications-from); --dashboard-tile-to: var(--dashboard-tile-notifications-to); }
+.dashboard-tile--practice { --dashboard-tile-from: var(--dashboard-tile-practice-from); --dashboard-tile-to: var(--dashboard-tile-practice-to); }
+.dashboard-tile--employers { --dashboard-tile-from: var(--dashboard-tile-employers-from); --dashboard-tile-to: var(--dashboard-tile-employers-to); }
 .dashboard-main-grid .dashboard-tile > svg,
 .teacher-dashboard-wide-grid .dashboard-tile > svg {
   position: static;

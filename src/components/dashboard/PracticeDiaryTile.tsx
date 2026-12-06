@@ -25,5 +25,5 @@ export default function PracticeDiaryTile() {
   }, [visible, ids]);
   if (error) return <div role="alert" className="col-span-full flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{error}</span><Button variant="outline" size="sm" onClick={() => void reload()}>Zkusit znovu</Button></div>;
   if (!visible) return null;
-  return <TeacherDashboardTile id="practice-diary" icon={ClipboardCheck} title="Kontrola deníku praxe" count={count} countLabel="počet čekajících týdnů za posledních 90 dnů" description={access.lead_field_keys.length ? [...new Set(access.lead_field_keys.map(f => practiceFieldLabel(f.field_key)))].join(" · ") : "Praxe a odborný výcvik"} to="/ucitel/digitalni-denik" tone="classes" />;
+  return <TeacherDashboardTile id="practice-diary" icon={ClipboardCheck} title="Kontrola deníku praxe" count={count} countLabel="počet čekajících týdnů za posledních 90 dnů" description={access.lead_field_keys.length ? [...new Set(access.lead_field_keys.map(f => practiceFieldLabel(f.field_key)))].join(" · ") : "Praxe a odborný výcvik"} to="/ucitel/digitalni-denik" tone="practice" />;
 }

@@ -271,6 +271,7 @@ const TeacherDashboard = () => {
       title: "ŠVP k předmětům",
       description: "Uložte si školní vzdělávací plán ke každému předmětu – text nebo soubor.",
       to: "/ucitel/svp",
+      tone: "svp",
     },
     academy: {
       id: "academy",
@@ -292,6 +293,7 @@ const TeacherDashboard = () => {
       title: "Moje notifikace",
       description: "Pošlete zprávu nebo připomenutí třídě či konkrétním žákům.",
       to: "/ucitel/notifikace",
+      tone: "notifications",
     },
   };
 

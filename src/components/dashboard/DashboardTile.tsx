@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 
 export type DashboardTileTone =
   | "learn" | "subjects" | "textbooks" | "assignments" | "notebook" | "portfolio" | "schedule"
-  | "studio" | "review" | "teaching" | "preparation" | "classes";
+  | "studio" | "review" | "teaching" | "preparation" | "classes"
+  | "svp" | "notifications" | "practice" | "employers";
 
 export interface DashboardTileProps {
   id: string;
