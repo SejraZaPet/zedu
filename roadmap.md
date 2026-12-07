@@ -1,3 +1,10 @@
+## Portál pracoviště: třídy, filtry a potvrzení – 7. 12. 2026
+- [x] 1. Záložky tříd, počty čekajících týdnů a výchozí třída; commit 9fca14eb a testy.
+- [x] 2. Klikací filtry lichý/sudý/čekající/vrácené uvnitř vybrané třídy; commit 26040d80.
+- [x] 3. Tlačítko Všichni žáci, zvýraznění aktivního filtru a zachování třídy při návratu; commit cd38b058.
+- [x] 4. Potvrzení bez checkboxu, s aktuálními hodinami a potvrzovacím dialogem; commit 4ddf9f5d.
+- [x] Cílené testy 7/7 Vitest a 17/17 Deno; bez DB, publikace, deploye a AGENTS.md. Prohlížeč portálu bez PINu neověřen.
+
 ## Revize R1: automatická docházka po potvrzení pracovištěm – 6. 12. 2026
 - [x] Migrace 0148–0153: třídní pouze čte, potvrzené P/N a časy, odeslané čeká s orientačními hodinami, draft/prázdný den nic, součty jen potvrzené; opravy OV/vedení s důvodem a původní validace.
 - [x] UI bez hromadného ukládání a klikání pro třídního; součty, PDF a omezené přehledy nezahrnují čekající hodiny; 39 testů, typy, lint a rollback SQL.
