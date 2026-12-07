@@ -13,7 +13,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ArrowRightLeft, CalendarDays, UserPlus, UserMinus } from "lucide-react";
 import { practiceToday, dateRangeValid, practiceFieldLabel, parsePracticeAccess, emptyPracticeAccess, practiceAssignmentFields } from "@/lib/practice-permissions";
 import { selectAllState, toggleAll } from "@/lib/student-practice-fields";
-import { defaultWorkplaceEnd, schoolYearEnd, workplaceCandidates, workplaceConflicts, overlapsWorkplace, placementClassMismatch, workplaceActionCapabilities, workplaceActionError, workplaceMoveTargets, type WorkplaceAssignment, type WorkplaceStudentData } from "@/lib/workplace-students";
+import { defaultWorkplaceEnd, defaultWorkplaceStart, schoolYearEnd, workplaceCandidates, workplaceConflicts, overlapsWorkplace, placementClassMismatch, workplaceActionCapabilities, workplaceActionError, workplaceMoveTargets, type WorkplaceAssignment, type WorkplaceStudentData } from "@/lib/workplace-students";
 import { compareStudents, formatStudentName, normalizeStudentName } from "@/lib/student-name";
 
 const rpc = (name: string, args: Record<string, unknown>) => (supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> }).rpc(name, args);
@@ -67,6 +67,10 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
   const current = data?.placements.filter(a => a.workplace_id === workplaceId && overlapsWorkplace(a, practiceToday(), practiceToday())).sort(byStudent) ?? [];
   const history = data?.placements.filter(a => a.workplace_id === workplaceId && !current.some(c => c.id === a.id)).sort(byStudent) ?? [];
   const classOptions = [...new Map(matching.map(s => [s.class_id, s.class_name])).entries()];
+  const periodsQuery = useQuery({ queryKey: ["workplace-students-periods", schoolId, user?.id, viewAsRole], enabled: !!schoolId && !!user && canAssign, staleTime: 60000, retry: false, queryFn: async () => {
+    const r = await supabase.from("class_practice_periods").select("class_id,valid_from,valid_to").eq("school_id", schoolId);
+    return r.error ? [] : r.data ?? [];
+  } });
   // Students of a matching class without a recorded field: shown but never selectable.
   const needle = search.trim().toLocaleLowerCase("cs");
   const withoutField = (data?.students ?? []).filter(s => !s.field_key && classOptions.some(([id]) => id === s.class_id) && (!classes.length || classes.includes(s.class_id)) && (!needle || formatStudentName(s).toLocaleLowerCase("cs").includes(needle))).sort(compareStudents);
@@ -74,8 +78,10 @@ export default function WorkplaceStudents({ schoolId, workplaceId, fields, archi
 
   const enter = (classId?: string) => {
     if (!canAssign) return;
-    setSelected(new Set()); setClasses(classId ? [classId] : []); setSearch(""); setOnlyFree(true); setFrom(practiceToday());
-    setTo(defaultWorkplaceEnd(practiceToday(), classId ? matching.filter(s => s.class_id === classId) : matching)); setError(""); setOpen(true);
+    const ids = classId ? [classId] : classOptions.map(([id]) => id);
+    const start = defaultWorkplaceStart(practiceToday(), (periodsQuery.data ?? []).filter(p => ids.includes(p.class_id)));
+    setSelected(new Set()); setClasses(classId ? [classId] : []); setSearch(""); setOnlyFree(true); setFrom(start);
+    setTo(defaultWorkplaceEnd(start, classId ? matching.filter(s => s.class_id === classId) : matching)); setError(""); setOpen(true);
   };
   const save = async (allowMove = false) => {
     if (!canAssign) return;

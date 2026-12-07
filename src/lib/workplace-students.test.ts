@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {describe,it,expect} from 'vitest';
-import {workplaceCandidates,workplaceConflicts,defaultWorkplaceEnd,schoolYearEnd,placementClassMismatch,workplaceActionCapabilities,workplaceActionError,workplaceMoveTargets,overlapsWorkplace,type WorkplaceStudentData} from './workplace-students';
+import {workplaceCandidates,workplaceConflicts,defaultWorkplaceEnd,defaultWorkplaceStart,schoolYearEnd,placementClassMismatch,workplaceActionCapabilities,workplaceActionError,workplaceMoveTargets,overlapsWorkplace,type WorkplaceStudentData} from './workplace-students';
 const data:WorkplaceStudentData={students:[{student_id:'a',class_id:'c1',class_name:'Č1',name:'Štěpán Novák',field_key:'kuchar_cisnik',period_to:'2027-06-30'},{student_id:'b',class_id:'c2',class_name:'Č2',name:'Anna',field_key:'kuchar_cisnik',period_to:'2027-05-31'},{student_id:'c',class_id:'c1',class_name:'Č1',name:'Cizí obor',field_key:'ekonomika',period_to:null},{student_id:'d',class_id:'c1',class_name:'Č1',name:'Bez oboru',field_key:null,period_to:null}],placements:[{id:'p',student_id:'b',class_id:'c2',workplace_id:'w',valid_from:'2026-12-01',valid_to:'2027-06-30',ended_at:null}],workplaces:[]};
 describe('hromadný výběr u pracoviště',()=>{
  it('stejný obor, výchozí bez pracoviště',()=>expect(workplaceCandidates(data,['kuchar_cisnik'],[],'',true,'2026-12-05','2027-06-30').map(s=>s.student_id)).toEqual(['a']));
@@ -20,4 +20,10 @@ describe('hromadný výběr u pracoviště',()=>{
  it('akce ukáže jen po výslovném potvrzení obou funkcí z DB',()=>expect(workplaceActionCapabilities({...data,capabilities:{end:true,move:true}})).toEqual({end:true,move:true}));
  it('technickou chybu schema cache nahradí srozumitelným textem',()=>expect(workplaceActionError()).toBe('Akci se nepodařilo provést, zkuste to znovu.'));
  it('přesun nabídne jen jiné pracoviště stejného dostupného oboru',()=>{const options=[{id:'w',name:'Původní',field_keys:['kuchar_cisnik']},{id:'w2',name:'Stejný obor',field_keys:['kuchar_cisnik']},{id:'w3',name:'Cizí obor',field_keys:['ekonomika']}];expect(workplaceMoveTargets({...data,workplaces:options},data.students[0],'w',['kuchar_cisnik']).map(w=>w.id)).toEqual(['w2']);});
+});
+
+describe('výchozí začátek přiřazení',()=>{
+ it('začátek běžícího období, ne dnešek',()=>expect(defaultWorkplaceStart('2026-12-07',[{valid_from:'2026-11-30',valid_to:'2027-06-30'}])).toBe('2026-11-30'));
+ it('jinak nejbližší budoucí období',()=>expect(defaultWorkplaceStart('2026-12-07',[{valid_from:'2025-09-01',valid_to:'2026-06-30'},{valid_from:'2027-01-04',valid_to:null}])).toBe('2027-01-04'));
+ it('bez období dnešek',()=>expect(defaultWorkplaceStart('2026-12-07',[])).toBe('2026-12-07'));
 });

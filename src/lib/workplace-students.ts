@@ -31,6 +31,13 @@ export function defaultWorkplaceEnd(today: string, students: WorkplaceStudent[])
   const ends = students.map(s => s.period_to).filter((end): end is string => !!end && end >= today).sort();
   return ends[0] ?? schoolYearEnd(today);
 }
+/** Default "from" for new assignments: start of the class practice period covering today, else the next upcoming one, else today. */
+export function defaultWorkplaceStart(today: string, periods: { valid_from: string; valid_to: string | null }[]): string {
+  const sorted = [...periods].sort((a, b) => a.valid_from.localeCompare(b.valid_from));
+  const current = sorted.filter(p => p.valid_from <= today && (!p.valid_to || p.valid_to >= today)).pop();
+  if (current) return current.valid_from;
+  return sorted.find(p => p.valid_from > today)?.valid_from ?? today;
+}
 export function workplaceConflicts(data: WorkplaceStudentData, selected: string[], from: string, to: string): WorkplaceAssignment[] {
   return data.placements.filter(a => selected.includes(a.student_id) && overlapsWorkplace(a, from, to));
 }
