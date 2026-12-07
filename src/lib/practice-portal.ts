@@ -3,10 +3,10 @@ import type { StudentNameLike } from './student-name';
 export const PORTAL_SESSION_KEY='bezli:practice-workplace-session:v1';
 export const PORTAL_IDLE_MS=30*60000;
 export const PORTAL_FAILURE='Přístup se nepodařilo ověřit. Zkontrolujte přístupový list nebo kontaktujte školu. Po opakovaných pokusech vyčkejte 10 minut.';
-export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:string;valid_from:string;valid_to:string;rezim_rotace?:'liche'|'sude'|'kazdy'|null;pocet_cekajicich_tydnu?:number};
+export type PortalStudent=StudentNameLike & {id:string;name:string;class_name:string;valid_from:string;valid_to:string;rezim_rotace?:'liche'|'sude'|'kazdy'|null;pocet_cekajicich_tydnu?:number;pocet_vracenych_tydnu?:number};
 export type PortalConfirmation={grade:number|null;not_graded:boolean;evaluation:string;responsible_name:string;confirmed_hours:number;created_at:string};
 export type InvalidPortalConfirmation=PortalConfirmation&{invalidated_at:string};
-export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string;absent:boolean}[];confirmation:PortalConfirmation|null;invalid_confirmation?:InvalidPortalConfirmation|null;return_reason?:string|null;return_source?:'school'|'workplace'|null;return_resubmitted_at?:string|null};
+export type PortalWeek={id:string;week_start:string;status:string;entries:{id:string;work_date:string;time_from:string;time_to:string;hours:number;description:string;absent:boolean;workplace_edits?:import('./practice-employer-edits').EmployerEdit[]}[];confirmation:PortalConfirmation|null;invalid_confirmation?:InvalidPortalConfirmation|null;return_reason?:string|null;return_source?:'school'|'workplace'|null;return_resubmitted_at?:string|null};
 export type PortalResult={ok:boolean;session?:string;workplace_name?:string;students?:PortalStudent[];weeks?:PortalWeek[];confirmation?:PortalConfirmation;state?:string;token?:string;pin?:string;expires_at?:string;returned?:boolean;otpRequired?:boolean;emailKnown?:boolean;emailMasked?:string;responsible_name?:string;require_email?:boolean;email_verified?:boolean;email_masked?:string|null};
 export class PortalAccessError extends Error { constructor(message:string, public expired:boolean){super(message);} }
 export function invitationToken(hash:string) {return /^#[a-f0-9]{64}$/.test(hash)?hash.slice(1):null;}

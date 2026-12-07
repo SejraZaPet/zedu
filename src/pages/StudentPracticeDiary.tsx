@@ -18,6 +18,8 @@ import { practiceReviewInvalidated } from "@/lib/practice-week-return";
 import { defaultDiaryTimes, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryOfferedWeekStarts, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
 import { PracticeWeekReviews } from "@/components/practice/PracticeWeekReviews";
 import { practiceAttachmentsAvailable, uploadPracticeAttachments } from "@/lib/practice-attachments";
+import { loadEmployerEdits } from "@/lib/practice-employer-edits-load";
+import { employerEditText, type EmployerEdit } from "@/lib/practice-employer-edits";
 import PracticeDayEditor, { type Entry, type SaveDiaryDay } from "@/components/practice/PracticeDayEditor";
 import { PracticePill, PracticeStat, type PracticeTone } from "@/components/practice/PracticeVisual";
 import PracticeWorkplaceInfoCard from "@/components/practice/PracticeWorkplaceInfo";
@@ -41,6 +43,7 @@ export default function StudentPracticeDiary() {
   const [chosen, setChosen] = useState("");
   const [weeks, setWeeks] = useState<Week[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [employerEdits, setEmployerEdits] = useState<Map<string, EmployerEdit[]>>(new Map());
   const [placements, setPlacements] = useState<Placement[]>([]);
   const [reviews, setReviews] = useState<PracticeReview[]>([]);
   const [feedback, setFeedback] = useState<DiaryFeedback[]>([]);
@@ -79,6 +82,7 @@ export default function StudentPracticeDiary() {
       if (result.some(value => value.error)) throw new Error("Zápisy deníku se nepodařilo načíst. Obnov přehled.");
       const weekRows = result[0].data ?? [];
       setWeeks(weekRows); setEntries(result[1].data ?? []); setPlacements(result[2].data ?? []);
+      void loadEmployerEdits((result[1].data ?? []).map(entry => entry.id)).then(setEmployerEdits);
       const ids = weekRows.map(week => week.id);
       const reviewResult = ids.length ? await supabase.from("practice_week_reviews").select("*").in("week_id", ids) : { data: [], error: null };
       if (reviewResult.error) throw new Error("Hodnocení se nepodařilo načíst. Zkus to znovu.");
@@ -250,7 +254,7 @@ export default function StudentPracticeDiary() {
               const dayDirty = editorRows.some(entry => dirtyEditors[`${day.date}:${entry?.id ?? "new"}`]);
               return <section key={day.date} className={`practice-day-row ${!day.planned ? "practice-day-row--outside" : ""} ${dayEntries.some(entry => entry.absent) && !dayDirty ? "practice-day-row--absent" : ""}`} aria-label={shortDayLabel(day.date)}>
                 <div className="practice-day-head"><div className="flex flex-wrap items-center gap-2"><span>{shortDayLabel(day.date)}</span>{!day.planned && <PracticePill>Mimo aktuální turnus</PracticePill>}</div><div className="flex flex-wrap items-center gap-2"><span>{dayHours.toLocaleString("cs-CZ")} h</span><PracticePill tone={dayDirty ? "wait" : dayEntries.some(entry => entry.absent) ? "back" : dayEntries.length ? "ok" : "off"}>{dayDirty ? "neuloženo" : dayEntries.some(entry => entry.absent) ? "Nepřítomen" : dayEntries.length ? "zapsáno" : "nezapsáno"}</PracticePill></div></div>
-                <div className="mt-4 space-y-5">{editorRows.map(entry => <PracticeDayEditor key={`${day.date}-${entry?.id ?? "new"}-${entry?.updated_at ?? "empty"}`} date={day.date} entry={entry} entries={entries} editable={editable} busy={busy} photosAvailable={practiceAttachmentsAvailable} defaults={defaults} workplaceContact={workplaceInfo?.contact_name && workplaceInfo.contact ? { name: workplaceInfo.contact_name, contact: workplaceInfo.contact } : undefined} onSave={saveDay} onDirtyChange={dirty => setEditorDirty(`${day.date}:${entry?.id ?? "new"}`, dirty)} draftKey={user ? `practice-diary-draft:${user.id}:${day.date}:${entry?.id ?? "new"}` : undefined} saveError={dayError?.key === `${day.date}:${entry?.id ?? "new"}` ? dayError.message : undefined} />)}</div>
+                <div className="mt-4 space-y-5">{editorRows.map(entry => <PracticeDayEditor key={`${day.date}-${entry?.id ?? "new"}-${entry?.updated_at ?? "empty"}`} date={day.date} entry={entry} entries={entries} editable={editable} busy={busy} photosAvailable={practiceAttachmentsAvailable} defaults={defaults} workplaceContact={workplaceInfo?.contact_name && workplaceInfo.contact ? { name: workplaceInfo.contact_name, contact: workplaceInfo.contact } : undefined} onSave={saveDay} onDirtyChange={dirty => setEditorDirty(`${day.date}:${entry?.id ?? "new"}`, dirty)} draftKey={user ? `practice-diary-draft:${user.id}:${day.date}:${entry?.id ?? "new"}` : undefined} saveError={dayError?.key === `${day.date}:${entry?.id ?? "new"}` ? dayError.message : undefined} />)}{editorRows.flatMap(entry => entry ? employerEdits.get(entry.id) ?? [] : []).map((edit, i) => <p key={`edit-${i}`} className="text-sm text-muted-foreground"><PracticePill tone="wait">Upraveno pracovištěm</PracticePill> {employerEditText(edit)}</p>)}</div>
               </section>;
             })}</div>}
             {shownWeek && !editable && <div className="space-y-3"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />Tento týden je zamčený.</p>{(shownWeek.status === "confirmed" || !!reviewFor(shownWeek) || !!shownFeedback?.portal_confirmed_at) && <div className="practice-confirmation"><PracticeWeekReviews weekId={shownWeek.id} invalidBefore={shownFeedback?.returned_at}/>{shownFeedback?.portal_confirmed_at&&<div className="mt-3 border-t border-border pt-3"><strong>Hodnocení z portálu: {practiceGradeLabel({grade:shownFeedback.portal_grade,not_graded:shownFeedback.portal_not_graded})}</strong><p>{shownFeedback.portal_evaluation||"Bez slovního hodnocení"}</p><p className="text-sm">Potvrdil/a: {shownFeedback.portal_responsible_name}</p></div>}</div>}</div>}

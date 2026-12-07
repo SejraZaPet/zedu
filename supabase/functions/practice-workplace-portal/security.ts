@@ -18,6 +18,7 @@ export const RequestSchema = z.discriminatedUnion('action', [
  z.object({action:z.literal('weeks'),session,studentId:uuid}).strict(),
  z.object({action:z.literal('logout'),session}).strict(),
  z.object({action:z.literal('confirm'),session,weekId:uuid,grade:z.number().int().min(1).max(5).nullable(),notGraded:z.boolean(),evaluation:z.string().trim().max(10000),responsibleName:z.string().trim().min(2).max(120),confirmedHours:z.number().positive().max(168)}).strict().superRefine((value,ctx)=>{if(value.notGraded?value.grade!==null:value.grade===null)ctx.addIssue({code:'custom',message:'Vyberte právě známku 1–5 nebo N.'});}),
+ z.object({action:z.literal('edit_day'),session,weekId:uuid,entryId:uuid,timeFrom:z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),timeTo:z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),absent:z.boolean(),responsibleName:z.string().trim().min(2).max(120),note:z.string().trim().max(1000)}).strict().superRefine((v,ctx)=>{if(!v.absent&&(!v.timeFrom||!v.timeTo||v.timeTo<=v.timeFrom))ctx.addIssue({code:'custom',message:'Zadejte platný čas od–do.'});}),
  z.object({action:z.literal('return'),session,weekId:uuid,reason:z.string().trim().min(1).max(2000),responsibleName:z.string().trim().min(2).max(120)}).strict(),
  ...(['generate','revoke','status','require_email_on','require_email_off','reset_email'] as const).map(action=>z.object({action:z.literal(action),workplaceId:uuid}).strict()),
 ]);

@@ -5387,6 +5387,86 @@ export type Database = {
           },
         ]
       }
+      practice_diary_entry_employer_edits: {
+        Row: {
+          access_id: string | null
+          created_at: string
+          entry_id: string
+          id: string
+          new_absent: boolean
+          new_time_from: string
+          new_time_to: string
+          note: string | null
+          old_absent: boolean
+          old_time_from: string
+          old_time_to: string
+          responsible_name: string
+          session_id: string | null
+          student_id: string
+          txid: number
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_id?: string | null
+          created_at?: string
+          entry_id: string
+          id?: string
+          new_absent: boolean
+          new_time_from: string
+          new_time_to: string
+          note?: string | null
+          old_absent: boolean
+          old_time_from: string
+          old_time_to: string
+          responsible_name: string
+          session_id?: string | null
+          student_id: string
+          txid?: number
+          week_id: string
+        }
+        Update: {
+          access_id?: string | null
+          created_at?: string
+          entry_id?: string
+          id?: string
+          new_absent?: boolean
+          new_time_from?: string
+          new_time_to?: string
+          note?: string | null
+          old_absent?: boolean
+          old_time_from?: string
+          old_time_to?: string
+          responsible_name?: string
+          session_id?: string | null
+          student_id?: string
+          txid?: number
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_diary_entry_employer_edits_access_id_fkey"
+            columns: ["access_id"]
+            isOneToOne: false
+            referencedRelation: "practice_portal_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_diary_entry_employer_edits_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_diary_entry_employer_edits_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "practice_diary_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_diary_weeks: {
         Row: {
           class_id: string
