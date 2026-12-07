@@ -81,6 +81,8 @@
 .practice-stat--back { background: var(--practice-back-bg); }
 .practice-stat-label { display: block; color: var(--practice-muted); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
 .practice-stat-value { display: block; margin-top: 3px; font-family: var(--font-heading); font-size: 26px; font-weight: 700; line-height: 1.15; }
+.practice-portal-filters .practice-stat[aria-pressed="true"] { border: 2px solid var(--practice-violet); box-shadow: 0 0 0 2px var(--practice-card), 0 0 0 4px var(--practice-violet); }
+.practice-portal-filters .practice-stat[aria-pressed="true"]::after { content: "Filtr zapnutý"; display: block; margin-top: 6px; color: var(--practice-violet); font-size: 12px; font-weight: 800; }
 .practice-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--practice-border); border-radius: 14px; background: var(--practice-card); }
 .practice-table-wrap table { color: var(--practice-ink); }
 .practice-table-wrap thead th { height: 44px; border-bottom: 1px solid var(--practice-border); color: var(--practice-muted); font-size: 12px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
