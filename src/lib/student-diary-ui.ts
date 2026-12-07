@@ -20,6 +20,14 @@ export function defaultDiaryTimes(entries: readonly DiaryDefaultEntry[]) {
     : { from: "07:00", to: "15:00" };
 }
 
+/** Prefill for empty days only: the class period's default time (OV setting) covering the week, else the student's last times. */
+export function weekDefaultTimes(weekStart: string, periods: readonly { valid_from: string; valid_to: string | null; default_start_time?: string | null; default_end_time?: string | null }[], entries: readonly DiaryDefaultEntry[]) {
+  const weekEnd = addDaysIso(weekStart, 6);
+  const period = periods.filter(p => p.default_start_time && p.default_end_time && p.valid_from <= weekEnd && (!p.valid_to || p.valid_to >= weekStart)).sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0];
+  return period ? { from: period.default_start_time!.slice(0, 5), to: period.default_end_time!.slice(0, 5) } : defaultDiaryTimes(entries);
+}
+const addDaysIso = (iso: string, days: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+
 export function diaryEditorDirty(
   current: { from: string; to: string; description: string; absent: boolean; pendingPhotos: number },
   saved: { from: string; to: string; description: string; absent: boolean },

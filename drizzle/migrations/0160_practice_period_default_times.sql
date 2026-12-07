@@ -1,0 +1,3 @@
+ALTER TABLE public.class_practice_periods ADD COLUMN default_start_time time, ADD COLUMN default_end_time time;
+ALTER TABLE public.class_practice_periods ADD CONSTRAINT class_practice_periods_default_times_check CHECK ((default_start_time IS NULL AND default_end_time IS NULL) OR (default_start_time IS NOT NULL AND default_end_time IS NOT NULL AND default_end_time > default_start_time));
+COMMENT ON COLUMN public.class_practice_periods.default_start_time IS 'Optional prefill for empty diary days only; never applied to saved entries.';

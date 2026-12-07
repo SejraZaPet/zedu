@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { defaultDiaryTimes, diaryEditorDirty, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, studentDiaryDays, studentDiaryOfferedWeekStarts, studentDiaryWeekStarts, sumDiaryHours, validateDiaryPhotoSelection } from "./student-diary-ui";
+import { weekDefaultTimes, defaultDiaryTimes, diaryEditorDirty, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, studentDiaryDays, studentDiaryOfferedWeekStarts, studentDiaryWeekStarts, sumDiaryHours, validateDiaryPhotoSelection } from "./student-diary-ui";
 
 const entry = { time_from: "07:30:00", time_to: "14:30:00", created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z" };
 
@@ -93,4 +94,11 @@ describe("žákovský deník – čisté UI funkce", () => {
     expect(() => validateDiaryPhotoSelection(0, [{ type: "application/pdf", size: 100 }])).toThrow("JPEG");
     expect(() => validateDiaryPhotoSelection(0, [photo, photo, photo])).not.toThrow();
   });
+});
+
+describe("výchozí čas z období", () => {
+  const periods = [{ valid_from: "2026-11-30", valid_to: "2027-06-30", default_start_time: "06:30:00", default_end_time: "13:00:00" }];
+  it("použije čas období", () => expect(weekDefaultTimes("2026-12-07", periods, [])).toEqual({ from: "06:30", to: "13:00" }));
+  it("bez nastavení poslední čas žáka", () => expect(weekDefaultTimes("2026-12-07", [{ valid_from: "2026-11-30", valid_to: null }], [{ work_date: "2026-12-01", time_from: "08:00:00", time_to: "15:00:00", absent: false, created_at: "2026-12-01T10:00:00Z" } as never])).toEqual({ from: "08:00", to: "15:00" }));
+  it("mimo období ignoruje", () => expect(weekDefaultTimes("2026-11-16", periods, [])).toEqual({ from: "07:00", to: "15:00" }));
 });

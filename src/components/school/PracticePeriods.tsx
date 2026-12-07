@@ -10,6 +10,7 @@ import { dateRangeValid, periodActive, practiceToday } from "@/lib/practice-perm
 import { practiceError, practicePeriodSaveError, savePracticePeriod, type PracticePeriodRow } from "@/lib/practice-data";
 import PracticeHelp, { PRACTICE_HELP } from "./PracticeHelp";
 import { PracticePill } from "@/components/practice/PracticeVisual";
+import { diaryHours } from "@/lib/practice-diary";
 
 export default function PracticePeriods({ classId, schoolId, periods, editable, onChanged, teacherLayout = false }: { classId: string; schoolId: string; periods: PracticePeriodRow[]; editable: boolean; onChanged: () => Promise<unknown>; teacherLayout?: boolean }) {
   const { user } = useAuth();
@@ -51,6 +52,21 @@ function PeriodRow({ row, editable, onChanged, collapsibleControls }: { row: Pra
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [startTime, setStartTime] = useState(row.default_start_time?.slice(0, 5) ?? "");
+  const [endTime, setEndTime] = useState(row.default_end_time?.slice(0, 5) ?? "");
+  const timesValid = (!startTime && !endTime) || (!!startTime && !!endTime && endTime > startTime);
+  const timesChanged = startTime !== (row.default_start_time?.slice(0, 5) ?? "") || endTime !== (row.default_end_time?.slice(0, 5) ?? "");
+  const saveTimes = async () => {
+    setBusy(true); setError(null);
+    try {
+      if (!timesValid) throw new Error("Vyplňte oba časy; konec musí být po začátku.");
+      const result = await supabase.from("class_practice_periods").update({ default_start_time: startTime || null, default_end_time: endTime || null }).eq("id", row.id).eq("school_id", row.school_id).select("id");
+      if (result.error || result.data?.length !== 1) throw new Error("Výchozí čas se nepodařilo uložit. Obnovte přehled.");
+      toast.success("Výchozí čas praxe byl uložen.");
+      await onChanged();
+    } catch (e) { setError(practiceError(e)); } finally { setBusy(false); }
+  };
+  const timeHours = timesValid && startTime && endTime ? diaryHours(startTime, endTime, false) : null;
   const save = async () => {
     setBusy(true); setError(null);
     try {
@@ -71,6 +87,8 @@ function PeriodRow({ row, editable, onChanged, collapsibleControls }: { row: Pra
     {row.note && <p className="mt-1 break-words text-muted-foreground">{row.note}</p>}
     {editable && collapsibleControls && <Button className="practice-button-outline mt-3" variant="outline" size="sm" aria-expanded={editing} onClick={() => setEditing(open => !open)}>{editing ? "Zavřít úpravu" : "Upravit / Ukončit"}</Button>}
     {editable && (!collapsibleControls || editing) && <div className="mt-3 flex flex-wrap items-end gap-2"><div><Label htmlFor={`end-${row.id}`}>Konec období</Label><Input id={`end-${row.id}`} type="date" value={to} min={row.valid_from} onChange={e => setTo(e.target.value)} disabled={busy} /></div><Button variant="outline" size="sm" disabled={busy || to === (row.valid_to ?? "")} onClick={() => void save()}><Save className="mr-1 h-4 w-4" />Uložit konec</Button></div>}
+    {(row.default_start_time || row.default_end_time) && <p className="mt-1 text-muted-foreground">Výchozí čas pro žáky: {row.default_start_time?.slice(0, 5)}–{row.default_end_time?.slice(0, 5)}</p>}
+    {editable && (!collapsibleControls || editing) && <div className="mt-3 flex flex-wrap items-end gap-2"><div><Label htmlFor={`dstart-${row.id}`}>Výchozí čas od</Label><Input id={`dstart-${row.id}`} type="time" value={startTime} onChange={e => setStartTime(e.target.value)} disabled={busy} /></div><div><Label htmlFor={`dend-${row.id}`}>do</Label><Input id={`dend-${row.id}`} type="time" value={endTime} onChange={e => setEndTime(e.target.value)} disabled={busy} /></div>{timeHours !== null && <span className="pb-2 text-muted-foreground">{timeHours.toLocaleString("cs-CZ")} h</span>}<Button variant="outline" size="sm" disabled={busy || !timesChanged || !timesValid} onClick={() => void saveTimes()}><Save className="mr-1 h-4 w-4" />Uložit výchozí čas</Button><p className="w-full text-xs text-muted-foreground">Předvyplní se žákům jen u dosud prázdných dnů; uložené dny se nemění.</p></div>}
     {error && <p role="alert" className="mt-2 text-destructive">{error}</p>}
   </div>;
 }

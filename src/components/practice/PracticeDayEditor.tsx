@@ -37,6 +37,7 @@ export default function PracticeDayEditor({
   onDirtyChange,
   draftKey,
   saveError,
+  registerSave,
 }: {
   date: string;
   entry: Entry | null;
@@ -50,6 +51,8 @@ export default function PracticeDayEditor({
   onDirtyChange?: (dirty: boolean) => void;
   draftKey?: string;
   saveError?: string;
+  /** Week-level save: registers this editor's save; the function resolves null when nothing changed. */
+  registerSave?: (key: string, save: (() => Promise<boolean | null>) | null) => void;
 }) {
   const savedValues = {
     from: entry?.time_from.slice(0, 5) ?? defaults.from,
@@ -131,7 +134,18 @@ export default function PracticeDayEditor({
       onPhotoUploaded: removePhoto,
     });
     if (ok) { setSaved(true); if (draftKey) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } } }
+    return ok;
   };
+  const saveRef = useRef(save); saveRef.current = save;
+  const needsSave = dirty || (!entry && editable && description.trim().length > 0);
+  const needsRef = useRef(needsSave); needsRef.current = needsSave;
+  const validRef = useRef(absent || hours > 0); validRef.current = absent || hours > 0;
+  const registerKey = `${date}:${entry?.id ?? "new"}`;
+  useEffect(() => {
+    if (!registerSave) return;
+    registerSave(registerKey, async () => { if (!needsRef.current) return null; if (!validRef.current) return false; return saveRef.current(); });
+    return () => registerSave(registerKey, null);
+  }, [registerSave, registerKey]);
   const key = entry?.id ?? date;
   const photoCount = (existingCount ?? 0) + photos.length;
 
@@ -163,7 +177,7 @@ export default function PracticeDayEditor({
     </div>}
     {photoError && <p role="alert" className="text-sm text-destructive">{photoError}</p>}
     <div className="flex flex-wrap items-center gap-3">
-      <Button className="practice-button" disabled={busy || (!absent && hours <= 0)} onClick={() => void save()}><Save />{busy ? "Ukládám…" : "Uložit den"}</Button>
+      {!registerSave && <Button className="practice-button" disabled={busy || (!absent && hours <= 0)} onClick={() => void save()}><Save />{busy ? "Ukládám…" : "Uložit den"}</Button>}
       <Button className="practice-button-outline" variant="outline" disabled={busy} onClick={toggleAbsence}><UserX />{absent ? "Zpět na běžný zápis" : "Nebyl(a) jsem na praxi"}</Button>
       {saveError && <p role="alert" className="w-full text-sm text-destructive">{saveError}</p>}
       {dirty && <p className="text-sm text-muted-foreground">Neuložené změny</p>}{saved && !dirty && <p role="status" className="text-sm font-bold text-[var(--practice-ok-text)]">Den byl uložen.</p>}

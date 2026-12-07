@@ -1633,6 +1633,8 @@ export type Database = {
           class_id: string
           created_at: string
           created_by: string | null
+          default_end_time: string | null
+          default_start_time: string | null
           id: string
           note: string | null
           school_id: string
@@ -1644,6 +1646,8 @@ export type Database = {
           class_id: string
           created_at?: string
           created_by?: string | null
+          default_end_time?: string | null
+          default_start_time?: string | null
           id?: string
           note?: string | null
           school_id: string
@@ -1654,6 +1658,8 @@ export type Database = {
           class_id?: string
           created_at?: string
           created_by?: string | null
+          default_end_time?: string | null
+          default_start_time?: string | null
           id?: string
           note?: string | null
           school_id?: string
