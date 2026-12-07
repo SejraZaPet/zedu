@@ -15,7 +15,7 @@ import { generateRotationDays, isoWeekStart } from "@/lib/practice-rotations";
 import { diaryEditable, diaryHours, diaryOverlap, DIARY_STATUS } from "@/lib/practice-diary";
 import { latestPracticeReview, practiceGradeLabel, reviewOverdue, type PracticeReview } from "@/lib/practice-reviews";
 import { practiceReviewInvalidated } from "@/lib/practice-week-return";
-import { defaultDiaryTimes, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
+import { defaultDiaryTimes, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, practiceWeekdaysLabel, studentDiaryDays, studentDiaryOfferedWeekStarts, studentDiaryWeekStarts, sumDiaryHours } from "@/lib/student-diary-ui";
 import { PracticeWeekReviews } from "@/components/practice/PracticeWeekReviews";
 import { practiceAttachmentsAvailable, uploadPracticeAttachments } from "@/lib/practice-attachments";
 import PracticeDayEditor, { type Entry, type SaveDiaryDay } from "@/components/practice/PracticeDayEditor";
@@ -106,11 +106,19 @@ export default function StudentPracticeDiary() {
   const today = practiceToday();
   const todayWeek = isoWeekStart(today);
   const visibleWeeks = selected ? weeks.filter(week => week.class_id === selected.class_id) : weeks;
-  const weekStarts = studentDiaryWeekStarts(visibleWeeks.map(week => week.week_start), selected ? todayWeek : undefined);
+  const classPeriods = selected ? periods.filter(period => period.class_id === selected.class_id) : [];
+  const savedWeeks = visibleWeeks.map(week => week.week_start);
+  const weekStarts = selected ? studentDiaryOfferedWeekStarts({
+    today, savedWeeks, placements,
+    schoolId: selected.school_id,
+    classId: selected.class_id,
+    studentId: user?.id,
+    presets, exceptions,
+    periods: classPeriods.length ? classPeriods : undefined,
+  }) : studentDiaryWeekStarts(savedWeeks);
   const shownWeekStart = weekStarts.includes(activeWeekStart) ? activeWeekStart : weekStarts[0] ?? todayWeek;
   const shownWeek = visibleWeeks.find(week => week.week_start === shownWeekStart);
   const shownEntries = shownWeek ? entries.filter(entry => entry.week_id === shownWeek.id) : [];
-  const classPeriods = selected ? periods.filter(period => period.class_id === selected.class_id) : [];
   const generatedDays = selected ? generateRotationDays({
     from: shownWeekStart,
     to: format(addDays(parseISO(shownWeekStart), 6), "yyyy-MM-dd"),

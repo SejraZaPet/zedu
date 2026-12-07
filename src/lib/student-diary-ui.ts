@@ -1,4 +1,5 @@
-import type { RotationDay, RotationPreset } from "./practice-rotations";
+import { addDays, format, parseISO } from "date-fns";
+import { generateRotationDays, isoWeekStart, type RotationDay, type RotationPreset } from "./practice-rotations";
 
 export interface DiaryDefaultEntry {
   time_from: string;
@@ -38,6 +39,28 @@ export function missingPlannedDiaryDays(days: readonly Pick<RotationDay, "date" 
 
 export function studentDiaryWeekStarts(savedWeeks: readonly string[], currentWeek?: string) {
   return [...new Set([...savedWeeks, ...(currentWeek ? [currentWeek] : [])])].sort((a, b) => b.localeCompare(a));
+}
+
+export function studentDiaryOfferedWeekStarts(input: Omit<Parameters<typeof generateRotationDays>[0], "from" | "to"> & {
+  today: string;
+  savedWeeks: readonly string[];
+  placements: readonly { class_id: string; valid_from: string; ended_at: string | null }[];
+}) {
+  const currentWeek = isoWeekStart(input.today);
+  const placementStart = input.placements
+    .filter(placement => placement.class_id === input.classId && !placement.ended_at)
+    .map(placement => placement.valid_from).sort()[0];
+  if (!placementStart) return studentDiaryWeekStarts(input.savedWeeks, currentWeek);
+
+  const periodStart = input.periods?.map(period => period.valid_from).sort()[0];
+  const oldestWeek = format(addDays(parseISO(currentWeek), -60 * 7), "yyyy-MM-dd");
+  const from = [placementStart, periodStart ?? placementStart, oldestWeek].sort().at(-1) ?? placementStart;
+  const to = format(addDays(parseISO(currentWeek), 6), "yyyy-MM-dd");
+  if (from > to) return studentDiaryWeekStarts(input.savedWeeks, currentWeek);
+
+  const plannedWeeks = generateRotationDays({ ...input, from, to })
+    .filter(day => day.planned).map(day => day.week_start);
+  return studentDiaryWeekStarts([...input.savedWeeks, ...plannedWeeks], currentWeek);
 }
 
 export function studentDiaryDays(days: readonly RotationDay[], entries: readonly { work_date: string }[]) {

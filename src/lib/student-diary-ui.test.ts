@@ -1,7 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { defaultDiaryTimes, diaryEditorDirty, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, studentDiaryDays, studentDiaryWeekStarts, sumDiaryHours, validateDiaryPhotoSelection } from "./student-diary-ui";
+import { defaultDiaryTimes, diaryEditorDirty, diarySubmissionCounts, missingPlannedDiaryDays, practicePresetLabel, studentDiaryDays, studentDiaryOfferedWeekStarts, studentDiaryWeekStarts, sumDiaryHours, validateDiaryPhotoSelection } from "./student-diary-ui";
 
 const entry = { time_from: "07:30:00", time_to: "14:30:00", created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z" };
+
+const offeredInput = {
+  today: "2026-12-07", savedWeeks: [], schoolId: "school", classId: "class", studentId: "student",
+  placements: [{ class_id: "class", valid_from: "2026-11-30", ended_at: null }],
+  presets: [{ class_id: "class", student_id: null, valid_from: "2025-01-01", valid_to: "2027-06-30", weekdays: [1, 2, 3, 4, 5], week_parity: "odd", fixed_block: false, ended_at: null }],
+};
+
+describe("nabídka týdnů praxe", () => {
+  it("nabídne nezapsaný lichý týden od 30. 11. i aktuální sudý týden 7. 12.", () => {
+    expect(studentDiaryOfferedWeekStarts(offeredInput)).toEqual(["2026-12-07", "2026-11-30"]);
+  });
+  it("nenabízí historický sudý týden bez praxe", () => {
+    expect(studentDiaryOfferedWeekStarts({ ...offeredInput, today: "2026-12-21" })).toEqual(["2026-12-21", "2026-12-14", "2026-11-30"]);
+  });
+  it("uložené týdny zachová i mimo praxi a limit 60 týdnů", () => {
+    expect(studentDiaryOfferedWeekStarts({ ...offeredInput, today: "2026-12-21", savedWeeks: ["2026-12-07", "2024-01-01"] })).toEqual(["2026-12-21", "2026-12-14", "2026-12-07", "2026-11-30", "2024-01-01"]);
+  });
+  it("začíná nejstarším aktivním přiřazením vybrané třídy", () => {
+    expect(studentDiaryOfferedWeekStarts({ ...offeredInput, placements: [
+      { class_id: "class", valid_from: "2026-12-07", ended_at: null },
+      ...offeredInput.placements,
+      { class_id: "other", valid_from: "2026-11-01", ended_at: null },
+      { class_id: "class", valid_from: "2026-11-01", ended_at: "2026-11-29" },
+    ] })).toEqual(["2026-12-07", "2026-11-30"]);
+  });
+  it("nezačíná před obdobím třídy a vyřadí týdny po jeho konci", () => {
+    expect(studentDiaryOfferedWeekStarts({ ...offeredInput, today: "2026-12-21", periods: [{ valid_from: "2026-12-14", valid_to: "2026-12-18" }] })).toEqual(["2026-12-21", "2026-12-14"]);
+  });
+  it("používá zahrnující i vylučující výjimky deníku", () => {
+    expect(studentDiaryOfferedWeekStarts({ ...offeredInput, today: "2026-12-21", exceptions: [
+      { class_id: "class", student_id: "student", valid_from: "2026-11-30", valid_to: "2026-12-04", mode: "exclude", ended_at: null, note: "" },
+      { class_id: "class", student_id: "student", valid_from: "2026-12-07", valid_to: "2026-12-07", mode: "include", ended_at: null, note: "" },
+    ] })).toEqual(["2026-12-21", "2026-12-14", "2026-12-07"]);
+  });
+  it("nepřidává plánované týdny starší než 60 týdnů", () => {
+    const weeks = studentDiaryOfferedWeekStarts({ ...offeredInput,
+      placements: [{ class_id: "class", valid_from: "2025-01-01", ended_at: null }],
+      presets: [{ ...offeredInput.presets[0], week_parity: "all" }],
+    });
+    expect(weeks.at(-1)).toBe("2025-10-13");
+    expect(weeks).not.toContain("2025-10-06");
+  });
+  it("bez aktivního přiřazení ponechá jen uložené a aktuální týdny", () => {
+    expect(studentDiaryOfferedWeekStarts({ ...offeredInput, placements: [], savedWeeks: ["2026-11-30"] })).toEqual(["2026-12-07", "2026-11-30"]);
+  });
+});
 
 describe("žákovský deník – čisté UI funkce", () => {
   it("nový den použije čas naposledy vytvořeného běžného zápisu", () => {
