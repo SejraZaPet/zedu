@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickInitialPortalWeek, pickInitialPortalClass, groupPortalStudentsByClass } from './practice-portal-view';
+import { pickInitialPortalWeek, pickInitialPortalClass, groupPortalStudentsByClass, filterPortalStudents } from './practice-portal-view';
 import type { PortalStudent } from './practice-portal';
 const w = (id: string, week_start: string, status: string, confirmation: unknown = null) => ({ id, week_start, status, confirmation }) as never;
 const s = (class_name: string, pocet_cekajicich_tydnu = 0) => ({ class_name, pocet_cekajicich_tydnu }) as PortalStudent;
@@ -17,5 +17,17 @@ describe('portal view', () => {
   it('falls back to the first class when nothing waits', () => {
     expect(pickInitialPortalClass([s('Č2'), s('Č1')])).toBe('Č1');
     expect(pickInitialPortalClass([])).toBeNull();
+  });
+  it('filters rotation and waiting or returned weeks only in the supplied class', () => {
+    const students = [
+      { ...s('Č1', 1), id: 'odd', rezim_rotace: 'liche' },
+      { ...s('Č1'), id: 'even', rezim_rotace: 'sude', pocet_vracenych_tydnu: 2 },
+      { ...s('Č1'), id: 'every', rezim_rotace: 'kazdy' },
+    ] as PortalStudent[];
+    expect(filterPortalStudents(students, 'liche').map(student => student.id)).toEqual(['odd']);
+    expect(filterPortalStudents(students, 'sude').map(student => student.id)).toEqual(['even']);
+    expect(filterPortalStudents(students, 'pending').map(student => student.id)).toEqual(['odd']);
+    expect(filterPortalStudents(students, 'returned').map(student => student.id)).toEqual(['even']);
+    expect(filterPortalStudents(students, 'all')).toHaveLength(3);
   });
 });

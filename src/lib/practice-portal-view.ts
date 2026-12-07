@@ -1,5 +1,7 @@
 import type { PortalStudent, PortalWeek } from '@/lib/practice-portal';
 
+export type PortalStudentFilter = 'all' | 'pending' | 'returned' | 'liche' | 'sude';
+
 /** Oldest week waiting for the workplace, otherwise the newest week. */
 export function pickInitialPortalWeek(weeks: PortalWeek[]): PortalWeek | null {
   if (!weeks.length) return null;
@@ -16,6 +18,13 @@ export function groupPortalStudentsByClass(students: PortalStudent[]) {
     students: list,
     pendingWeeks: list.reduce((sum, student) => sum + (student.pocet_cekajicich_tydnu ?? 0), 0),
   }));
+}
+
+export function filterPortalStudents(students: PortalStudent[], filter: PortalStudentFilter): PortalStudent[] {
+  if (filter === 'pending') return students.filter(student => (student.pocet_cekajicich_tydnu ?? 0) > 0);
+  if (filter === 'returned') return students.filter(student => (student.pocet_vracenych_tydnu ?? 0) > 0);
+  if (filter === 'liche' || filter === 'sude') return students.filter(student => student.rezim_rotace === filter);
+  return students;
 }
 
 /** First class with waiting weeks, otherwise the first class in Czech order. */
