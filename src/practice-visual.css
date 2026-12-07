@@ -47,6 +47,9 @@
 .practice-class-chip[aria-pressed="true"] { border-color: var(--practice-violet); background: var(--practice-violet); color: #FFFFFF; }
 .practice-class-chip > div { border-color: transparent; background: var(--practice-off); color: var(--practice-muted); }
 .practice-class-chip[aria-pressed="true"] > div { background: rgb(255 255 255 / .2); color: #FFFFFF; }
+.practice-class-chip[aria-selected="true"] { border-color: var(--practice-violet); background: var(--practice-violet); color: #FFFFFF; }
+.practice-class-count { display: inline-flex; min-width: 24px; min-height: 24px; align-items: center; justify-content: center; margin-left: 8px; border-radius: 999px; background: var(--practice-wait-pill); padding: 2px 7px; color: var(--practice-wait-text); font-size: 12px; }
+.practice-class-chip[aria-selected="true"] .practice-class-count { background: var(--practice-card); color: var(--practice-violet); }
 .practice-visual .practice-tabs { display: grid; width: 100%; max-width: 100%; min-height: 50px; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 3px; border-radius: 12px; background: var(--practice-off); padding: 3px; }
 .practice-visual .practice-tabs [role="tab"] { min-width: 0; min-height: 44px; border-radius: 9px; padding: 8px 18px; font-weight: 700; }
 .practice-tab-short { display: none; }

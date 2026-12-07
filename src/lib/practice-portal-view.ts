@@ -11,5 +11,15 @@ export function pickInitialPortalWeek(weeks: PortalWeek[]): PortalWeek | null {
 export function groupPortalStudentsByClass(students: PortalStudent[]) {
   const map = new Map<string, PortalStudent[]>();
   for (const s of students) { const k = s.class_name || 'Bez třídy'; map.set(k, [...(map.get(k) ?? []), s]); }
-  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, 'cs')).map(([className, list]) => ({ className, students: list }));
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, 'cs')).map(([className, list]) => ({
+    className,
+    students: list,
+    pendingWeeks: list.reduce((sum, student) => sum + (student.pocet_cekajicich_tydnu ?? 0), 0),
+  }));
+}
+
+/** First class with waiting weeks, otherwise the first class in Czech order. */
+export function pickInitialPortalClass(students: PortalStudent[]): string | null {
+  const groups = groupPortalStudentsByClass(students);
+  return (groups.find(group => group.pendingWeeks > 0) ?? groups[0])?.className ?? null;
 }
