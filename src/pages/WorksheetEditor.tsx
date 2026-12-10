@@ -199,7 +199,8 @@ import ActivityBlockEditor from "@/components/worksheet/ActivityBlockEditor";
 import LessonVisualBlockItem from "@/components/worksheet-items/LessonVisualBlockItem";
 import { ITEM_RENDERERS } from "@/components/worksheet-items";
 import EditorErrorBoundary from "@/components/EditorErrorBoundary";
-import { paginateWorksheetEditorItems } from "@/lib/worksheet-editor-pagination";
+import { worksheetEditorPagesFromPrint } from "@/lib/worksheet-editor-pagination";
+import { withWorksheetPrintPagination, type WorksheetPrintPaginationResult } from "@/lib/worksheet-print-pagination";
 import { createWriteLinePatch, getWriteLineCount, getWriteLineHeightMm, answerSpaceHeightMm, WRITE_LINE_HEIGHT_MM, WRITE_LINE_HEIGHT_MIN_MM, WRITE_LINE_HEIGHT_MAX_MM, getBlankBoxHeightMm, BLANK_BOX_MIN_MM, BLANK_BOX_MAX_MM } from "@/lib/worksheet-write-lines";
 import "@/styles/worksheet-editor.css";
 import {
@@ -441,7 +442,9 @@ export default function WorksheetEditor() {
   const [methodStepsInsertAt, setMethodStepsInsertAt] = useState<number | null>(null);
   const [mobilePropsOpen, setMobilePropsOpen] = useState(false);
   const [returnBannerDismissed, setReturnBannerDismissed] = useState(false);
-  const [itemHeights, setItemHeights] = useState<Record<string, number>>({});
+  const [printLayout, setPrintLayout] = useState<WorksheetPrintPaginationResult | null>(null);
+  const printMeasureRef = useRef<HTMLIFrameElement | null>(null);
+  const printMeasureGeneration = useRef(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -861,20 +864,70 @@ export default function WorksheetEditor() {
   const answerKeys = spec?.answerKeys[spec.variants[0]?.variantId ?? "A"] ?? [];
   const selectedItem = items.find((it) => it.id === selectedId) ?? null;
   const selectedAnswer = answerKeys.find((a) => a.itemId === selectedId) ?? null;
-  const editorPages = useMemo(
-    () => paginateWorksheetEditorItems(items, itemHeights, {
-      firstPageCapacity: 640,
-      pageCapacity: 1009,
-      gap: 8,
-      fallbackItemHeight: 150,
-    }),
-    [items, itemHeights],
-  );
+  // Skrytý iframe je stejný tiskový dokument jako Náhled PDF. Editor už
+  // neměří vlastní komponenty ani nepoužívá odhadované kapacity stránek.
+  useEffect(() => {
+    if (!spec || !id) {
+      setPrintLayout(null);
+      return;
+    }
+    const generation = ++printMeasureGeneration.current;
+    let cancelled = false;
+    let url: string | null = null;
+    setPrintLayout(null);
+    void buildWorksheetPdfBlobUrl(spec, {
+      worksheetId: id,
+      includeAnswerKey: false,
+      teacherVersion: false,
+      includeNameField: pdfIncludeNameField,
+    }).then((nextUrl) => {
+      url = nextUrl;
+      if (cancelled || generation !== printMeasureGeneration.current) {
+        URL.revokeObjectURL(nextUrl);
+        return;
+      }
+      const frame = printMeasureRef.current;
+      if (!frame) return;
+      frame.dataset.measureGeneration = String(generation);
+      frame.src = nextUrl;
+    }).catch(() => {
+      if (!cancelled && generation === printMeasureGeneration.current) setPrintLayout(null);
+    });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [spec, id, pdfIncludeNameField]);
 
-  const handleItemMeasure = useCallback((itemId: string, height: number) => {
-    const rounded = Math.ceil(height);
-    setItemHeights((current) => current[itemId] === rounded ? current : { ...current, [itemId]: rounded });
-  }, []);
+  async function handlePrintMeasureLoad() {
+    const frame = printMeasureRef.current;
+    if (!frame || !frame.src.startsWith("blob:")) return;
+    const generation = Number(frame.dataset.measureGeneration);
+    const started = Date.now();
+    while (Date.now() - started < 8000) {
+      if (generation !== printMeasureGeneration.current) return;
+      const body = frame.contentDocument?.body;
+      const state = body?.dataset.wsRenderState;
+      if (state === "ready") {
+        const raw = body?.dataset.wsPageLayout;
+        if (!raw) return;
+        try {
+          const measured = JSON.parse(raw) as WorksheetPrintPaginationResult;
+          if (generation === printMeasureGeneration.current) setPrintLayout(measured);
+        } catch {
+          // Při chybě měření zůstane jediná strana místo chybného odhadu.
+        }
+        return;
+      }
+      if (state === "error") return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  const editorPages = useMemo(
+    () => worksheetEditorPagesFromPrint(items, printLayout),
+    [items, printLayout],
+  );
 
   function insertItem(type: ItemType, insertAt = items.length) {
     if (!spec) return;
@@ -2904,7 +2957,6 @@ export default function WorksheetEditor() {
                                 hasLesson={lessonBlocks.length > 0}
                                 onPickFromLesson={() => setPickerForItem(item.id)}
                                 onAiFromLesson={() => setAiPickerForItem(item.id)}
-                                onMeasure={handleItemMeasure}
                               />
                               <InsertItemControl
                                 onInsert={(type) => insertItem(type, itemIndex + 1)}
@@ -2936,6 +2988,25 @@ export default function WorksheetEditor() {
           </aside>
         </div>
       </main>
+
+      {/* Mimo obrazovku, ale s reálným A4 layoutem: zde se měří strany editoru. */}
+      <iframe
+        ref={printMeasureRef}
+        onLoad={() => void handlePrintMeasureLoad()}
+        aria-hidden="true"
+        tabIndex={-1}
+        title="Měření tiskového stránkování"
+        style={{
+          position: "fixed",
+          left: "-10000px",
+          top: 0,
+          width: "210mm",
+          height: "297mm",
+          border: 0,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      />
 
       {/* Mobile drawer (palette) */}
       <Sheet open={mobilePaletteOpen} onOpenChange={setMobilePaletteOpen}>
@@ -2999,7 +3070,7 @@ export default function WorksheetEditor() {
           <iframe
             title="Tiskový náhled pracovního listu"
             className="w-full h-[75vh] rounded border border-border bg-card"
-            srcDoc={previewOpen ? renderWorksheetVariantHtml(spec, spec.variants[0].variantId) : ""}
+            srcDoc={previewOpen ? withWorksheetPrintPagination(renderWorksheetVariantHtml(spec, spec.variants[0].variantId)) : ""}
           />
         </DialogContent>
       </Dialog>
@@ -3718,7 +3789,6 @@ function SortableItemBlock({
   hasLesson,
   onPickFromLesson,
   onAiFromLesson,
-  onMeasure,
 }: {
   item: WorksheetItem;
   answerKey: AnswerKeyEntry | null;
@@ -3736,7 +3806,6 @@ function SortableItemBlock({
   hasLesson: boolean;
   onPickFromLesson: () => void;
   onAiFromLesson: () => void;
-  onMeasure: (itemId: string, height: number) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
@@ -3746,25 +3815,9 @@ function SortableItemBlock({
     transition,
     opacity: isDragging ? 0.5 : 1,
   };
-  const measureRef = useRef<HTMLDivElement | null>(null);
   const Renderer = ITEM_RENDERERS[item.type];
   const numberedTypes: ItemType[] = ["mcq", "true_false", "fill_blank", "matching", "ordering", "short_answer", "open_answer", "offline_activity", "mind_map"];
   const showQuestionHeader = numberedTypes.includes(item.type);
-
-  useEffect(() => {
-    const node = measureRef.current;
-    if (!node) return;
-    const report = () => onMeasure(item.id, node.getBoundingClientRect().height);
-    report();
-    const observer = new ResizeObserver(report);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [item.id, onMeasure]);
-
-  const setRefs = useCallback((node: HTMLDivElement | null) => {
-    setNodeRef(node);
-    measureRef.current = node;
-  }, [setNodeRef]);
 
   const isOffline = item.type === "offline_activity";
   const offlineMeta = isOffline && item.offlineMode ? OFFLINE_MODE_META[item.offlineMode] : null;
@@ -3775,9 +3828,10 @@ function SortableItemBlock({
     <Popover open={expanded} onOpenChange={(open) => open ? onExpand() : onCollapse()}>
       <PopoverAnchor asChild>
       <div
-      ref={setRefs}
+      ref={setNodeRef}
       style={style}
       className="worksheet-paper-item group"
+      data-item-id={item.id}
       data-selected={expanded}
       onClick={onExpand}
     >

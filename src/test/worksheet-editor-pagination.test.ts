@@ -1,64 +1,53 @@
 import { describe, expect, it } from "vitest";
 import type { WorksheetItem } from "@/lib/worksheet-spec";
-import { paginateWorksheetEditorItems } from "@/lib/worksheet-editor-pagination";
+import type { WorksheetPrintPaginationResult } from "@/lib/worksheet-print-pagination";
+import { worksheetEditorPagesFromPrint } from "@/lib/worksheet-editor-pagination";
 
-const item = (id: string) => ({ id } as WorksheetItem);
+const item = (id: string, type = "mcq") => ({ id, type } as WorksheetItem);
+const ids = (pages: ReturnType<typeof worksheetEditorPagesFromPrint>) => pages.map((page) => page.items.map((entry) => entry.id));
 
-describe("paginateWorksheetEditorItems", () => {
-  it("keeps item order and uses the smaller first page", () => {
-    const items = [item("a"), item("b"), item("c")];
-    const pages = paginateWorksheetEditorItems(items, { a: 300, b: 300, c: 300 }, {
-      firstPageCapacity: 500,
-      pageCapacity: 700,
-      gap: 20,
-    });
-    expect(pages.map((page) => page.items.map((entry) => entry.id))).toEqual([["a"], ["b", "c"]]);
+describe("editor používá výsledek tiskového měření", () => {
+  it("reálnému rozložení Výživy odpovídá stejný počet i rozdělení bloků", () => {
+    const printLayout: WorksheetPrintPaginationResult = {
+      itemHeightsMm: {},
+      pages: [
+        { itemIds: ["charakteristika", "charakteristika-lines", "ziviny", "ziviny-table"], hasOversizedItem: false, usedMm: 182.2 },
+        { itemIds: ["nezbytne", "nezbytne-table", "pyramida", "pyramida-box"], hasOversizedItem: false, usedMm: 209.7 },
+        { itemIds: ["zasady", "zasady-lines", "nespravna", "nespravna-lines"], hasOversizedItem: false, usedMm: 110 },
+        { itemIds: ["hydratace", "hydratace-lines"], hasOversizedItem: false, usedMm: 45 },
+      ],
+    };
+    const items = printLayout.pages.flatMap((page) => page.itemIds).map((id) => item(id));
+    const editorPages = worksheetEditorPagesFromPrint(items, printLayout);
+    expect(editorPages).toHaveLength(printLayout.pages.length);
+    expect(ids(editorPages)).toEqual(printLayout.pages.map((page) => page.itemIds));
   });
 
-  it("places an oversized item on its own page", () => {
-    const pages = paginateWorksheetEditorItems([item("a"), item("b")], { a: 900, b: 100 }, {
-      firstPageCapacity: 700,
-      pageCapacity: 700,
-      gap: 20,
-    });
-    expect(pages[0].items.map((entry) => entry.id)).toEqual(["a"]);
-    expect(pages[0].hasOversizedItem).toBe(true);
-    expect(pages[1].items.map((entry) => entry.id)).toEqual(["b"]);
-  });
-});
-const typed = (id: string, type: string, extra: Partial<WorksheetItem> = {}) => ({ id, type, ...extra } as WorksheetItem);
-const opts = { firstPageCapacity: 700, pageCapacity: 700, gap: 0 };
-const ids = (pages: ReturnType<typeof paginateWorksheetEditorItems>) => pages.map((p) => p.items.map((i) => i.id));
-
-describe("print layout rules", () => {
-  it("never leaves a section header alone at the end of a page", () => {
-    const pages = paginateWorksheetEditorItems(
-      [typed("a", "open_answer"), typed("h", "section_header"), typed("l", "write_lines")],
-      { a: 600, h: 40, l: 200 }, opts);
-    expect(ids(pages)).toEqual([["a"], ["h", "l"]]);
+  it("syntetických šest nadpisů a řádků má v editoru stejné strany jako v tisku", () => {
+    const printLayout: WorksheetPrintPaginationResult = {
+      itemHeightsMm: {},
+      pages: [
+        { itemIds: ["h1", "l1", "h2", "l2"], hasOversizedItem: false, usedMm: 250 },
+        { itemIds: ["h3", "l3", "h4", "l4"], hasOversizedItem: false, usedMm: 250 },
+        { itemIds: ["h5", "l5", "h6", "l6"], hasOversizedItem: false, usedMm: 250 },
+      ],
+    };
+    const items = printLayout.pages.flatMap((page) => page.itemIds).map((id, index) => item(id, index % 2 ? "write_lines" : "section_header"));
+    const editorPages = worksheetEditorPagesFromPrint(items, printLayout);
+    expect(editorPages).toHaveLength(3);
+    expect(ids(editorPages)).toEqual(printLayout.pages.map((page) => page.itemIds));
   });
 
-  it("page break starts the next block on a new page", () => {
-    const pages = paginateWorksheetEditorItems(
-      [typed("a", "mcq"), typed("pb", "page_break"), typed("b", "mcq")], { a: 100, pb: 1, b: 100 }, opts);
-    expect(ids(pages)).toEqual([["a"], ["pb", "b"]]);
+  it("před dokončením měření neodhaduje a starý list nechá na jedné straně", () => {
+    const legacyItems = [item("a"), item("b")];
+    expect(ids(worksheetEditorPagesFromPrint(legacyItems, null))).toEqual([["a", "b"]]);
   });
 
-  it("startOnNewPage moves the block to a new page", () => {
-    const pages = paginateWorksheetEditorItems(
-      [typed("a", "mcq"), typed("b", "mcq", { startOnNewPage: true })], { a: 100, b: 100 }, opts);
-    expect(ids(pages)).toEqual([["a"], ["b"]]);
-  });
-
-  it("the last page is never only a trailing page break", () => {
-    const pages = paginateWorksheetEditorItems(
-      [typed("a", "mcq"), typed("pb", "page_break")], { a: 100, pb: 1 }, opts);
-    expect(pages).toHaveLength(1);
-  });
-
-  it("old worksheets without new flags paginate as before", () => {
-    const pages = paginateWorksheetEditorItems(
-      [typed("a", "mcq"), typed("b", "mcq")], { a: 300, b: 300 }, opts);
-    expect(ids(pages)).toEqual([["a", "b"]]);
+  it("zachová upozornění na blok delší než strana", () => {
+    const printLayout: WorksheetPrintPaginationResult = {
+      itemHeightsMm: { a: 300 },
+      pages: [{ itemIds: ["a"], hasOversizedItem: true, usedMm: 300 }],
+    };
+    expect(worksheetEditorPagesFromPrint([item("a")], printLayout)[0].hasOversizedItem).toBe(true);
   });
 });
