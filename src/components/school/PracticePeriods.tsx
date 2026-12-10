@@ -11,6 +11,7 @@ import { practiceError, practicePeriodSaveError, savePracticePeriod, type Practi
 import PracticeHelp, { PRACTICE_HELP } from "./PracticeHelp";
 import { PracticePill } from "@/components/practice/PracticeVisual";
 import { diaryHours } from "@/lib/practice-diary";
+import { czDate } from "@/lib/practice-date-format";
 
 export default function PracticePeriods({ classId, schoolId, periods, editable, onChanged, teacherLayout = false }: { classId: string; schoolId: string; periods: PracticePeriodRow[]; editable: boolean; onChanged: () => Promise<unknown>; teacherLayout?: boolean }) {
   const { user } = useAuth();
@@ -83,7 +84,7 @@ function PeriodRow({ row, editable, onChanged, collapsibleControls }: { row: Pra
   const day = practiceToday();
   const active = periodActive(row, day);
   return <div className="practice-setting-row text-sm">
-    <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{row.valid_from} – {row.valid_to ?? "bez konce"}</span><PracticePill tone={active ? "ok" : "off"}>{active ? "Aktivní" : row.valid_from > day ? "Naplánováno" : "Ukončeno"}</PracticePill></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{czDate(row.valid_from)} – {czDate(row.valid_to) ?? "bez konce"}</span><PracticePill tone={active ? "ok" : "off"}>{active ? "Aktivní" : row.valid_from > day ? "Naplánováno" : "Ukončeno"}</PracticePill></div>
     {row.note && <p className="mt-1 break-words text-muted-foreground">{row.note}</p>}
     {editable && collapsibleControls && <Button className="practice-button-outline mt-3" variant="outline" size="sm" aria-expanded={editing} onClick={() => setEditing(open => !open)}>{editing ? "Zavřít úpravu" : "Upravit / Ukončit"}</Button>}
     {editable && (!collapsibleControls || editing) && <div className="mt-3 flex flex-wrap items-end gap-2"><div><Label htmlFor={`end-${row.id}`}>Konec období</Label><Input id={`end-${row.id}`} type="date" value={to} min={row.valid_from} onChange={e => setTo(e.target.value)} disabled={busy} /></div><Button variant="outline" size="sm" disabled={busy || to === (row.valid_to ?? "")} onClick={() => void save()}><Save className="mr-1 h-4 w-4" />Uložit konec</Button></div>}

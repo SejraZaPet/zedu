@@ -16,6 +16,7 @@ import StudentPracticeFields from "@/components/school/StudentPracticeFields";
 import PracticeClassFields from "./PracticeClassFields";
 import { groupClassFields } from "@/lib/practice-class-fields";
 import PracticeHelp, { PRACTICE_HELP } from "./PracticeHelp";
+import { czDate } from "@/lib/practice-date-format";
 type Teacher = { id: string; first_name: string | null; last_name: string | null; email: string | null };
 type ClassRow = { id: string; name: string; school_id: string | null };
 const teacherName = (t: Teacher) => [t.first_name, t.last_name].filter(Boolean).join(" ") || t.email || "Učitel";
@@ -85,7 +86,7 @@ export default function PracticePeopleManager({ schoolId, view = "all" }: { scho
     {view !== "periods" && <><section className="space-y-4 border-t border-border pt-6" aria-labelledby="practice-roles-title"><h3 id="practice-roles-title" className="font-heading text-lg">{view === "leads" ? "Vedoucí OV" : view === "classes" ? "Třídní učitelé" : "Třídní učitelé a Vedoucí OV"}</h3>
       {!data.teachers.length ? <p className="text-sm text-muted-foreground">Ve škole nejsou učitelé, kterým lze přiřadit práva.</p> : <>
         {view === "all" && <SearchableSelect value={kind} onValueChange={v => { if (v === "class_teacher" || v === "practice_lead") { setKind(v); setTarget(""); } }} label="Druh přiřazení" options={[{ value: "class_teacher", label: "Třídní učitel" }, { value: "practice_lead", label: "Vedoucí OV" }]} disabled={busy} />}
-        {kind === "practice_lead" ? <div>{user && data.teachers.map(t => <PracticeLeadTeacher key={`${t.id}-${data.roles.map(r=>`${r.id}:${r.valid_to}`).join(",")}`} teacher={t.id} name={teacherName(t)} schoolId={schoolId} actor={user.id} rows={data.roles} onChanged={load} />)}</div> : <>
+        {kind === "practice_lead" ? <div>{user && data.teachers.map(t => <PracticeLeadTeacher key={`${t.id}-${data.roles.map(r=>`${r.id}:${czDate(r.valid_to)}`).join(",")}`} teacher={t.id} name={teacherName(t)} schoolId={schoolId} actor={user.id} rows={data.roles} onChanged={load} />)}</div> : <>
         <div className="grid gap-4 sm:grid-cols-2"><SearchableSelect value={teacher} onValueChange={setTeacher} label="Vybrat učitele" options={data.teachers.map(t => ({ value: t.id, label: teacherName(t) }))} disabled={busy} />
           <SearchableSelect value={target} onValueChange={setTarget} label={kind === "class_teacher" ? "Třída přiřazení" : "Obor Vedoucího OV"} options={kind === "class_teacher" ? data.classes.map(c => ({ value: c.id, label: c.name })) : [...PRACTICE_FIELDS]} disabled={busy} />
           <div className="grid grid-cols-2 gap-3"><div className="min-w-0"><Label htmlFor="role-from">Platnost od</Label><Input id="role-from" type="date" value={from} onChange={e => setFrom(e.target.value)} disabled={busy} /></div><div className="min-w-0"><Label htmlFor="role-to">Platnost do</Label><Input id="role-to" type="date" value={to} min={from} onChange={e => setTo(e.target.value)} disabled={busy} /></div></div>
@@ -115,7 +116,7 @@ function RoleHistoryRow({ row, name, target, onChanged }: { row: PracticeRoleRow
   const today = practiceToday();
   return <div className="space-y-2 border-b border-border pb-4 text-sm">
     <div className="flex flex-wrap gap-2"><strong>{name}</strong><span>{row.role_kind === "class_teacher" ? "Třídní učitel" : "Vedoucí OV"} · {target}</span><Badge variant="outline">{row.valid_from > today ? "Naplánováno" : row.valid_to && row.valid_to < today ? "Ukončeno" : "Aktivní"}</Badge></div>
-    <p className="text-muted-foreground">{row.valid_from} – {row.valid_to ?? "bez konce"}</p>
+    <p className="text-muted-foreground">{czDate(row.valid_from)} – {czDate(row.valid_to) ?? "bez konce"}</p>
     {!row.valid_to && <div className="flex flex-wrap items-end gap-2"><div><Label htmlFor={`role-end-${row.id}`}>Ukončit ke dni</Label><Input id={`role-end-${row.id}`} type="date" value={end} min={row.valid_from} onChange={e => setEnd(e.target.value)} disabled={busy} /></div><Button variant="outline" size="sm" disabled={busy} onClick={() => void close()}>Ukončit přiřazení</Button></div>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;

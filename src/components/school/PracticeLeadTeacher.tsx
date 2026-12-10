@@ -22,6 +22,7 @@ import {
 } from "@/lib/practice-permissions";
 import { leadDiff, leadFields } from "@/lib/practice-lead-diff";
 import type { PracticeRoleRow } from "@/lib/practice-data";
+import { czDate } from "@/lib/practice-date-format";
 export default function PracticeLeadTeacher({
   teacher,
   name,
@@ -156,8 +157,8 @@ export default function PracticeLeadTeacher({
         .filter((r) => r.user_id === teacher && r.role_kind === "practice_lead")
         .map((r) => (
           <p key={r.id} className="text-sm text-muted-foreground">
-            {practiceFieldLabel(r.field_key ?? "")} · {r.valid_from} –{" "}
-            {r.valid_to ?? "bez konce"}
+            {practiceFieldLabel(r.field_key ?? "")} · {czDate(r.valid_from)} –{" "}
+            {czDate(r.valid_to) ?? "bez konce"}
           </p>
         ))}
       {error && (
