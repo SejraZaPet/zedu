@@ -16,3 +16,10 @@ export function averageNumericPracticeGrades(rows:readonly {grade:number|null;no
  return grades.length?Math.round(grades.reduce((sum,grade)=>sum+grade,0)/grades.length*100)/100:null;
 }
 export function reviewOverdue(submittedAt:string|null,reviewed:boolean,now=Date.now()) {return !reviewed&&submittedAt!==null&&Number.isFinite(Date.parse(submittedAt))&&now-Date.parse(submittedAt)>7*86400000;}
+export interface PortalWeekReview { grade:number|null; not_graded?:boolean|null; evaluation?:string|null; responsible_name?:string|null; confirmed_at?:string|null }
+/** Which valid review to show for a week: the school's own record, else a valid portal confirmation, else none. */
+export function weekReviewSource(schoolReview:PracticeReview|null,portal:PortalWeekReview|null|undefined):'school'|'portal'|'none' {
+ if(schoolReview)return 'school';
+ if(portal&&(portal.not_graded||portal.grade!=null))return 'portal';
+ return 'none';
+}

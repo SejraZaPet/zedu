@@ -6,3 +6,9 @@ it('requires a correction reason also for N',()=>{expect(()=>validatePracticeRev
 it('keeps history and chooses the linked revision independently of timestamps',()=>{const corrected={...first,id:'b',previous_id:'a',grade:1};expect(latestPracticeReview([corrected,first],'w')?.grade).toBe(1);expect(latestPracticeReview([first],'other')).toBeUndefined();});
 it('labels N and ignores it in numeric averages',()=>{const n={grade:null,not_graded:true};expect(practiceGradeLabel(n)).toBe('N – nehodnoceno');expect(averageNumericPracticeGrades([{grade:1},{grade:3},n])).toBe(2);expect(averageNumericPracticeGrades([n])).toBeNull();});
 it('warns strictly after seven days and never for reviewed weeks',()=>{const now=Date.parse('2026-12-12T12:00Z');expect(reviewOverdue('2026-12-05T12:00Z',false,now)).toBe(false);expect(reviewOverdue('2026-12-05T11:59Z',false,now)).toBe(true);expect(reviewOverdue('2026-12-01',true,now)).toBe(false);});
+import {describe} from 'vitest';
+import {weekReviewSource} from './practice-reviews';
+describe('weekReviewSource',()=>{
+ it('uses portal confirmation when the school has no record',()=>{expect(weekReviewSource(null,{grade:2})).toBe('portal');expect(weekReviewSource(null,{grade:null,not_graded:true})).toBe('portal');});
+ it('reports none without any valid review',()=>{expect(weekReviewSource(null,null)).toBe('none');expect(weekReviewSource(null,{grade:null})).toBe('none');});
+});
