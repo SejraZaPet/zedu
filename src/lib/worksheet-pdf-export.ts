@@ -112,19 +112,38 @@ window.addEventListener("load", async function () {
     return { page: page, content: content, list: list };
   }
 
+  // Rezerva 3 mm: tisk počítá písmo o pár bodů jinak než obrazovka,
+  // bez rezervy by poslední řádek pro psaní přetekl na prázdnou stranu.
+  var reserve = 3 * 96 / 25.4;
+  var limit = pageHeight - reserve;
   var current = { page: sourcePage, content: sourceContent, list: sourceItems };
+  function used() {
+    var last = current.list.lastElementChild;
+    if (!last) return 0;
+    return last.getBoundingClientRect().bottom - current.content.getBoundingClientRect().top;
+  }
+  // Skupiny: nadpis (data-ws-keep-next) se vždy bere s následujícím blokem.
+  var groups = [];
+  var pending = [];
   items.forEach(function (item) {
-    current.list.appendChild(item);
-    // scrollHeight zahrnuje i dolní margin posledního bloku, který na konci
-    // stránky není obsah. Měřit skutečný spodní okraj, ne rezervu za ním.
-    var usedHeight = item.getBoundingClientRect().bottom - current.content.getBoundingClientRect().top;
-    if (usedHeight > pageHeight + 1 && current.list.children.length > 1) {
-      current.list.removeChild(item);
-      current = makePage(current.page);
-      current.list.appendChild(item);
-    }
+    pending.push(item);
+    if (!item.hasAttribute("data-ws-keep-next")) { groups.push(pending); pending = []; }
   });
-
+  if (pending.length) groups.push(pending);
+  groups.forEach(function (group) {
+    var first = group[0];
+    var forceNew = first.hasAttribute("data-ws-new-page");
+    if (forceNew && current.list.children.length > 0) current = makePage(current.page);
+    group.forEach(function (el) { current.list.appendChild(el); });
+    if (used() > limit + 1 && current.list.children.length > group.length) {
+      group.forEach(function (el) { current.list.removeChild(el); });
+      current = makePage(current.page);
+      group.forEach(function (el) { current.list.appendChild(el); });
+    }
+    // Celek delší než strana: nadpis zůstane s prvním blokem, další bloky skupiny se nepřesouvají.
+    if (used() > limit + 1) current.page.classList.add("ws-page--overflow");
+  });
+  // Zalomení stránky na úplném konci nesmí vytvořit prázdnou stranu.
   // Blok učitele / klíč: vždy na novou poslední stránku, dlouhý klíč dělit po řádcích.
   var tail = sourceContent.querySelector(":scope > .ws-teacher-block") || sourceContent.querySelector(":scope > .ws-answer-key");
   if (tail) {
@@ -149,6 +168,24 @@ window.addEventListener("load", async function () {
       }
     });
   }
+  var pages = Array.from(document.querySelectorAll(".ws-page"));
+  pages.forEach(function (pg) {
+    var list = pg.querySelector(".ws-items");
+    var hasContent = pg.querySelector(".ws-header, .ws-title-block, .ws-teacher-block, .ws-answer-key") ||
+      (list && Array.from(list.children).some(function (c) { return c.getAttribute("data-ws-type") !== "page_break"; }));
+    if (!hasContent && pages.length > 1) pg.parentNode.removeChild(pg);
+  });
+  pages = Array.from(document.querySelectorAll(".ws-page"));
+  pages.forEach(function (pg, i) {
+    pg.classList.toggle("ws-page--last", i === pages.length - 1);
+    var end = document.createElement("div");
+    end.className = "ws-page-end";
+    end.setAttribute("aria-hidden", "true");
+    end.textContent = "Konec strany " + (i + 1) + " z " + pages.length +
+      (pg.classList.contains("ws-page--overflow") ? " · obsah je delší než strana" : "");
+    pg.appendChild(end);
+  });
+  document.body.dataset.wsPageCount = String(pages.length);
   document.body.dataset.wsRenderState = "ready";
   } catch (_) { document.body.dataset.wsRenderState = "error"; }
 });
@@ -217,7 +254,13 @@ export async function downloadWorksheetPdf(
   }
 
   // Počkat na obrázky a dokončení rozdělení stránek (běží v load handleru).
-  await new Promise((r) => setTimeout(r, 300));
+  // Tisknout až po rozdělení: nerozdělený dokument tiskne jinak než náhled.
+  const started = Date.now();
+  while (Date.now() - started < 8000) {
+    const state = iframe.contentDocument?.body?.dataset.wsRenderState;
+    if (state === "ready" || state === "error") break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
 
   win.addEventListener("afterprint", () => setTimeout(cleanup, 100), { once: true });
   try {

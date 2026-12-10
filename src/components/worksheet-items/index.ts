@@ -69,4 +69,6 @@ export const ITEM_RENDERERS: Record<ItemType, FC<WorksheetItemProps>> = {
   mind_map: MindMapItem,
   method_steps: MethodStepsItem,
   practice_examples: PracticeExamplesItem,
+  page_break: LayoutBlockItem,
+  spacer: LayoutBlockItem,
 };

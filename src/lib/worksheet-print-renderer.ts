@@ -108,6 +108,13 @@ html, body {
 }
 
 .ws-items { display: block; width: 100%; }
+.ws-block { display: block; }
+.ws-block[data-ws-keep] { break-inside: avoid; page-break-inside: avoid; }
+.ws-block[data-ws-keep-next], .ws-section-header { break-after: avoid; page-break-after: avoid; }
+.ws-block[data-ws-new-page] { break-before: page; page-break-before: always; }
+.ws-page-break { height: 0; }
+.ws-spacer { display: block; width: 100%; }
+.ws-page-end { display: none; }
 
 /* ─── Hustota tisku (výchozí compact i bez třídy) ─── */
 .ws-page {
@@ -717,6 +724,19 @@ p, li { orphans: 2; widows: 2; }
     max-width: 100%;
     margin: 0;
   }
+  /* Hranice strany v náhledu (jen obrazovka). */
+  body.ws-preview-paginated .ws-page-end {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4mm;
+    text-align: center;
+    font: 600 8pt/1.2 "Lato", Arial, sans-serif;
+    color: #64748B;
+    letter-spacing: 0.02em;
+  }
+  body.ws-preview-paginated .ws-page--overflow .ws-page-end { color: #B42318; }
 }
 
 /* ─── @media print — pro window.print() ─── */
@@ -747,7 +767,10 @@ p, li { orphans: 2; widows: 2; }
   .ws-content {
     max-width: 100% !important;
     padding: 0 !important;
+    /* Tisková plocha A4 je 267 mm – nic nenutit na výšku, jinak vznikne prázdná strana. */
+    min-height: 0 !important;
   }
+  .ws-page-end { display: none !important; }
 
   /* Skrýt všechny "no-print" elementy */
   .no-print, .print-controls {
@@ -792,6 +815,9 @@ p, li { orphans: 2; widows: 2; }
     break-after: page;
     page-break-after: always;
   }
+  /* V rozděleném dokumentu stránky zalamuje skript, ne atribut bloku. */
+  body.ws-preview-paginated .ws-block[data-ws-new-page] { break-before: auto; page-break-before: auto; }
+  body.ws-preview-paginated .ws-page.ws-page--last,
   body.ws-preview-paginated .ws-page:last-of-type {
     break-after: auto;
     page-break-after: auto;
@@ -961,7 +987,22 @@ export function mcqColumns(choices: string[]): 1 | 2 {
   return choices.every((c) => String(c ?? "").length <= 38) ? 2 : 1;
 }
 
+/** Typy, které tisk váže k následujícímu bloku (nadpis nikdy osamocený na konci strany). */
+const KEEP_WITH_NEXT_TYPES = new Set<string>(["section_header"]);
+
+/**
+ * Obal bloku s daty pro rozdělení stran (sdíleno tiskem, PDF i náhledem).
+ * Obal nemá vlastní okraje, vzhled bloku se nemění.
+ */
 function renderItem(item: WorksheetItem, showPoints: boolean, displayNumber?: number): string {
+  const attrs = [`class="ws-block"`, `data-ws-type="${esc(item.type)}"`, `data-ws-id="${esc(item.id)}"`];
+  if (item.startOnNewPage || item.type === "page_break") attrs.push("data-ws-new-page");
+  if (item.keepTogether) attrs.push("data-ws-keep");
+  if (KEEP_WITH_NEXT_TYPES.has(item.type)) attrs.push("data-ws-keep-next");
+  return `<div ${attrs.join(" ")}>${renderItemInner(item, showPoints, displayNumber)}</div>`;
+}
+
+function renderItemInner(item: WorksheetItem, showPoints: boolean, displayNumber?: number): string {
   const pointsHtml = showPoints && item.points > 0
     ? `<span class="ws-item-points">${item.points} ${pointsLabel(item.points)}</span>`
     : "";
@@ -1069,6 +1110,12 @@ function renderItem(item: WorksheetItem, showPoints: boolean, displayNumber?: nu
       break;
     }
 
+    case "page_break":
+      return `<div class="ws-page-break" aria-hidden="true"></div>`;
+    case "spacer": {
+      const mm = Math.min(100, Math.max(5, Number(item.spacerMm) || 10));
+      return `<div class="ws-spacer" aria-hidden="true" style="height:${mm}mm;"></div>`;
+    }
     case "section_header":
       return `<div class="ws-section-header" style="font-size:14pt;font-weight:bold;margin:16px 0 8px;border-bottom:2px solid #333;padding-bottom:4px;">${esc(item.prompt)}</div>`;
 

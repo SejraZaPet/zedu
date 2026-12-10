@@ -264,7 +264,8 @@ export default function WorksheetPlayer({
     return <div className="p-8 text-center text-muted-foreground">Varianta „{variantId}" nenalezena.</div>;
   }
 
-  const allItems = variant.items;
+  // Zalomení stránky a mezera jsou jen tiskové rozvržení – žák je online nevidí.
+  const allItems = variant.items.filter((it) => it.type !== "page_break" && it.type !== "spacer");
 
   // Bloky s tagy "section_heading" a "instruction" jsou pouze vizuální / informační.
   // Vyřazujeme je z navigace i ze score; renderují se jako kontext nad nejbližší další otázkou.

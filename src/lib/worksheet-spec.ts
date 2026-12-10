@@ -48,7 +48,10 @@ export type ItemType =
   | "mind_map"
   // v1.6 — metodické bloky
   | "method_steps"
-  | "practice_examples";
+  | "practice_examples"
+  // v1.7 — tiskové rozvržení (bez bodů, čísel, klíče)
+  | "page_break"
+  | "spacer";
 
 /** Hustota tisku (výchozí compact i pro starší listy bez pole). */
 export type PrintDensity = "compact" | "normal" | "loose";
@@ -201,6 +204,12 @@ export interface WorksheetItem {
   lineHeightMm?: number;
   /** Výška prázdného místa v mm, 10–200 (pro blank_box; výchozí 40) */
   heightMm?: number;
+  /** Výška mezery v mm, 5–100 (pro spacer; výchozí 10) */
+  spacerMm?: number;
+  /** Tisk: blok začne na nové straně (chybí = ne). */
+  startOnNewPage?: boolean;
+  /** Tisk: blok se nedělí mezi strany (chybí = výchozí pravidla). */
+  keepTogether?: boolean;
   /** Pozadí prázdného místa (pro blank_box; výchozí none) */
   blankStyle?: BlankBoxStyle;
   /** URL pro QR kód (pro qr_link) */

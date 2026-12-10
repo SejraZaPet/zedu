@@ -56,3 +56,29 @@ describe("blank_box", () => {
     expect(varBlock(buildWorksheetCss(), ".ws-blank-box")).toContain("break-inside: avoid");
   });
 });
+
+describe("tisk bez prázdné strany a nové bloky", () => {
+  it("v tisku nic nenutí výšku obsahu (tisková plocha 267 mm)", () => {
+    const css = buildWorksheetCss();
+    const print = css.slice(css.indexOf("@media print"));
+    const content = print.match(/\.ws-content \{[^}]*\}/)![0];
+    expect(content).toContain("min-height: 0 !important");
+    expect(print).toMatch(/\.ws-page \{[^}]*min-height: 0 !important/);
+  });
+  it("nadpis sekce je vázaný k dalšímu bloku", () => {
+    const html = renderWorksheetVariantHtml(withItems([createDefaultItem("section_header", 1)]), "A");
+    expect(html).toMatch(/data-ws-type="section_header"[^>]*data-ws-keep-next/);
+    expect(buildWorksheetCss()).toMatch(/\.ws-section-header \{ break-after: avoid/);
+  });
+  it("zalomení, mezera a příznaky bloku se vykreslí bez čísla a bodů", () => {
+    const pb = createDefaultItem("page_break", 1);
+    const sp = { ...createDefaultItem("spacer", 2), spacerMm: 250 };
+    const q = { ...createDefaultItem("open_answer", 3), startOnNewPage: true, keepTogether: true };
+    const html = renderWorksheetVariantHtml(withItems([pb, sp, q]), "A");
+    expect(html).toMatch(/data-ws-type="page_break"[^>]*data-ws-new-page/);
+    expect(html).toContain('class="ws-spacer" aria-hidden="true" style="height:100mm;"');
+    expect(html).toMatch(/data-ws-type="open_answer"[^>]*data-ws-new-page data-ws-keep/);
+    expect(pb.points).toBe(0);
+    expect(sp.points).toBe(0);
+  });
+});

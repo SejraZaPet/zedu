@@ -127,6 +127,12 @@ export function createDefaultItem(type: ItemType, itemNumber: number): Worksheet
         durationMin: 10,
         answerSpace: { type: "lines", heightMm: 40, lineCount: 6 },
       };
+    case "page_break":
+      return { ...base, prompt: "", points: 0, timeEstimateSec: 0,
+        answerSpace: { type: "none", heightMm: 0 } };
+    case "spacer":
+      return { ...base, prompt: "", points: 0, timeEstimateSec: 0, spacerMm: 10,
+        answerSpace: { type: "none", heightMm: 0 } };
     case "section_header":
       return { ...base, prompt: "Název sekce", points: 0, timeEstimateSec: 0,
         answerSpace: { type: "none", heightMm: 0 }, tags: ["section_heading"] };
@@ -315,6 +321,8 @@ export const ITEM_TYPE_LABELS: Record<ItemType, { label: string; description: st
   short_answer: { label: "Krátká odpověď", description: "Pár slov nebo věta" },
   open_answer: { label: "Otevřená odpověď", description: "Delší slovní úvaha" },
   offline_activity: { label: "Offline aktivita", description: "Diskuse, skupinová práce nebo praktické cvičení" },
+  page_break: { label: "Zalomení stránky", description: "Další blok začne na nové straně" },
+  spacer: { label: "Mezera", description: "Volné místo nastavitelné výšky (5–100 mm)" },
   section_header: { label: "Nadpis sekce", description: "Vizuální oddělení sekcí v PL" },
   write_lines: { label: "Řádky pro zápis", description: "Prázdné tečkované řádky pro ruční zápis" },
   blank_box: { label: "Prázdné místo", description: "Volné místo s nastavitelnou výškou (čisté, linky, mřížka, tečky)" },

@@ -254,6 +254,8 @@ const LAYOUT_BLOCK_TYPES: ItemType[] = [
   "section_header",
   "write_lines",
   "blank_box",
+  "spacer",
+  "page_break",
   "instruction_box",
   "two_boxes",
   "qr_link",
@@ -2921,7 +2923,7 @@ export default function WorksheetEditor() {
                           </div>
                         )}
                       </div>
-                      <span className="worksheet-page-number">{pageIndex + 1} / {editorPages.length}</span>
+                      <span className="worksheet-page-number">Konec strany {pageIndex + 1} z {editorPages.length}</span>
                     </article>
                   ))}
                 </div>
@@ -4473,6 +4475,46 @@ function PropertiesPanel({
       {item.type === "section_header" && (
         <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
           Nadpis sekce. Vyplňte název v poli „Otázka" výše. Bez bodů a bez odpovědi.
+        </div>
+      )}
+
+      {item.type === "spacer" && (
+        <div className="space-y-2 rounded-lg border border-dashed border-border bg-muted/30 p-3">
+          <Label className="text-xs" htmlFor="ws-spacer-mm">Výška mezery (mm, 5–100)</Label>
+          <Input
+            id="ws-spacer-mm"
+            type="number"
+            min={5}
+            max={100}
+            value={item.spacerMm ?? 10}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (!Number.isFinite(n)) return;
+              onUpdateItem({ spacerMm: Math.max(5, Math.min(100, Math.round(n))) });
+            }}
+          />
+          <p className="text-xs text-muted-foreground">Volné místo mezi bloky. Nečísluje se, nemá body a není v klíči.</p>
+        </div>
+      )}
+
+      {item.type === "page_break" && (
+        <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+          Další blok začne v tisku, PDF i náhledu na nové straně. Nečísluje se, nemá body a není v klíči.
+        </div>
+      )}
+
+      {item.type !== "page_break" && (
+        <div className="space-y-2 rounded-lg border border-border p-3">
+          <p className="text-xs font-semibold">Tisk a stránky</p>
+          <label className="flex min-h-[44px] items-center justify-between gap-3 text-sm">
+            Začít na nové straně
+            <Switch checked={!!item.startOnNewPage} onCheckedChange={(v) => onUpdateItem({ startOnNewPage: v || undefined })} />
+          </label>
+          <label className="flex min-h-[44px] items-center justify-between gap-3 text-sm">
+            Nedělit mezi strany
+            <Switch checked={!!item.keepTogether} onCheckedChange={(v) => onUpdateItem({ keepTogether: v || undefined })} />
+          </label>
+          <p className="text-xs text-muted-foreground">Nadpis sekce se vždy přesune s následujícím blokem. Řádky pro psaní se nedělí.</p>
         </div>
       )}
 

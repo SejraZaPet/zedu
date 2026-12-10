@@ -37,7 +37,9 @@ export default function StudentWorksheetPrintButtons({ worksheetId, spec, size =
         if (error || !data) throw new Error("Pracovní list není dostupný.");
         s = (data as any).spec as WorksheetSpec;
       }
-      if (kind === "pdf") toast.info("V okně tisku zvol „Uložit jako PDF“.");
+      toast.info(kind === "pdf"
+        ? "V okně tisku zvol „Uložit jako PDF“ a vypni „Záhlaví a zápatí“."
+        : "Tip: v okně tisku vypni „Záhlaví a zápatí“.");
       let answers: Record<string, unknown> | null = null;
       if (answersStorageKey) {
         try { answers = JSON.parse(localStorage.getItem(answersStorageKey) ?? "null")?.answers ?? null; } catch { answers = null; }

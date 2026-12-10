@@ -189,6 +189,30 @@ export default function LayoutBlockItem({ item, value, onChange, disabled, onEdi
       );
     }
 
+    case "page_break":
+      // Žák zalomení nevidí; v editoru je jasná značka.
+      return onEditText ? (
+        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground" data-testid="page-break">
+          <span className="h-px flex-1 border-t-2 border-dashed border-border" />
+          Zalomení stránky – další blok začne na nové straně
+          <span className="h-px flex-1 border-t-2 border-dashed border-border" />
+        </div>
+      ) : null;
+
+    case "spacer": {
+      const mm = Math.min(100, Math.max(5, Number(item.spacerMm) || 10));
+      return (
+        <div
+          aria-hidden={onEditText ? undefined : true}
+          data-testid="spacer"
+          className={onEditText ? "flex items-center justify-center rounded-sm border border-dashed border-border text-xs text-muted-foreground" : undefined}
+          style={{ height: `${mm}mm` }}
+        >
+          {onEditText ? `Mezera ${mm} mm` : null}
+        </div>
+      );
+    }
+
     case "blank_box": {
       const h = getBlankBoxHeightMm(item);
       const bg = cssToStyle(blankBoxBackgroundCss(item.blankStyle));
