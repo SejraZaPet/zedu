@@ -29,7 +29,7 @@ export default function PracticePeriods({ classId, schoolId, periods, editable, 
     try {
       await savePracticePeriod({ class_id: classId, school_id: schoolId, valid_from: from, valid_to: to || null, note: note.trim() || null, created_by: user.id });
       setSaved(true); toast.success("Období praxe bylo uloženo.");
-      setNote(""); if (teacherLayout) setAddOpen(false); await onChanged();
+      setNote(""); setFrom(practiceToday()); setTo(""); if (teacherLayout) setAddOpen(false); await onChanged();
     } catch (e) { const message = practiceError(e); setError(message); toast.error(message); } finally { setBusy(false); }
   };
   const form = <div className="space-y-3 border-t border-border pt-4">
