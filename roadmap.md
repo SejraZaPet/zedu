@@ -1,7 +1,7 @@
 ## Sjednocení editoru a tisku pracovních listů – 10. 12. 2026
 - [x] Skrytý stejný tiskový dokument měří bloky včetně spodní mezery; editor, náhled i PDF sdílí jediný algoritmus.
 - [x] Nadpis se drží jen s prvním blokem; reálná Výživa má všude 4 strany a shodná ID, syntetický list také; 32 testů a build OK.
-- [ ] Samostatný commit bez deploye, publikace, DB zápisů a úpravy AGENTS.md.
+- [x] Samostatný commit 454970fe bez deploye, publikace, DB zápisů a úpravy AGENTS.md.
 
 ## Portál pracoviště: třídy, filtry a potvrzení – 7. 12. 2026
 - [x] 1. Záložky tříd, počty čekajících týdnů a výchozí třída; commit 9fca14eb a testy.
