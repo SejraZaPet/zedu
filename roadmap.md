@@ -1,3 +1,8 @@
+## Regrese kurzoru při stránkování – 11. 12. 2026
+- [x] Poslední měření zachováno, přepočet po 400 ms; ploché stabilní uzly napříč stránkami, fokus/výběr a otevřený panel.
+- [x] 27 testů; Chrome: psaní po znacích na stranách 2–4 zachová uzly/fokus/panel (posun 0 px), Výživa editor/náhled/PDF 4 strany, Poživatiny 2, syntetický list shodný. Zápisy zachyceny před odesláním.
+- [x] Samostatný commit, bez publikace/nasazení, DB změn a AGENTS.md; Safari/Firefox a fyzická tiskárna neověřeny.
+
 ## Sjednocení editoru a tisku pracovních listů – 10. 12. 2026
 - [x] Skrytý stejný tiskový dokument měří bloky včetně spodní mezery; editor, náhled i PDF sdílí jediný algoritmus.
 - [x] Nadpis se drží jen s prvním blokem; reálná Výživa má všude 4 strany a shodná ID, syntetický list také; 32 testů a build OK.

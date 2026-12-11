@@ -15,10 +15,17 @@ export function worksheetEditorPagesFromPrint(
   printLayout: WorksheetPrintPaginationResult | null,
 ): WorksheetEditorPage[] {
   if (!printLayout) return [{ items, hasOversizedItem: false }];
-  const byId = new Map(items.map((item) => [item.id, item]));
+  const pageById = new Map(printLayout.pages.flatMap((page, pageIndex) => page.itemIds.map((id) => [id, pageIndex] as const)));
   const pages = printLayout.pages.map((page) => ({
-    items: page.itemIds.map((id) => byId.get(id)).filter((item): item is WorksheetItem => !!item),
+    items: [] as WorksheetItem[],
     hasOversizedItem: page.hasOversizedItem,
   }));
+  // Keep inserted/reordered items visible during the background measurement.
+  // This is only the last-known layout, never a height estimate.
+  let pageIndex = 0;
+  for (const item of items) {
+    pageIndex = pageById.get(item.id) ?? pageIndex;
+    pages[pageIndex]?.items.push(item);
+  }
   return pages.length > 0 ? pages : [{ items: [], hasOversizedItem: false }];
 }

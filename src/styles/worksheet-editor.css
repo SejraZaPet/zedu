@@ -243,3 +243,29 @@
     transition: none;
   }
 }
+/* Flat, keyed siblings preserve editors and portaled panels across pages. */
+.worksheet-stable-canvas { position: relative; }
+.worksheet-a4-segment {
+  display: flow-root;
+  width: var(--ws-editor-page-width);
+  padding-inline: 14mm;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font-family: "Lato", system-ui, sans-serif;
+  font-size: 11pt;
+  line-height: 1.5;
+}
+.worksheet-a4-start { padding-top: 14mm; }
+.worksheet-a4-end {
+  position: relative;
+  min-height: max(16mm, var(--ws-page-remainder, 16mm));
+  margin-bottom: 20px;
+  padding-bottom: 16mm;
+}
+.worksheet-a4-end:last-child { margin-bottom: 0; }
+@media (max-width: 1099px) {
+  .worksheet-a4-segment { width: 100%; min-width: 0; padding-inline: 4mm; }
+  .worksheet-a4-start { padding-top: 5mm; }
+  .worksheet-a4-end { min-height: 10mm; padding-bottom: 10mm; }
+  .worksheet-a4-segment *:not(svg):not(path) { max-width: 100%; }
+}

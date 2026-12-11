@@ -11,6 +11,7 @@ import {
 } from "@/lib/worksheet-publish-menu";
 import { splitLessonActivities, defaultActivityMode, type LessonActivityMode } from "@/lib/worksheet-activity-modes";
 import { InlineText } from "@/components/worksheet/InlineText";
+import { StableWorksheetCanvas } from "@/components/worksheet/StableWorksheetCanvas";
 import { applyWorksheetInlineTextEdit, type WorksheetInlineTextPath } from "@/lib/worksheet-inline-edit";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
@@ -874,26 +875,29 @@ export default function WorksheetEditor() {
     const generation = ++printMeasureGeneration.current;
     let cancelled = false;
     let url: string | null = null;
-    setPrintLayout(null);
-    void buildWorksheetPdfBlobUrl(spec, {
-      worksheetId: id,
-      includeAnswerKey: false,
-      teacherVersion: false,
-      includeNameField: pdfIncludeNameField,
-    }).then((nextUrl) => {
-      url = nextUrl;
-      if (cancelled || generation !== printMeasureGeneration.current) {
-        URL.revokeObjectURL(nextUrl);
-        return;
-      }
-      const frame = printMeasureRef.current;
-      if (!frame) return;
-      frame.dataset.measureGeneration = String(generation);
-      frame.src = nextUrl;
-    }).catch(() => {
-      if (!cancelled && generation === printMeasureGeneration.current) setPrintLayout(null);
-    });
+    // Keep measured pages visible while content is changing.
+    const timer = window.setTimeout(() => {
+      void buildWorksheetPdfBlobUrl(spec, {
+        worksheetId: id,
+        includeAnswerKey: false,
+        teacherVersion: false,
+        includeNameField: pdfIncludeNameField,
+      }).then((nextUrl) => {
+        url = nextUrl;
+        if (cancelled || generation !== printMeasureGeneration.current) {
+          URL.revokeObjectURL(nextUrl);
+          return;
+        }
+        const frame = printMeasureRef.current;
+        if (!frame) return;
+        frame.dataset.measureGeneration = String(generation);
+        frame.src = nextUrl;
+      }).catch(() => {
+        // Failed background measurement must not collapse the live canvas.
+      });
+    }, 400);
     return () => {
+      window.clearTimeout(timer);
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
@@ -915,7 +919,7 @@ export default function WorksheetEditor() {
           const measured = JSON.parse(raw) as WorksheetPrintPaginationResult;
           if (generation === printMeasureGeneration.current) setPrintLayout(measured);
         } catch {
-          // Při chybě měření zůstane jediná strana místo chybného odhadu.
+          // Při chybě měření zachováme poslední platné rozdělení.
         }
         return;
       }
@@ -2878,12 +2882,9 @@ export default function WorksheetEditor() {
           <section className="worksheet-a4-stage min-w-0 rounded-lg bg-muted/50 px-3 py-5 sm:px-5">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-                <div className="mx-auto flex w-full flex-col gap-5 min-[1100px]:w-max">
-                  {editorPages.map((page, pageIndex) => (
-                    <article key={`${pageIndex}-${page.items[0]?.id ?? "empty"}`} className="worksheet-a4-page relative">
-                      <div className="worksheet-a4-content">
-                        {pageIndex === 0 && (
-                          <>
+                <StableWorksheetCanvas
+                  pages={editorPages}
+                  renderHeader={() => <>
                             {(() => {
                               const qrs = (spec.header.qrCodes ?? []).filter((qr) => qr.url?.trim());
                               return (
@@ -2928,14 +2929,14 @@ export default function WorksheetEditor() {
                             </div>
                             {spec.header.instructions && <div className="worksheet-a4-instructions">{spec.header.instructions}</div>}
                             {!spec.header.instructions && <div className="h-[8mm]" />}
-                          </>
-                        )}
-                        {page.items.length === 0 ? (
-                          <button type="button" onClick={() => setMobilePaletteOpen(true)} className="flex min-h-[160px] w-full flex-col items-center justify-center rounded-md border border-dashed border-border text-muted-foreground md:pointer-events-none">
-                            <span className="font-medium">Zatím žádné položky</span>
-                            <span className="mt-1 text-sm">Přidejte první položku z palety.</span>
-                          </button>
-                        ) : page.items.map((item) => {
+                  </>}
+                  renderEmpty={() => (
+                    <button type="button" onClick={() => setMobilePaletteOpen(true)} className="flex min-h-[160px] w-full flex-col items-center justify-center rounded-md border border-dashed border-border text-muted-foreground md:pointer-events-none">
+                      <span className="font-medium">Zatím žádné položky</span>
+                      <span className="mt-1 text-sm">Přidejte první položku z palety.</span>
+                    </button>
+                  )}
+                  renderItem={(item) => {
                           const itemIndex = items.findIndex((entry) => entry.id === item.id);
                           const answerKey = answerKeys.find((entry) => entry.itemId === item.id) ?? null;
                           return (
@@ -2968,17 +2969,8 @@ export default function WorksheetEditor() {
                               />
                             </div>
                           );
-                        })}
-                        {page.hasOversizedItem && (
-                          <div className="mt-2 flex items-center gap-2 text-xs text-destructive">
-                            <AlertTriangle className="h-4 w-4" /> Tato položka přesahuje jednu tiskovou stranu.
-                          </div>
-                        )}
-                      </div>
-                      <span className="worksheet-page-number">Konec strany {pageIndex + 1} z {editorPages.length}</span>
-                    </article>
-                  ))}
-                </div>
+                  }}
+                />
               </SortableContext>
             </DndContext>
           </section>
